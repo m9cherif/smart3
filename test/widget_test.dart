@@ -14,5 +14,10 @@ void main() {
     // Build the app and ensure it renders without throwing.
     await tester.pumpWidget(const SmartStudentApp());
     expect(find.byType(SmartStudentApp), findsOneWidget);
+    // Advance the fake clock past the background-service init timeouts
+    // (10s service wait, 2s timezone lookup) so no timers are left pending
+    // when the widget tree is disposed.
+    await tester.pump(const Duration(seconds: 11));
+    await tester.pump(const Duration(seconds: 1));
   });
 }

@@ -5,6 +5,8 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 
+import 'package:smart_student_ai/app_controller.dart';
+import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/database_service.dart';
 
 /// Base URL of the account API (the smart.chrif.net PHP backend).
@@ -482,11 +484,12 @@ class AuthService {
   /* ------------------------------------------------------------------ */
 
   Future<AuthResult> _authAction(String action, Map<String, dynamic> body) async {
+    final strings = AppStrings(AppController.currentLanguage);
     final res = await _request(action, method: 'POST', body: body);
     if (res == null) {
-      return const AuthResult(
+      return AuthResult(
         ok: false,
-        error: 'Could not reach the server. Check your connection and try again.',
+        error: strings.authServerError,
       );
     }
     final payload = res.body;
@@ -513,7 +516,7 @@ class AuthService {
         ok: false,
         requiresVerification: true,
         email: payload['email']?.toString() ?? body['email']?.toString(),
-        error: _errorMessage(payload) ?? 'Please confirm your email first.',
+        error: _errorMessage(payload) ?? strings.authConfirmEmailFirst,
       );
     }
     final msg = _errorMessage(payload);
@@ -528,7 +531,7 @@ class AuthService {
     if (msg == null && payload['ok'] == true) {
       return AuthResult(ok: true, message: payload['message']?.toString());
     }
-    return AuthResult(ok: false, error: msg ?? 'Something went wrong. Please try again.');
+    return AuthResult(ok: false, error: msg ?? strings.authSomethingWrong);
   }
 
   void _applyPayload(Map<String, dynamic> payload) {

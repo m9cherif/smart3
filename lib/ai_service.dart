@@ -6,8 +6,22 @@ import 'package:path/path.dart' as p;
 
 import 'package:flutter/foundation.dart';
 import 'package:smart_student_ai/app_controller.dart';
+import 'package:smart_student_ai/app_strings.dart';
+
+/// Failure raised by [AIService] with a user-facing, already-localized
+/// message. `toString()` returns the plain message so catch sites can show
+/// it directly.
+class AiException implements Exception {
+  AiException(this.message);
+
+  final String message;
+
+  @override
+  String toString() => message;
+}
 
 class AIService {
+  static AppStrings get _s => AppStrings(AppController.currentLanguage);
   // Auto AI router (smart.chrif.net): asks for the best free model and
   // retries the next best one automatically. No key needed for keyless providers.
   static const String _routerBaseUrl = String.fromEnvironment(
@@ -56,7 +70,8 @@ class AIService {
   }
 
   /// Chat completion through the auto router, with a direct Groq fallback.
-  static Future<String> _chatCompletionText({
+  /// Returns null when no provider could produce a completion.
+  static Future<String?> _chatCompletionText({
     required List<Map<String, dynamic>> messages,
     String groqModel = 'qwen/qwen3.8-27b',
     int maxTokens = 2000,
@@ -96,7 +111,7 @@ class AIService {
       }
     }
 
-    return 'Error: AI service unavailable.';
+    return null;
   }
 
   // Extract text from PDF using ConvertAPI
@@ -112,7 +127,7 @@ class AIService {
   static Future<String> _convertWithAPI(File file, String format) async {
     try {
       if (!await file.exists()) {
-        return '$format file not found.';
+        throw AiException(_s.fileNotFoundFmt(format));
       }
 
       final isDoc = format == 'docx' || format == 'doc';
@@ -135,7 +150,8 @@ class AIService {
         uploadedFileUrl = uploadJson['url'];
       } else {
         final errorData = await uploadResponse.stream.bytesToString();
-        return 'Error uploading to PDF.co: HTTP ${uploadResponse.statusCode}\n$errorData';
+        debugPrint('AIService: PDF.co upload failed: $errorData');
+        throw AiException(_s.pdfUploadError(uploadResponse.statusCode));
       }
 
       String sourceUrl = uploadedFileUrl;
@@ -158,7 +174,10 @@ class AIService {
           final json = jsonDecode(wordToPdfRequest.body);
           sourceUrl = json['url'];
         } else {
-          return 'Error converting Word to PDF: HTTP ${wordToPdfRequest.statusCode}\n${wordToPdfRequest.body}';
+          debugPrint(
+            'AIService: Word to PDF failed: ${wordToPdfRequest.body}',
+          );
+          throw AiException(_s.wordToPdfError(wordToPdfRequest.statusCode));
         }
       }
 
@@ -183,16 +202,20 @@ class AIService {
         } else if (json['url'] != null) {
           final textUrl = json['url'];
           final textResponse = await http.get(Uri.parse(textUrl));
-          return textResponse.statusCode == 200 
-              ? textResponse.body.trim() 
-              : 'Error downloading text output from PDF.co.';
+          if (textResponse.statusCode == 200) {
+            return textResponse.body.trim();
+          }
+          throw AiException(_s.pdfDownloadOutputError);
         }
-        return 'Error: No text content returned from PDF.co';
+        throw AiException(_s.pdfNoContentError);
       } else {
-        return 'Error converting to Text: HTTP ${convertRequest.statusCode}\n${convertRequest.body}';
+        debugPrint('AIService: PDF to text failed: ${convertRequest.body}');
+        throw AiException(_s.pdfToTextError(convertRequest.statusCode));
       }
+    } on AiException {
+      rethrow;
     } catch (e) {
-      return 'Error extracting text: ${e.toString()}';
+      throw AiException(_s.textExtractionError(e));
     }
   }
 
@@ -201,12 +224,15 @@ class AIService {
     try {
       if (await textFile.exists()) {
         final content = await textFile.readAsString();
-        return content.isNotEmpty ? content : 'Empty text file.';
+        // An empty file behaves like "no text found" everywhere.
+        return content.trim();
       } else {
-        return 'Text file not found.';
+        throw AiException(_s.textFileNotFound);
       }
+    } on AiException {
+      rethrow;
     } catch (e) {
-      return 'Error reading text file: ${e.toString()}';
+      throw AiException(_s.readFileError(e));
     }
   }
 
@@ -217,12 +243,14 @@ class AIService {
   }) async {
     try {
       final extractedText = await extractTextFromFile(file);
-      if (extractedText.isEmpty || extractedText.startsWith('Error')) {
-        return 'No readable text could be extracted from this document ($extractedText).';
+      if (extractedText.trim().isEmpty) {
+        return _s.noReadableText;
       }
       return await generateSummary(extractedText, language: language);
+    } on AiException catch (e) {
+      return e.message;
     } catch (e) {
-      return 'Error processing document summary: ${e.toString()}';
+      return _s.processSummaryError(e);
     }
   }
 
@@ -233,7 +261,7 @@ class AIService {
   }) async {
     try {
       final extractedText = await extractTextFromFile(file);
-      if (extractedText.isEmpty || extractedText.startsWith('Error')) {
+      if (extractedText.trim().isEmpty) {
         return [];
       }
       return await generateQuiz(extractedText, language: language);
@@ -258,7 +286,7 @@ class AIService {
   static Future<String> extractTextFromImage(File imageFile) async {
     try {
       if (!await imageFile.exists()) {
-        return 'Image file not found.';
+        throw AiException(_s.imageFileNotFound);
       }
 
       final bytes = await imageFile.readAsBytes();
@@ -301,12 +329,16 @@ class AIService {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         final content = responseData['choices'][0]['message']['content'];
-        return content?.trim() ?? 'No text extracted from image.';
+        // No text found behaves like "no text detected" everywhere.
+        return content?.trim() ?? '';
       } else {
-        return 'AI OCR Error: HTTP ${response.statusCode} - ${response.body}';
+        debugPrint('AIService: AI OCR failed: ${response.body}');
+        throw AiException(_s.ocrHttpError(response.statusCode));
       }
+    } on AiException {
+      rethrow;
     } catch (e) {
-      return 'AI OCR Exception: ${e.toString()}';
+      throw AiException(_s.ocrException(e));
     }
   }
 
@@ -317,7 +349,7 @@ class AIService {
   }) async {
     try {
       if (!await audioFile.exists()) {
-        return 'Audio file not found.';
+        throw AiException(_s.audioFileNotFound);
       }
 
       // Use Groq Whisper (whisper-large-v3)
@@ -351,15 +383,18 @@ class AIService {
       if (response.statusCode == 200) {
         final responseData = jsonDecode(response.body);
         final transcription = responseData['text'];
-        return transcription?.trim() ?? 'No transcription generated.';
+        // Empty transcription behaves like "nothing recognized" everywhere.
+        return transcription?.trim() ?? '';
       } else {
         debugPrint(
-          'Whisper STT failed (${response.statusCode}). Trying text extraction fallback.',
+          'Whisper STT failed (${response.statusCode}).',
         );
-        return 'Transcription failed. Please try again or use manual entry.';
+        throw AiException(_s.transcriptionFailed);
       }
+    } on AiException {
+      rethrow;
     } catch (e) {
-      return 'Audio AI Exception: ${e.toString()}';
+      throw AiException(_s.audioException(e));
     }
   }
   static Future<String> generateSummary(
@@ -374,20 +409,29 @@ class AIService {
       // Handle very long text with chunked summarization
       final chunks = _splitIntoChunks(text, 12000);
       // Run chunk summarization in parallel for better performance
-      final chunkSummaries = await Future.wait(
-        chunks.take(10).map((chunk) => _generateSummaryForChunk(chunk, language: language))
+      final chunkResults = await Future.wait(
+        chunks.take(10).map((chunk) async {
+          try {
+            return await _generateSummaryForChunk(chunk, language: language);
+          } on AiException {
+            // Skip failed chunks; one good chunk is enough to continue.
+            return null;
+          }
+        }),
       );
-      
-      final successfulSummaries = chunkSummaries.where((s) => !s.startsWith('Error')).toList();
-      
-      if (successfulSummaries.isEmpty) return 'Unable to generate summary.';
-      
+
+      final successfulSummaries = chunkResults.whereType<String>().toList();
+
+      if (successfulSummaries.isEmpty) return _s.summaryGenerateFailed;
+
       final combinedSummaries = successfulSummaries.join('\n\n');
       final result = await _generateSummaryForChunk(combinedSummaries, isFinal: true, language: language);
       _lastGeneratedSummary = result;
       return result;
+    } on AiException catch (e) {
+      return e.message;
     } catch (e) {
-      return 'Error generating summary: ${e.toString()}';
+      return _s.summaryError(e);
     }
   }
 
@@ -402,33 +446,29 @@ class AIService {
         ? 'French'
         : 'English';
 
-    try {
-      final response = await _chatCompletionText(
-        messages: [
-          {
-            'role': 'system',
-            'content':
-                'You are an AI that summarizes text. Return ONLY the final summary in $languageName. Do not include any introductory phrases or conversational filler.',
-          },
-          {
-            'role': 'user',
-            'content': isFinal
-                ? 'The following are summaries of different parts of a document in $languageName. Please combine them into one final, cohesive, and comprehensive summary in $languageName:\n\n$chunk'
-                : 'Please provide a comprehensive summary of the following text in $languageName:\n\n$chunk',
-          },
-        ],
-        groqModel: 'qwen/qwen3.8-27b',
-        maxTokens: 2000,
-        temperature: 0.7,
-      );
+    final response = await _chatCompletionText(
+      messages: [
+        {
+          'role': 'system',
+          'content':
+              'You are an AI that summarizes text. Return ONLY the final summary in $languageName. Do not include any introductory phrases or conversational filler.',
+        },
+        {
+          'role': 'user',
+          'content': isFinal
+              ? 'The following are summaries of different parts of a document in $languageName. Please combine them into one final, cohesive, and comprehensive summary in $languageName:\n\n$chunk'
+              : 'Please provide a comprehensive summary of the following text in $languageName:\n\n$chunk',
+        },
+      ],
+      groqModel: 'qwen/qwen3.8-27b',
+      maxTokens: 2000,
+      temperature: 0.7,
+    );
 
-      if (!response.startsWith('Error:')) {
-        return response.trim();
-      }
-      return 'Error: AI service unavailable.';
-    } catch (e) {
-      return 'Error: $e';
+    if (response == null) {
+      throw AiException(_s.aiUnavailableError);
     }
+    return response.trim();
   }
 
   static List<String> _splitIntoChunks(String text, int chunkSize) {
@@ -474,8 +514,8 @@ class AIService {
         temperature: 0.5, // Lower temperature for more consistent JSON
       );
 
-      if (responseText.startsWith('Error:')) {
-        debugPrint('AIService: Quiz API failed: $responseText');
+      if (responseText == null) {
+        debugPrint('AIService: Quiz API failed: no completion returned');
         return _parseQuizManually('');
       }
 
@@ -641,6 +681,9 @@ $cleaned
         maxTokens: 1800,
         temperature: 0.1,
       );
+      if (raw == null) {
+        throw AiException(_s.aiUnavailableError);
+      }
 
       final parsed = _extractJsonObject(raw);
       final passage = (parsed?['passage'] ?? '').toString().trim();
@@ -689,7 +732,7 @@ $cleaned
         .firstWhere((l) => l.isNotEmpty, orElse: () => '');
     final words = firstLine.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(6);
     final title = words.join(' ');
-    if (title.isEmpty) return 'Dictation passage';
+    if (title.isEmpty) return _s.dictationPassageTitle;
     return title.length > 48 ? '${title.substring(0, 45)}…' : title;
   }
 

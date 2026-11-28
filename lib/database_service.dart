@@ -139,21 +139,6 @@ class DatabaseService {
     ''');
 
     await db.execute('''
-      CREATE TABLE IF NOT EXISTS revision_attempts(
-        id INTEGER PRIMARY KEY AUTOINCREMENT,
-        questionKey TEXT NOT NULL,
-        subjectKey TEXT NOT NULL,
-        prompt TEXT NOT NULL,
-        expectedAnswer TEXT NOT NULL,
-        userAnswer TEXT NOT NULL,
-        isCorrect INTEGER NOT NULL DEFAULT 0,
-        revealed INTEGER NOT NULL DEFAULT 0,
-        xpEarned INTEGER NOT NULL DEFAULT 0,
-        createdAt TEXT NOT NULL
-      )
-    ''');
-
-    await db.execute('''
       CREATE TABLE IF NOT EXISTS dictation_sessions(
         id INTEGER PRIMARY KEY AUTOINCREMENT,
         sourceText TEXT NOT NULL,
@@ -343,49 +328,6 @@ class DatabaseService {
     return updated;
   }
 
-  Future<ProgressAwardResult> recordRevisionAttempt({
-    required String questionKey,
-    required String subjectKey,
-    required String prompt,
-    required String expectedAnswer,
-    required String userAnswer,
-    required bool isCorrect,
-    required bool revealed,
-  }) async {
-    final db = await database;
-
-    return db.transaction((txn) async {
-      await _ensureStudentProgressRow(txn);
-      final previous = await _readStudentProgress(txn);
-      final xpEarned = _revisionXp(isCorrect: isCorrect, revealed: revealed);
-
-      await txn.insert('revision_attempts', <String, Object?>{
-        'questionKey': questionKey,
-        'subjectKey': subjectKey,
-        'prompt': prompt,
-        'expectedAnswer': expectedAnswer,
-        'userAnswer': userAnswer,
-        'isCorrect': isCorrect ? 1 : 0,
-        'revealed': revealed ? 1 : 0,
-        'xpEarned': xpEarned,
-        'createdAt': DateTime.now().toIso8601String(),
-      });
-
-      final updated = await _updateStudentProgress(
-        txn,
-        current: previous,
-        xpDelta: xpEarned,
-        revisionDelta: 1,
-      );
-
-      return ProgressAwardResult(
-        progress: updated,
-        xpEarned: xpEarned,
-        leveledUp: updated.level > previous.level,
-      );
-    });
-  }
-
   Future<ProgressAwardResult> recordDictationSession({
     required String sourceText,
     required String spokenText,
@@ -479,13 +421,11 @@ class DatabaseService {
     DatabaseExecutor db, {
     required StudentProgress current,
     required int xpDelta,
-    int revisionDelta = 0,
     int dictationDelta = 0,
   }) async {
     final updated = current.copyWith(
       xp: current.xp + xpDelta,
       level: _levelForXp(current.xp + xpDelta),
-      revisionCount: current.revisionCount + revisionDelta,
       dictationCount: current.dictationCount + dictationDelta,
       updatedAt: DateTime.now(),
     );
@@ -514,13 +454,6 @@ class DatabaseService {
     // reinitialize immediately so callers can continue using service without
     // having to await the getter elsewhere.
     await database;
-  }
-
-  int _revisionXp({required bool isCorrect, required bool revealed}) {
-    if (revealed || !isCorrect) {
-      return 0;
-    }
-    return 15;
   }
 
   int _dictationXp(double accuracy) {

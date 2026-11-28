@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
 import 'package:smart_student_ai/app_controller.dart';
+import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/auth_service.dart';
 
 enum _AuthMode { signIn, signUp, verify, loginOtp, forgot, reset }
@@ -108,7 +109,7 @@ class _AuthScreenState extends State<AuthScreen>
       _pendingEmail = result.email ?? _emailController.text.trim();
       _setMode(
         _AuthMode.verify,
-        info: 'Enter the 6-digit code we emailed to $_pendingEmail.',
+        info: AppStrings.of(context).authCodeEmailed(_pendingEmail!),
       );
       return;
     }
@@ -129,7 +130,7 @@ class _AuthScreenState extends State<AuthScreen>
         _setMode(
           _AuthMode.loginOtp,
           info: r.message ??
-              'We emailed a 6-digit sign-in code to $_pendingEmail.',
+              AppStrings.of(context).authSignInCodeEmailed(_pendingEmail!),
         );
       },
     );
@@ -148,7 +149,7 @@ class _AuthScreenState extends State<AuthScreen>
         _setMode(
           _AuthMode.verify,
           info: r.message ??
-              'Enter the 6-digit code we emailed to $_pendingEmail.',
+              AppStrings.of(context).authCodeEmailed(_pendingEmail!),
         );
       },
     );
@@ -156,7 +157,8 @@ class _AuthScreenState extends State<AuthScreen>
 
   void _submitVerify() {
     if (_otpCode.length != 6) {
-      setState(() => _errorMessage = 'Please enter the 6-digit code.');
+      setState(
+          () => _errorMessage = AppStrings.of(context).authEnterCode);
       return;
     }
     final email = _pendingEmail ?? _emailController.text;
@@ -178,8 +180,7 @@ class _AuthScreenState extends State<AuthScreen>
         _pendingEmail = _emailController.text.trim().toLowerCase();
         _setMode(
           _AuthMode.reset,
-          info: r.message ??
-              'If that email exists, a reset code has been sent.',
+          info: r.message ?? AppStrings.of(context).authResetCodeSent,
         );
       },
     );
@@ -188,7 +189,8 @@ class _AuthScreenState extends State<AuthScreen>
   void _submitReset() {
     if (!_formKey.currentState!.validate()) return;
     if (_otpCode.length != 6) {
-      setState(() => _errorMessage = 'Please enter the 6-digit code.');
+      setState(
+          () => _errorMessage = AppStrings.of(context).authEnterCode);
       return;
     }
     _run(
@@ -199,7 +201,7 @@ class _AuthScreenState extends State<AuthScreen>
       ),
       onOk: (r) => _setMode(
         _AuthMode.signIn,
-        info: r.message ?? 'Password updated. Please sign in.',
+        info: r.message ?? AppStrings.of(context).authPasswordUpdated,
       ),
     );
   }
@@ -223,7 +225,8 @@ class _AuthScreenState extends State<AuthScreen>
     setState(() {
       _isLoading = false;
       if (result.ok) {
-        _infoMessage = result.message ?? 'A new code is on its way.';
+        _infoMessage = result.message ??
+            AppStrings.of(context).authNewCodeOnWay;
       } else {
         _errorMessage = result.error;
       }
@@ -327,28 +330,30 @@ class _AuthScreenState extends State<AuthScreen>
   Widget _buildMobileBrand(BuildContext context, bool dark) {
     final themeSpec = AppScope.of(context).themeSpec;
     final textTheme = Theme.of(context).textTheme;
+    final colorScheme = Theme.of(context).colorScheme;
     return Column(
       children: [
         _LogoMark(size: 74, dark: dark),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         Text(
           'Smart Student AI',
           textAlign: TextAlign.center,
           style: textTheme.headlineSmall?.copyWith(
             fontWeight: FontWeight.w900,
             letterSpacing: -0.5,
-            color: themeSpec.primary,
+            // The theme's primary is too dark to read on the dark page
+            // gradient, so dark mode uses the light brand foreground instead.
+            color: dark
+                ? themeSpec.heroForegroundFor(AppBrightnessMode.dark)
+                : themeSpec.primary,
           ),
         ),
-        const SizedBox(height: 4),
+        const SizedBox(height: 6),
         Text(
-          'Learn smarter, every day',
+          AppStrings.of(context).appTagline,
           textAlign: TextAlign.center,
           style: textTheme.bodyMedium?.copyWith(
-            color: Theme.of(context)
-                .colorScheme
-                .onSurface
-                .withValues(alpha: 0.6),
+            color: colorScheme.onSurface.withValues(alpha: dark ? 0.78 : 0.62),
             fontWeight: FontWeight.w500,
           ),
         ),
@@ -362,6 +367,7 @@ class _AuthScreenState extends State<AuthScreen>
     final brightness = app.brightnessMode;
     final heroGradient = themeSpec.heroGradientFor(brightness);
     final foreground = themeSpec.heroForegroundFor(brightness);
+    final strings = AppStrings.of(context);
 
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
@@ -415,7 +421,7 @@ class _AuthScreenState extends State<AuthScreen>
                     ),
                     const Spacer(),
                     Text(
-                      'Study smarter,\nnot harder.',
+                      strings.authHeroTitle,
                       style: TextStyle(
                         color: foreground,
                         fontSize: 44,
@@ -426,8 +432,7 @@ class _AuthScreenState extends State<AuthScreen>
                     ),
                     const SizedBox(height: 18),
                     Text(
-                      'Your AI study partner for revision, dictation and\n'
-                      'everyday progress — synced across all your devices.',
+                      strings.authHeroSubtitle,
                       style: TextStyle(
                         color: foreground.withValues(alpha: 0.82),
                         fontSize: 15,
@@ -437,22 +442,22 @@ class _AuthScreenState extends State<AuthScreen>
                     const SizedBox(height: 34),
                     _BrandFeature(
                       icon: Icons.auto_awesome_rounded,
-                      title: 'AI revision that adapts to you',
-                      subtitle: 'Summaries, quizzes and flashcards in seconds',
+                      title: strings.authFeature1Title,
+                      subtitle: strings.authFeature1Subtitle,
                       foreground: foreground,
                       accent: themeSpec.secondary,
                     ),
                     _BrandFeature(
                       icon: Icons.graphic_eq_rounded,
-                      title: 'Dictation with instant feedback',
-                      subtitle: 'AI picks the passage, you type and improve',
+                      title: strings.authFeature2Title,
+                      subtitle: strings.authFeature2Subtitle,
                       foreground: foreground,
                       accent: themeSpec.secondary,
                     ),
                     _BrandFeature(
                       icon: Icons.emoji_events_rounded,
-                      title: 'XP, levels and streaks',
-                      subtitle: 'Stay motivated with daily goals and leaderboards',
+                      title: strings.authFeature3Title,
+                      subtitle: strings.authFeature3Subtitle,
                       foreground: foreground,
                       accent: themeSpec.secondary,
                     ),
@@ -477,7 +482,7 @@ class _AuthScreenState extends State<AuthScreen>
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
-                              'Secure sign-in — every login is confirmed with a one-time email code.',
+                              strings.authSecureSignIn,
                               style: TextStyle(
                                 color: foreground.withValues(alpha: 0.85),
                                 fontSize: 12.5,
@@ -504,30 +509,31 @@ class _AuthScreenState extends State<AuthScreen>
     final app = AppScope.of(context);
     final dark = app.brightnessMode == AppBrightnessMode.dark;
 
+    final strings = AppStrings.of(context);
     final (title, subtitle) = switch (_mode) {
       _AuthMode.signIn => (
-          'Welcome back',
-          'Sign in to continue your learning journey.'
+          strings.authSignInTitle,
+          strings.authSignInSubtitle,
         ),
       _AuthMode.signUp => (
-          'Create your account',
-          'Join thousands of students learning smarter — it\'s free.'
+          strings.authSignUpTitle,
+          strings.authSignUpSubtitle,
         ),
       _AuthMode.verify => (
-          'Verify your email',
-          'We sent a 6-digit code to your inbox to confirm your account.'
+          strings.authVerifyTitle,
+          strings.authVerifySubtitle,
         ),
       _AuthMode.loginOtp => (
-          'Check your inbox',
-          'Every sign-in is confirmed by email. Enter the code we just sent you.'
+          strings.authLoginOtpTitle,
+          strings.authLoginOtpSubtitle,
         ),
       _AuthMode.forgot => (
-          'Forgot your password?',
-          'Enter your email and we will send you a reset code.'
+          strings.authForgotTitle,
+          strings.authForgotSubtitle,
         ),
       _AuthMode.reset => (
-          'Set a new password',
-          'Enter the code from your inbox and choose a new password.'
+          strings.authResetTitle,
+          strings.authResetSubtitle,
         ),
     };
 
@@ -618,12 +624,13 @@ class _AuthScreenState extends State<AuthScreen>
   /* ------------------------------------------------------------------ */
 
   List<Widget> _buildFields(ColorScheme colorScheme) {
+    final strings = AppStrings.of(context);
     switch (_mode) {
       case _AuthMode.signIn:
         return [
           _field(
             controller: _emailController,
-            label: 'Email address',
+            label: strings.emailLabel,
             icon: Icons.alternate_email_rounded,
             keyboardType: TextInputType.emailAddress,
             validator: _emailValidator,
@@ -632,9 +639,9 @@ class _AuthScreenState extends State<AuthScreen>
           const SizedBox(height: 16),
           _passwordField(
             controller: _passwordController,
-            label: 'Password',
+            label: strings.passwordLabel,
             validator: (v) => (v == null || v.isEmpty)
-                ? 'Please enter your password'
+                ? strings.passwordRequired
                 : null,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submitSignIn(),
@@ -644,17 +651,17 @@ class _AuthScreenState extends State<AuthScreen>
         return [
           _field(
             controller: _nameController,
-            label: 'Full name',
+            label: strings.fullNameLabel,
             icon: Icons.person_outline_rounded,
             textCapitalization: TextCapitalization.words,
             validator: (v) =>
-                (v == null || v.trim().length < 2) ? 'Please enter your name' : null,
+                (v == null || v.trim().length < 2) ? strings.nameRequired : null,
             textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 16),
           _field(
             controller: _emailController,
-            label: 'Email address',
+            label: strings.emailLabel,
             icon: Icons.alternate_email_rounded,
             keyboardType: TextInputType.emailAddress,
             validator: _emailValidator,
@@ -663,9 +670,9 @@ class _AuthScreenState extends State<AuthScreen>
           const SizedBox(height: 16),
           _passwordField(
             controller: _passwordController,
-            label: 'Password',
+            label: strings.passwordLabel,
             validator: (v) =>
-                (v == null || v.length < 8) ? 'Use at least 8 characters' : null,
+                (v == null || v.length < 8) ? strings.passwordMinLength : null,
             showStrength: true,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submitSignUp(),
@@ -688,7 +695,7 @@ class _AuthScreenState extends State<AuthScreen>
         return [
           _field(
             controller: _emailController,
-            label: 'Email address',
+            label: strings.emailLabel,
             icon: Icons.alternate_email_rounded,
             keyboardType: TextInputType.emailAddress,
             validator: _emailValidator,
@@ -705,9 +712,9 @@ class _AuthScreenState extends State<AuthScreen>
           const SizedBox(height: 18),
           _passwordField(
             controller: _newPasswordController,
-            label: 'New password',
+            label: strings.newPasswordLabel,
             validator: (v) =>
-                (v == null || v.length < 8) ? 'Use at least 8 characters' : null,
+                (v == null || v.length < 8) ? strings.passwordMinLength : null,
             showStrength: true,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submitReset(),
@@ -717,13 +724,14 @@ class _AuthScreenState extends State<AuthScreen>
   }
 
   Widget _buildPrimaryButton(ColorScheme colorScheme) {
+    final strings = AppStrings.of(context);
     final label = switch (_mode) {
-      _AuthMode.signIn => 'Continue',
-      _AuthMode.signUp => 'Create account',
-      _AuthMode.verify => 'Verify and continue',
-      _AuthMode.loginOtp => 'Sign in',
-      _AuthMode.forgot => 'Send reset code',
-      _AuthMode.reset => 'Set new password',
+      _AuthMode.signIn => strings.continueButton,
+      _AuthMode.signUp => strings.createAccountButton,
+      _AuthMode.verify => strings.verifyContinueButton,
+      _AuthMode.loginOtp => strings.signInLink,
+      _AuthMode.forgot => strings.sendResetCodeButton,
+      _AuthMode.reset => strings.setNewPasswordButton,
     };
     final onPressed = _isLoading
         ? null
@@ -781,19 +789,20 @@ class _AuthScreenState extends State<AuthScreen>
     TextTheme textTheme,
     ColorScheme colorScheme,
   ) {
+    final strings = AppStrings.of(context);
     switch (_mode) {
       case _AuthMode.signIn:
         return Column(
           children: [
             TextButton(
               onPressed: _isLoading ? null : () => _setMode(_AuthMode.forgot),
-              child: const Text('Forgot password?'),
+              child: Text(strings.forgotPasswordLink),
             ),
             Row(
               mainAxisAlignment: MainAxisAlignment.center,
               children: [
                 Text(
-                  'New here?',
+                  strings.newHereLabel,
                   style: textTheme.bodyMedium?.copyWith(
                     color: colorScheme.onSurface.withValues(alpha: 0.6),
                   ),
@@ -801,7 +810,7 @@ class _AuthScreenState extends State<AuthScreen>
                 TextButton(
                   onPressed:
                       _isLoading ? null : () => _setMode(_AuthMode.signUp),
-                  child: const Text('Create an account'),
+                  child: Text(strings.createAccountLink),
                 ),
               ],
             ),
@@ -812,14 +821,14 @@ class _AuthScreenState extends State<AuthScreen>
           mainAxisAlignment: MainAxisAlignment.center,
           children: [
             Text(
-              'Already have an account?',
+              strings.haveAccountAlready,
               style: textTheme.bodyMedium?.copyWith(
                 color: colorScheme.onSurface.withValues(alpha: 0.6),
               ),
             ),
             TextButton(
               onPressed: _isLoading ? null : () => _setMode(_AuthMode.signIn),
-              child: const Text('Sign in'),
+              child: Text(strings.signInLink),
             ),
           ],
         );
@@ -831,7 +840,7 @@ class _AuthScreenState extends State<AuthScreen>
             TextButton.icon(
               onPressed: _isLoading ? null : _resend,
               icon: const Icon(Icons.refresh_rounded, size: 18),
-              label: const Text('Resend code'),
+              label: Text(strings.resendCodeButton),
             ),
             TextButton(
               onPressed: _isLoading
@@ -843,8 +852,8 @@ class _AuthScreenState extends State<AuthScreen>
                       ),
               child: Text(
                 _mode == _AuthMode.loginOtp
-                    ? 'Use a different account'
-                    : 'Back',
+                    ? strings.useDifferentAccount
+                    : strings.backButton,
               ),
             ),
           ],
@@ -852,7 +861,7 @@ class _AuthScreenState extends State<AuthScreen>
       case _AuthMode.forgot:
         return TextButton(
           onPressed: _isLoading ? null : () => _setMode(_AuthMode.signIn),
-          child: const Text('Back to sign in'),
+          child: Text(strings.backToSignInButton),
         );
     }
   }
@@ -894,9 +903,10 @@ class _AuthScreenState extends State<AuthScreen>
   }
 
   String? _emailValidator(String? val) {
-    if (val == null || val.trim().isEmpty) return 'Please enter your email';
+    final strings = AppStrings.of(context);
+    if (val == null || val.trim().isEmpty) return strings.emailRequired;
     if (!RegExp(r'^[\w\.\-]+@([\w\-]+\.)+[\w\-]{2,}$').hasMatch(val.trim())) {
-      return 'That email does not look right';
+      return strings.emailInvalid;
     }
     return null;
   }
@@ -913,6 +923,7 @@ class _AuthScreenState extends State<AuthScreen>
     ValueChanged<String>? onSubmitted,
   }) {
     final colorScheme = Theme.of(context).colorScheme;
+    final strings = AppStrings.of(context);
 
     return TextFormField(
       controller: controller,
@@ -927,7 +938,9 @@ class _AuthScreenState extends State<AuthScreen>
         prefixIcon: Icon(icon, size: 20),
         suffixIcon: isPassword
             ? IconButton(
-                tooltip: _obscure ? 'Show password' : 'Hide password',
+                tooltip: _obscure
+                    ? strings.showPasswordTooltip
+                    : strings.hidePasswordTooltip,
                 icon: Icon(
                   _obscure
                       ? Icons.visibility_off_rounded
@@ -1018,9 +1031,9 @@ class _AuthScreenState extends State<AuthScreen>
                   const SizedBox(width: 10),
                   Text(
                     switch (score) {
-                      1 => 'Weak',
-                      2 => 'Good',
-                      _ => 'Strong',
+                      1 => AppStrings.of(context).strengthWeak,
+                      2 => AppStrings.of(context).strengthGood,
+                      _ => AppStrings.of(context).strengthStrong,
                     },
                     style: TextStyle(
                       fontSize: 11.5,
@@ -1077,10 +1090,12 @@ class _LogoMark extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    // The logo is tightly cropped with transparency, so it needs less inner
+    // padding than the old white-background artwork.
     return Container(
       width: size,
       height: size,
-      padding: EdgeInsets.all(size * 0.16),
+      padding: EdgeInsets.all(size * 0.11),
       decoration: BoxDecoration(
         color: onHero
             ? Colors.white.withValues(alpha: 0.14)
@@ -1196,13 +1211,18 @@ class _ModeBadge extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final scheme = Theme.of(context).colorScheme;
+    final strings = AppStrings.of(context);
     final (icon, label) = switch (mode) {
-      _AuthMode.signIn => (Icons.login_rounded, 'Sign in'),
-      _AuthMode.signUp => (Icons.person_add_alt_1_rounded, 'New account'),
-      _AuthMode.verify => (Icons.mark_email_read_outlined, 'Email verification'),
-      _AuthMode.loginOtp => (Icons.verified_user_outlined, 'Two-step sign-in'),
-      _AuthMode.forgot => (Icons.help_outline_rounded, 'Account recovery'),
-      _AuthMode.reset => (Icons.lock_reset_rounded, 'New password'),
+      _AuthMode.signIn => (Icons.login_rounded, strings.badgeSignIn),
+      _AuthMode.signUp =>
+        (Icons.person_add_alt_1_rounded, strings.badgeNewAccount),
+      _AuthMode.verify =>
+        (Icons.mark_email_read_outlined, strings.badgeEmailVerification),
+      _AuthMode.loginOtp =>
+        (Icons.verified_user_outlined, strings.badgeTwoStepSignIn),
+      _AuthMode.forgot =>
+        (Icons.help_outline_rounded, strings.badgeAccountRecovery),
+      _AuthMode.reset => (Icons.lock_reset_rounded, strings.badgeNewPassword),
     };
 
     return Align(
@@ -1424,7 +1444,7 @@ class _OtpBoxesState extends State<_OtpBoxes> {
         ),
         const SizedBox(height: 8),
         Text(
-          'Tip: you can paste the whole code.',
+          AppStrings.of(context).otpPasteTip,
           textAlign: TextAlign.center,
           style: TextStyle(
             fontSize: 11.5,

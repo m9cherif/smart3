@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/auth_service.dart';
 
 /// Global XP leaderboard, ranked by total XP.
@@ -38,7 +39,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load the leaderboard. Pull down to retry.';
+        _error = AppStrings.of(context).leaderboardLoadError;
         _isLoading = false;
       });
     }
@@ -48,15 +49,16 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
   Widget build(BuildContext context) {
     final colorScheme = Theme.of(context).colorScheme;
     final myName = _auth.currentUser?.name;
+    final strings = AppStrings.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Leaderboard'),
+        title: Text(strings.leaderboardCardTitle),
         actions: [
           IconButton(
             onPressed: _isLoading ? null : _load,
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
+            tooltip: strings.refreshTooltip,
           ),
         ],
       ),
@@ -75,9 +77,9 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
                   )
                 : _entries.isEmpty
                     ? ListView(
-                        children: const [
-                          SizedBox(height: 120),
-                          Center(child: Text('No scores yet. Be the first!')),
+                        children: [
+                          const SizedBox(height: 120),
+                          Center(child: Text(strings.noScoresYet)),
                         ],
                       )
                     : Center(
@@ -202,7 +204,7 @@ class _LeaderboardScreenState extends State<LeaderboardScreen> {
               borderRadius: BorderRadius.circular(999),
             ),
             child: Text(
-              'Lv ${e.level}',
+              AppStrings.of(context).levelShortLabel(e.level),
               style: TextStyle(color: colorScheme.primary, fontWeight: FontWeight.w700, fontSize: 12),
             ),
           ),

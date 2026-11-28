@@ -7,6 +7,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:smart_student_ai/ai_service.dart';
 import 'package:smart_student_ai/app_controller.dart';
+import 'package:smart_student_ai/app_strings.dart';
 
 class SpeechService {
   SpeechService._internal();
@@ -45,7 +46,7 @@ class SpeechService {
     }
 
     if (!await _recorder.hasPermission()) {
-      throw 'Microphone permission denied. Please grant permission in settings.';
+      throw AppStrings(AppController.currentLanguage).micPermissionDenied;
     }
 
     final tempDir = await getTemporaryDirectory();

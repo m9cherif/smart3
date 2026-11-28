@@ -103,9 +103,9 @@ class AppStrings {
       _pick(en: 'Level and XP', fr: 'Niveau et XP', ar: 'المستوى وXP');
 
   String get progressSubtitle => _pick(
-    en: 'Revision questions and dictation sessions now build saved progress automatically.',
-    fr: 'Les questions de revision et les dictees alimentent maintenant une progression sauvegardee.',
-    ar: 'أسئلة المراجعة وجلسات الإملاء تبني الآن تقدماً محفوظاً تلقائياً.',
+    en: 'Dictation sessions and practice tests now build saved progress automatically.',
+    fr: 'Les seances de dictee et les tests pratiques alimentent maintenant une progression sauvegardee automatiquement.',
+    ar: 'جلسات الإملاء والاختبارات العملية تبني الآن تقدماً محفوظاً تلقائياً.',
   );
 
   String progressLevelLabel(int level) =>
@@ -178,21 +178,6 @@ class AppStrings {
     en: 'Persistent tasks',
     fr: 'Taches sauvegardees',
     ar: 'مهام محفوظة',
-  );
-
-  String get revisionTitle =>
-      _pick(en: 'Revision Coach', fr: 'Coach de revision', ar: 'مدرب المراجعة');
-
-  String get revisionSubtitle => _pick(
-    en: 'Practice Primary 7 questions, track scores, and build revision rhythm.',
-    fr: 'Entraine toi avec des questions de 7e primaire et suis tes scores.',
-    ar: 'تدرّب على اسئلة الصف السابع وتابع تقدمك في المراجعة.',
-  );
-
-  String get revisionBadge => _pick(
-    en: 'Primary 7 bank',
-    fr: 'Banque 7e primaire',
-    ar: 'بنك الصف السابع',
   );
 
   String get dictationTitle => _pick(
@@ -441,116 +426,6 @@ class AppStrings {
       'High' => _pick(en: 'High', fr: 'Haute', ar: 'عالية'),
       'Low' => _pick(en: 'Low', fr: 'Faible', ar: 'منخفضة'),
       _ => _pick(en: 'Medium', fr: 'Moyenne', ar: 'متوسطة'),
-    };
-  }
-
-  String get revisionRestartTooltip => _pick(
-    en: 'Restart session',
-    fr: 'Redemarrer la session',
-    ar: 'اعادة الجلسة',
-  );
-
-  String get revisionActiveSessionTitle => _pick(
-    en: 'Active revision session',
-    fr: 'Session de revision active',
-    ar: 'جلسة مراجعة نشطة',
-  );
-
-  String get revisionActiveSessionSubtitle => _pick(
-    en: 'Switch subjects, answer Primary 7 questions, and keep an eye on your score.',
-    fr: 'Change de matiere, reponds aux questions de 7e primaire et suis ton score.',
-    ar: 'بدّل المواد، واجب عن اسئلة الصف السابع، وراقب نتيجتك.',
-  );
-
-  String revisionQuestionCounter(int current, int total) => _pick(
-    en: 'Question $current of $total',
-    fr: 'Question $current sur $total',
-    ar: 'السؤال $current من $total',
-  );
-
-  String get revisionSessionScore =>
-      _pick(en: 'Session score', fr: 'Score session', ar: 'نتيجة الجلسة');
-
-  String get revisionBestScore =>
-      _pick(en: 'Best score', fr: 'Meilleur score', ar: 'افضل نتيجة');
-
-  String get revisionSessions =>
-      _pick(en: 'Sessions', fr: 'Sessions', ar: 'الجلسات');
-
-  String get revisionSubjectFocus =>
-      _pick(en: 'Subject focus', fr: 'Matiere', ar: 'تركيز المادة');
-
-  String get revisionNoQuestionsTitle => _pick(
-    en: 'No questions loaded',
-    fr: 'Aucune question chargee',
-    ar: 'لا توجد أسئلة محملة',
-  );
-
-  String get revisionNoQuestionsSubtitle => _pick(
-    en: 'Reset the session or change the subject to load a fresh set of questions.',
-    fr: 'Redemarre la session ou change de matiere pour charger de nouvelles questions.',
-    ar: 'أعد تشغيل الجلسة أو غيّر المادة لتحميل مجموعة أسئلة جديدة.',
-  );
-
-  String get revisionLoadQuestions =>
-      _pick(en: 'Load questions', fr: 'Charger', ar: 'حمّل الأسئلة');
-
-  String get revisionAnswerLabel =>
-      _pick(en: 'Your answer', fr: 'Ta reponse', ar: 'اجابتك');
-
-  String get revisionAnswerHint => _pick(
-    en: 'Type your response here',
-    fr: 'Ecris ta reponse ici',
-    ar: 'اكتب اجابتك هنا',
-  );
-
-  String get revisionCheckAnswer =>
-      _pick(en: 'Check answer', fr: 'Verifier', ar: 'تحقق من الاجابة');
-
-  String get revisionRevealAnswer =>
-      _pick(en: 'Reveal answer', fr: 'Voir la reponse', ar: 'اكشف الاجابة');
-
-  String get revisionFinishSession =>
-      _pick(en: 'Finish session', fr: 'Terminer', ar: 'انهاء الجلسة');
-
-  String get revisionNextQuestion =>
-      _pick(en: 'Next question', fr: 'Question suivante', ar: 'السؤال التالي');
-
-  String revisionCorrectFeedback(String tip) =>
-      _pick(en: 'Correct. $tip', fr: 'Correct. $tip', ar: 'اجابة صحيحة. $tip');
-
-  String revisionIncorrectFeedback(String answer, String tip) => _pick(
-    en: 'Not quite. The expected answer is "$answer". $tip',
-    fr: 'Pas encore. La reponse attendue est "$answer". $tip',
-    ar: 'ليست صحيحة بعد. الاجابة المتوقعة هي "$answer". $tip',
-  );
-
-  String revisionRevealFeedback(String answer, String tip) => _pick(
-    en: 'Answer revealed: "$answer". $tip',
-    fr: 'Reponse affichee : "$answer". $tip',
-    ar: 'تم كشف الاجابة: "$answer". $tip',
-  );
-
-  String revisionSessionCompleteMessage(int score, int total) => _pick(
-    en: 'Session complete: $score/$total correct.',
-    fr: 'Session terminee : $score/$total correct.',
-    ar: 'انتهت الجلسة: $score من $total صحيحة.',
-  );
-
-  String get revisionAllSubjects => _pick(en: 'All', fr: 'Toutes', ar: 'الكل');
-
-  String subjectLabel(String key) {
-    return switch (key) {
-      'math' => _pick(en: 'Math', fr: 'Maths', ar: 'رياضيات'),
-      'science' => _pick(en: 'Science', fr: 'Sciences', ar: 'علوم'),
-      'geography' => _pick(en: 'Geography', fr: 'Geographie', ar: 'جغرافيا'),
-      'language' => _pick(en: 'Language', fr: 'Langue', ar: 'لغة'),
-      'technology' => _pick(
-        en: 'Technology',
-        fr: 'Technologie',
-        ar: 'تكنولوجيا',
-      ),
-      _ => revisionAllSubjects,
     };
   }
 
@@ -1141,6 +1016,734 @@ class AppStrings {
     fr: 'Pratiquer la dictée',
     ar: 'ممارسة الإملاء',
   );
+
+  String get signOutDialogTitle =>
+      _pick(en: 'Sign out?', fr: 'Se deconnecter ?', ar: 'تسجيل الخروج؟');
+
+  String get signOutDialogMessage => _pick(
+    en: 'You can sign back in at any time to keep your progress.',
+    fr: 'Tu pourras te reconnecter a tout moment pour garder ta progression.',
+    ar: 'يمكنك تسجيل الدخول مجدداً في أي وقت للحفاظ على تقدمك.',
+  );
+
+  String get cancelLabel => _pick(en: 'Cancel', fr: 'Annuler', ar: 'إلغاء');
+
+  String get signOutConfirm =>
+      _pick(en: 'Sign out', fr: 'Se deconnecter', ar: 'تسجيل الخروج');
+
+  String get signOutOffline => _pick(
+    en: 'You need an internet connection to sign out.',
+    fr: 'Une connexion internet est requise pour se deconnecter.',
+    ar: 'تحتاج إلى اتصال بالإنترنت لتسجيل الخروج.',
+  );
+
+  String get noFileSelected =>
+      _pick(en: 'No file selected.', fr: 'Aucun fichier selectionne.', ar: 'لم يتم اختيار ملف.');
+
+  String get fileReadFailed => _pick(
+    en: 'Could not read the selected file.',
+    fr: 'Impossible de lire le fichier selectionne.',
+    ar: 'تعذّر قراءة الملف المحدد.',
+  );
+
+  String extractTextError(Object error) => _pick(
+    en: 'Error extracting text: $error',
+    fr: "Erreur d'extraction du texte : $error",
+    ar: 'خطأ في استخراج النص: $error',
+  );
+
+  String fileLoadError(Object error) => _pick(
+    en: 'Error loading file: $error',
+    fr: 'Erreur de chargement du fichier : $error',
+    ar: 'خطأ في تحميل الملف: $error',
+  );
+
+  String get imagePickCancelled => _pick(
+    en: 'Image selection was cancelled or blocked.',
+    fr: "La selection de l'image a ete annulee ou bloquee.",
+    ar: 'تم إلغاء اختيار الصورة أو حظرها.',
+  );
+
+  String imageProcessError(Object error) => _pick(
+    en: 'Error processing image: $error',
+    fr: "Erreur de traitement de l'image : $error",
+    ar: 'خطأ في معالجة الصورة: $error',
+  );
+
+  String errorWithDetail(Object error) =>
+      _pick(en: 'Error: $error', fr: 'Erreur : $error', ar: 'خطأ: $error');
+
+  String get quizGenerateFailed => _pick(
+    en: 'Unable to generate quiz. Please try with different text.',
+    fr: 'Impossible de generer le quiz. Essaie avec un autre texte.',
+    ar: 'تعذّر إنشاء الاختبار. جرّب بنص آخر.',
+  );
+
+  String get profileCardTitle =>
+      _pick(en: 'Profile & Stats', fr: 'Profil et statistiques', ar: 'الملف والإحصائيات');
+
+  String get profileCardSubtitle => _pick(
+    en: 'Your XP, streaks, accuracy and rank',
+    fr: 'Ton XP, tes series, ta precision et ton classement',
+    ar: 'نقاطك وسلاسلك ودقتك وترتيبك',
+  );
+
+  String get profileCardBadge =>
+      _pick(en: 'NEW', fr: 'NOUVEAU', ar: 'جديد');
+
+  String get leaderboardCardTitle =>
+      _pick(en: 'Leaderboard', fr: 'Classement', ar: 'لوحة المتصدرين');
+
+  String get leaderboardCardSubtitle => _pick(
+    en: 'See how you rank against other students',
+    fr: 'Vois ton classement parmi les autres eleves',
+    ar: 'شاهد ترتيبك بين الطلاب الآخرين',
+  );
+
+  String get leaderboardCardBadge =>
+      _pick(en: 'CLASS', fr: 'CLASSE', ar: 'الصف');
+
+  String helloUser(String name) =>
+      _pick(en: 'Hello, $name! 👋', fr: 'Bonjour, $name ! 👋', ar: 'مرحباً، $name! 👋');
+
+  String dayStreakLabel(int days) => _pick(
+    en: '$days day streak',
+    fr: 'Serie de $days jours',
+    ar: 'سلسلة $days يوم',
+  );
+
+  String xpTodayLabel(int xp, int goal) => _pick(
+    en: '$xp/$goal XP today',
+    fr: "$xp/$goal XP aujourd'hui",
+    ar: '$xp/$goal XP اليوم',
+  );
+
+  String levelChipLabel(int level) =>
+      _pick(en: 'Level $level', fr: 'Niveau $level', ar: 'المستوى $level');
+
+  String get statsLoadError => _pick(
+    en: 'Could not load your stats. Pull down to retry.',
+    fr: 'Impossible de charger tes statistiques. Tire vers le bas pour reessayer.',
+    ar: 'تعذّر تحميل إحصائياتك. اسحب للأسفل لإعادة المحاولة.',
+  );
+
+  String get refreshTooltip =>
+      _pick(en: 'Refresh', fr: 'Actualiser', ar: 'تحديث');
+
+  String get verifiedLabel =>
+      _pick(en: 'Verified', fr: 'Verifie', ar: 'موثّق');
+
+  String totalXpLabel(int xp) =>
+      _pick(en: 'Total XP: $xp', fr: 'XP total : $xp', ar: 'إجمالي XP: $xp');
+
+  String get currentStreakLabel =>
+      _pick(en: 'Current Streak', fr: 'Serie actuelle', ar: 'السلسلة الحالية');
+
+  String get longestStreakLabel =>
+      _pick(en: 'Longest Streak', fr: 'Plus longue serie', ar: 'أطول سلسلة');
+
+  String daysCount(int days) =>
+      _pick(en: '$days days', fr: '$days jours', ar: '$days يوم');
+
+  String get todayXpLabel =>
+      _pick(en: "Today's XP", fr: 'XP du jour', ar: 'XP اليوم');
+
+  String get bestScoreLabel =>
+      _pick(en: 'Best score', fr: 'Meilleur score', ar: 'أفضل نتيجة');
+
+  String get dictationSessionsLabel => _pick(
+    en: 'Dictation Sessions',
+    fr: 'Seances de dictee',
+    ar: 'جلسات الإملاء',
+  );
+
+  String get achievementsTitle =>
+      _pick(en: 'Achievements', fr: 'Realisations', ar: 'الإنجازات');
+
+  String get achievementsEmptyNote => _pick(
+    en: 'Achievements will appear as you learn.',
+    fr: 'Les realisations apparaitront au fur et a mesure.',
+    ar: 'ستظهر الإنجازات مع تقدمك في التعلم.',
+  );
+
+  String get leaderboardLoadError => _pick(
+    en: 'Could not load the leaderboard. Pull down to retry.',
+    fr: 'Impossible de charger le classement. Tire vers le bas pour reessayer.',
+    ar: 'تعذّر تحميل لوحة المتصدرين. اسحب للأسفل لإعادة المحاولة.',
+  );
+
+  String get noScoresYet => _pick(
+    en: 'No scores yet. Be the first!',
+    fr: 'Pas encore de scores. Sois le premier !',
+    ar: 'لا توجد نتائج بعد. كن الأول!',
+  );
+
+  String levelShortLabel(int level) =>
+      _pick(en: 'Lv $level', fr: 'Niv. $level', ar: 'مستوى $level');
+
+  String get appTagline => _pick(
+    en: 'Learn smarter, every day',
+    fr: 'Apprends mieux, chaque jour',
+    ar: 'تعلّم بذكاء كل يوم',
+  );
+
+  String get taskReminderTitle =>
+      _pick(en: 'Task Reminder', fr: 'Rappel de tache', ar: 'تذكير بمهمة');
+
+  String taskDueSoon(String title) => _pick(
+    en: 'Your task "$title" is due soon!',
+    fr: 'Ta tache "$title" arrive bientot !',
+    ar: 'مهمتك "$title" موعداها قريباً!',
+  );
+
+  String get taskRemindersChannel =>
+      _pick(en: 'Task Reminders', fr: 'Rappels de taches', ar: 'تذكيرات المهام');
+
+  String get taskRemindersChannelDescription => _pick(
+    en: 'Notifications for student tasks and reminders',
+    fr: 'Notifications pour les taches et rappels de l eleve',
+    ar: 'إشعارات مهام وتذكيرات الطالب',
+  );
+
+  String get dismissLabel =>
+      _pick(en: 'Dismiss', fr: 'Ignorer', ar: 'تجاهل');
+
+  String get trayShowApp =>
+      _pick(en: 'Show App', fr: 'Afficher', ar: 'إظهار');
+
+  String get trayHideApp =>
+      _pick(en: 'Hide App', fr: 'Masquer', ar: 'إخفاء');
+
+  String get trayExit => _pick(en: 'Exit', fr: 'Quitter', ar: 'خروج');
+
+  String get testReminderTitle =>
+      _pick(en: 'Test Reminder', fr: 'Rappel de test', ar: 'تذكير تجريبي');
+
+  String get testReminderScheduled => _pick(
+    en: 'Test reminder scheduled for 10 seconds from now.',
+    fr: 'Rappel de test planifie dans 10 secondes.',
+    ar: 'تم جدولة تذكير تجريبي بعد 10 ثوانٍ.',
+  );
+
+  String get testReminderFailed => _pick(
+    en: 'Failed to schedule test reminder.',
+    fr: 'Echec de la planification du rappel de test.',
+    ar: 'فشل جدولة التذكير التجريبي.',
+  );
+
+  String get testReminderButton => _pick(
+    en: 'Test Reminder (10 sec)',
+    fr: 'Rappel de test (10 sec)',
+    ar: 'تذكير تجريبي (10 ثوانٍ)',
+  );
+
+  /* ------------------------------------------------------------------ */
+  /* Auth                                                               */
+  /* ------------------------------------------------------------------ */
+
+  String authCodeEmailed(String email) => _pick(
+    en: 'Enter the 6-digit code we emailed to $email.',
+    fr: 'Entre le code a 6 chiffres envoye par e-mail a $email.',
+    ar: 'أدخل الرمز المكوّن من 6 أرقام الذي أرسلناه إلى $email.',
+  );
+
+  String authSignInCodeEmailed(String email) => _pick(
+    en: 'We emailed a 6-digit sign-in code to $email.',
+    fr: 'Nous avons envoye un code de connexion a 6 chiffres a $email.',
+    ar: 'أرسلنا رمز دخول مكوّن من 6 أرقام إلى $email.',
+  );
+
+  String get authEnterCode => _pick(
+    en: 'Please enter the 6-digit code.',
+    fr: 'Veuillez saisir le code a 6 chiffres.',
+    ar: 'يرجى إدخال الرمز المكوّن من 6 أرقام.',
+  );
+
+  String get authResetCodeSent => _pick(
+    en: 'If that email exists, a reset code has been sent.',
+    fr: "Si cet e-mail existe, un code de reinitialisation a ete envoye.",
+    ar: 'إذا كان هذا البريد موجوداً، فقد أرسلنا رمز إعادة التعيين.',
+  );
+
+  String get authPasswordUpdated => _pick(
+    en: 'Password updated. Please sign in.',
+    fr: 'Mot de passe mis a jour. Connecte-toi.',
+    ar: 'تم تحديث كلمة المرور. سجّل الدخول من فضلك.',
+  );
+
+  String get authNewCodeOnWay => _pick(
+    en: 'A new code is on its way.',
+    fr: 'Un nouveau code est en route.',
+    ar: 'رمز جديد في الطريق إليك.',
+  );
+
+  String get authHeroTitle => _pick(
+    en: 'Study smarter,\nnot harder.',
+    fr: 'Etudie mieux,\npas plus.',
+    ar: 'ادرس بذكاء،\nلا بجهد أكثر.',
+  );
+
+  String get authHeroSubtitle => _pick(
+    en: 'Your AI study partner for dictation and\n'
+        'everyday progress — synced across all your devices.',
+    fr: 'Ton partenaire d etude IA pour la dictee et\n'
+        'tes progres quotidiens — synchronise sur tous tes appareils.',
+    ar: 'شريكك الذكي في المذاكرة والإملاء\n'
+        'والتقدّم اليومي — متزامن على كل أجهزتك.',
+  );
+
+  String get authFeature1Title => _pick(
+    en: 'AI study tools that adapt to you',
+    fr: "Des outils d etude IA qui s adaptent a toi",
+    ar: 'أدوات مذاكرة ذكية تناسبك',
+  );
+
+  String get authFeature1Subtitle => _pick(
+    en: 'Summaries, quizzes and flashcards in seconds',
+    fr: 'Resumes, quiz et fiches en quelques secondes',
+    ar: 'ملخصات وأسئلة وبطاقات في ثوانٍ',
+  );
+
+  String get authFeature2Title => _pick(
+    en: 'Dictation with instant feedback',
+    fr: 'Dictee avec retour instantane',
+    ar: 'إملاء مع تغذية راجعة فورية',
+  );
+
+  String get authFeature2Subtitle => _pick(
+    en: 'AI picks the passage, you type and improve',
+    fr: "L IA choisit le texte, tu tapes et tu progresses",
+    ar: 'الذكاء الاصطناعي يختار النص، تكتب وتتحسن',
+  );
+
+  String get authFeature3Title => _pick(
+    en: 'XP, levels and streaks',
+    fr: 'XP, niveaux et series',
+    ar: 'نقاط ومستويات وسلاسل يومية',
+  );
+
+  String get authFeature3Subtitle => _pick(
+    en: 'Stay motivated with daily goals and leaderboards',
+    fr: 'Reste motive avec des objectifs quotidiens et des classements',
+    ar: 'حافظ على حماسك بأهداف يومية ولوحات صدارة',
+  );
+
+  String get authSecureSignIn => _pick(
+    en: 'Secure sign-in — every login is confirmed with a one-time email code.',
+    fr: 'Connexion securisee — chaque connexion est confirmee par un code e-mail unique.',
+    ar: 'دخول آمن — يُؤكَّد كل تسجيل دخول برمز بريد إلكتروني لمرة واحدة.',
+  );
+
+  String get authSignInTitle =>
+      _pick(en: 'Welcome back', fr: 'Bon retour', ar: 'أهلاً بعودتك');
+
+  String get authSignInSubtitle => _pick(
+    en: 'Sign in to continue your learning journey.',
+    fr: 'Connecte-toi pour continuer ton parcours d apprentissage.',
+    ar: 'سجّل الدخول لمتابعة رحلتك التعليمية.',
+  );
+
+  String get authSignUpTitle =>
+      _pick(en: 'Create your account', fr: 'Cree ton compte', ar: 'أنشئ حسابك');
+
+  String get authSignUpSubtitle => _pick(
+    en: 'Join thousands of students learning smarter — it\'s free.',
+    fr: 'Rejoins des milliers d eleves qui apprennent mieux — c est gratuit.',
+    ar: 'انضم إلى آلاف الطلاب الذين يتعلمون بذكاء — مجاناً.',
+  );
+
+  String get authVerifyTitle => _pick(
+    en: 'Verify your email',
+    fr: 'Verifie ton e-mail',
+    ar: 'أكّد بريدك الإلكتروني',
+  );
+
+  String get authVerifySubtitle => _pick(
+    en: 'We sent a 6-digit code to your inbox to confirm your account.',
+    fr: 'Nous avons envoye un code a 6 chiffres dans ta boite pour confirmer ton compte.',
+    ar: 'أرسلنا رمزًا من 6 أرقام إلى بريدك لتأكيد حسابك.',
+  );
+
+  String get authLoginOtpTitle =>
+      _pick(en: 'Check your inbox', fr: 'Verifie ta boite mail', ar: 'تحقق من بريدك');
+
+  String get authLoginOtpSubtitle => _pick(
+    en: 'Every sign-in is confirmed by email. Enter the code we just sent you.',
+    fr: 'Chaque connexion est confirmee par e-mail. Saisis le code que nous venons d envoyer.',
+    ar: 'كل تسجيل دخول يُؤكَّد عبر البريد. أدخل الرمز الذي أرسلناه للتو.',
+  );
+
+  String get authForgotTitle => _pick(
+    en: 'Forgot your password?',
+    fr: 'Mot de passe oublie ?',
+    ar: 'هل نسيت كلمة المرور؟',
+  );
+
+  String get authForgotSubtitle => _pick(
+    en: 'Enter your email and we will send you a reset code.',
+    fr: 'Saisis ton e-mail et nous t enverrons un code de reinitialisation.',
+    ar: 'أدخل بريدك وسنرسل لك رمز إعادة التعيين.',
+  );
+
+  String get authResetTitle => _pick(
+    en: 'Set a new password',
+    fr: 'Definis un nouveau mot de passe',
+    ar: 'عيّن كلمة مرور جديدة',
+  );
+
+  String get authResetSubtitle => _pick(
+    en: 'Enter the code from your inbox and choose a new password.',
+    fr: 'Saisis le code de ta boite mail et choisis un nouveau mot de passe.',
+    ar: 'أدخل الرمز من بريدك واختر كلمة مرور جديدة.',
+  );
+
+  String get emailLabel =>
+      _pick(en: 'Email address', fr: 'Adresse e-mail', ar: 'البريد الإلكتروني');
+
+  String get passwordLabel =>
+      _pick(en: 'Password', fr: 'Mot de passe', ar: 'كلمة المرور');
+
+  String get fullNameLabel =>
+      _pick(en: 'Full name', fr: 'Nom complet', ar: 'الاسم الكامل');
+
+  String get newPasswordLabel => _pick(
+    en: 'New password',
+    fr: 'Nouveau mot de passe',
+    ar: 'كلمة مرور جديدة',
+  );
+
+  String get emailRequired => _pick(
+    en: 'Please enter your email',
+    fr: 'Veuillez saisir ton e-mail',
+    ar: 'يرجى إدخال بريدك الإلكتروني',
+  );
+
+  String get emailInvalid => _pick(
+    en: 'That email does not look right',
+    fr: 'Cet e-mail ne semble pas valide',
+    ar: 'هذا البريد الإلكتروني غير صحيح',
+  );
+
+  String get passwordRequired => _pick(
+    en: 'Please enter your password',
+    fr: 'Veuillez saisir ton mot de passe',
+    ar: 'يرجى إدخال كلمة المرور',
+  );
+
+  String get passwordMinLength => _pick(
+    en: 'Use at least 8 characters',
+    fr: 'Utilise au moins 8 caracteres',
+    ar: 'استخدم 8 أحرف على الأقل',
+  );
+
+  String get nameRequired => _pick(
+    en: 'Please enter your name',
+    fr: 'Veuillez saisir ton nom',
+    ar: 'يرجى إدخال اسمك',
+  );
+
+  String get continueButton =>
+      _pick(en: 'Continue', fr: 'Continuer', ar: 'متابعة');
+
+  String get createAccountButton => _pick(
+    en: 'Create account',
+    fr: 'Creer un compte',
+    ar: 'إنشاء حساب',
+  );
+
+  String get verifyContinueButton => _pick(
+    en: 'Verify and continue',
+    fr: 'Verifier et continuer',
+    ar: 'تأكيد والمتابعة',
+  );
+
+  String get sendResetCodeButton => _pick(
+    en: 'Send reset code',
+    fr: 'Envoyer le code',
+    ar: 'إرسال رمز إعادة التعيين',
+  );
+
+  String get setNewPasswordButton => _pick(
+    en: 'Set new password',
+    fr: 'Definir le mot de passe',
+    ar: 'تعيين كلمة مرور جديدة',
+  );
+
+  String get forgotPasswordLink => _pick(
+    en: 'Forgot password?',
+    fr: 'Mot de passe oublie ?',
+    ar: 'نسيت كلمة المرور؟',
+  );
+
+  String get newHereLabel =>
+      _pick(en: 'New here?', fr: 'Nouveau ici ?', ar: 'جديد هنا؟');
+
+  String get createAccountLink => _pick(
+    en: 'Create an account',
+    fr: 'Creer un compte',
+    ar: 'أنشئ حساباً',
+  );
+
+  String get haveAccountAlready => _pick(
+    en: 'Already have an account?',
+    fr: 'Tu as deja un compte ?',
+    ar: 'لديك حساب بالفعل؟',
+  );
+
+  String get signInLink =>
+      _pick(en: 'Sign in', fr: 'Se connecter', ar: 'تسجيل الدخول');
+
+  String get resendCodeButton => _pick(
+    en: 'Resend code',
+    fr: 'Renvoyer le code',
+    ar: 'إعادة إرسال الرمز',
+  );
+
+  String get useDifferentAccount => _pick(
+    en: 'Use a different account',
+    fr: 'Utiliser un autre compte',
+    ar: 'استخدم حساباً آخر',
+  );
+
+  String get backButton => _pick(en: 'Back', fr: 'Retour', ar: 'رجوع');
+
+  String get backToSignInButton => _pick(
+    en: 'Back to sign in',
+    fr: 'Retour a la connexion',
+    ar: 'العودة لتسجيل الدخول',
+  );
+
+  String get showPasswordTooltip => _pick(
+    en: 'Show password',
+    fr: 'Afficher le mot de passe',
+    ar: 'إظهار كلمة المرور',
+  );
+
+  String get hidePasswordTooltip => _pick(
+    en: 'Hide password',
+    fr: 'Masquer le mot de passe',
+    ar: 'إخفاء كلمة المرور',
+  );
+
+  String get strengthWeak => _pick(en: 'Weak', fr: 'Faible', ar: 'ضعيفة');
+
+  String get strengthGood => _pick(en: 'Good', fr: 'Correct', ar: 'جيدة');
+
+  String get strengthStrong => _pick(en: 'Strong', fr: 'Solide', ar: 'قوية');
+
+  String get otpPasteTip => _pick(
+    en: 'Tip: you can paste the whole code.',
+    fr: 'Astuce : tu peux coller le code entier.',
+    ar: 'نصيحة: يمكنك لصق الرمز بالكامل.',
+  );
+
+  String get badgeSignIn =>
+      _pick(en: 'Sign in', fr: 'Connexion', ar: 'دخول');
+
+  String get badgeNewAccount => _pick(
+    en: 'New account',
+    fr: 'Nouveau compte',
+    ar: 'حساب جديد',
+  );
+
+  String get badgeEmailVerification => _pick(
+    en: 'Email verification',
+    fr: 'Verification e-mail',
+    ar: 'تأكيد البريد',
+  );
+
+  String get badgeTwoStepSignIn => _pick(
+    en: 'Two-step sign-in',
+    fr: 'Connexion en 2 etapes',
+    ar: 'دخول بخطوتين',
+  );
+
+  String get badgeAccountRecovery => _pick(
+    en: 'Account recovery',
+    fr: 'Recuperation de compte',
+    ar: 'استعادة الحساب',
+  );
+
+  String get badgeNewPassword => _pick(
+    en: 'New password',
+    fr: 'Nouveau mot de passe',
+    ar: 'كلمة مرور جديدة',
+  );
+
+  /* ------------------------------------------------------------------ */
+  /* Service errors (usable without a BuildContext)                     */
+  /* ------------------------------------------------------------------ */
+
+  String get aiUnavailableError => _pick(
+    en: 'AI service unavailable.',
+    fr: 'Service IA indisponible.',
+    ar: 'خدمة الذكاء الاصطناعي غير متاحة.',
+  );
+
+  String fileNotFoundFmt(String format) => _pick(
+    en: '$format file not found.',
+    fr: 'Fichier $format introuvable.',
+    ar: 'الملف $format غير موجود.',
+  );
+
+  String pdfUploadError(int status) => _pick(
+    en: 'Could not upload to PDF.co (HTTP $status).',
+    fr: "Impossible d'envoyer vers PDF.co (HTTP $status).",
+    ar: 'تعذّر الرفع إلى PDF.co (HTTP $status).',
+  );
+
+  String wordToPdfError(int status) => _pick(
+    en: 'Could not convert Word to PDF (HTTP $status).',
+    fr: 'Impossible de convertir Word en PDF (HTTP $status).',
+    ar: 'تعذّر تحويل Word إلى PDF (HTTP $status).',
+  );
+
+  String get pdfDownloadOutputError => _pick(
+    en: 'Could not download the text output from PDF.co.',
+    fr: 'Impossible de telecharger le texte depuis PDF.co.',
+    ar: 'تعذّر تنزيل النص من PDF.co.',
+  );
+
+  String get pdfNoContentError => _pick(
+    en: 'No text content was returned from PDF.co.',
+    fr: 'PDF.co n a renvoye aucun texte.',
+    ar: 'لم يُرجع PDF.co أي نص.',
+  );
+
+  String pdfToTextError(int status) => _pick(
+    en: 'Could not convert to text (HTTP $status).',
+    fr: 'Impossible de convertir en texte (HTTP $status).',
+    ar: 'تعذّر التحويل إلى نص (HTTP $status).',
+  );
+
+  String get textFileNotFound => _pick(
+    en: 'Text file not found.',
+    fr: 'Fichier texte introuvable.',
+    ar: 'الملف النصي غير موجود.',
+  );
+
+  String readFileError(Object error) => _pick(
+    en: 'Could not read the text file: $error',
+    fr: 'Impossible de lire le fichier texte : $error',
+    ar: 'تعذّر قراءة الملف النصي: $error',
+  );
+
+  String textExtractionError(Object error) => _pick(
+    en: 'Could not extract the text: $error',
+    fr: 'Impossible d extraire le texte : $error',
+    ar: 'تعذّر استخراج النص: $error',
+  );
+
+  String get noReadableText => _pick(
+    en: 'No readable text could be extracted from this document.',
+    fr: "Impossible d extraire du texte lisible de ce document.",
+    ar: 'تعذّر استخراج نص مقروء من هذا المستند.',
+  );
+
+  String processSummaryError(Object error) => _pick(
+    en: 'Could not process the document summary: $error',
+    fr: 'Impossible de traiter le resume du document : $error',
+    ar: 'تعذّر معالجة ملخص المستند: $error',
+  );
+
+  String get imageFileNotFound => _pick(
+    en: 'Image file not found.',
+    fr: 'Fichier image introuvable.',
+    ar: 'ملف الصورة غير موجود.',
+  );
+
+  String ocrHttpError(int status) => _pick(
+    en: 'AI OCR error (HTTP $status).',
+    fr: 'Erreur OCR IA (HTTP $status).',
+    ar: 'خطأ OCR الذكي (HTTP $status).',
+  );
+
+  String ocrException(Object error) => _pick(
+    en: 'AI OCR failed: $error',
+    fr: "Echec de l OCR IA : $error",
+    ar: 'فشل OCR الذكي: $error',
+  );
+
+  String get audioFileNotFound => _pick(
+    en: 'Audio file not found.',
+    fr: 'Fichier audio introuvable.',
+    ar: 'الملف الصوتي غير موجود.',
+  );
+
+  String get transcriptionFailed => _pick(
+    en: 'Transcription failed. Please try again or use manual entry.',
+    fr: 'La transcription a echoue. Reessaie ou utilise la saisie manuelle.',
+    ar: 'فشل التفريغ الصوتي. حاول مرة أخرى أو استخدم الإدخال اليدوي.',
+  );
+
+  String audioException(Object error) => _pick(
+    en: 'Speech recognition failed: $error',
+    fr: "Echec de la reconnaissance vocale : $error",
+    ar: 'فشل التعرّف على الصوت: $error',
+  );
+
+  String get summaryGenerateFailed => _pick(
+    en: 'Unable to generate summary.',
+    fr: 'Impossible de generer le resume.',
+    ar: 'تعذّر إنشاء الملخص.',
+  );
+
+  String summaryError(Object error) => _pick(
+    en: 'Could not generate the summary: $error',
+    fr: 'Impossible de generer le resume : $error',
+    ar: 'تعذّر إنشاء الملخص: $error',
+  );
+
+  String get dictationPassageTitle => _pick(
+    en: 'Dictation passage',
+    fr: 'Extrait de dictee',
+    ar: 'نص الإملاء',
+  );
+
+  String get authServerError => _pick(
+    en: 'Could not reach the server. Check your connection and try again.',
+    fr: 'Impossible de joindre le serveur. Verifie ta connexion et reessaie.',
+    ar: 'تعذّر الوصول إلى الخادم. تحقق من اتصالك وحاول مرة أخرى.',
+  );
+
+  String get authConfirmEmailFirst => _pick(
+    en: 'Please confirm your email first.',
+    fr: 'Confirme d abord ton e-mail.',
+    ar: 'يرجى تأكيد بريدك الإلكتروني أولاً.',
+  );
+
+  String get authSomethingWrong => _pick(
+    en: 'Something went wrong. Please try again.',
+    fr: 'Quelque chose s est mal passe. Reessaie.',
+    ar: 'حدث خطأ ما. حاول مرة أخرى.',
+  );
+
+  String get micPermissionDenied => _pick(
+    en: 'Microphone permission denied. Please grant permission in settings.',
+    fr: 'Permission du micro refusee. Accorde-la dans les parametres.',
+    ar: 'تم رفض إذن الميكروفون. منح الإذن من الإعدادات.',
+  );
+
+  String fatalStartupError(Object error) => _pick(
+    en: 'Fatal error during app startup: $error',
+    fr: 'Erreur fatale au demarrage de l application : $error',
+    ar: 'خطأ فادح أثناء تشغيل التطبيق: $error',
+  );
+
+  String get updateDialogTitle => _pick(
+    en: 'A new version is available',
+    fr: 'Une nouvelle version est disponible',
+    ar: 'يتوفر إصدار جديد',
+  );
+
+  String updateDialogBody(String latest, String current) => _pick(
+    en: 'Version $latest is ready (you have $current). Update the app to continue.',
+    fr: 'La version $latest est disponible (tu as $current). Mets a jour pour continuer.',
+    ar: 'الإصدار $latest جاهز (لديك $current). حدّث التطبيق للمتابعة.',
+  );
+
+  String get updateNowButton =>
+      _pick(en: 'Update now', fr: 'Mettre a jour', ar: 'تحديث الآن');
 
   String _pick({required String en, required String fr, required String ar}) {
     return switch (language) {

@@ -31,9 +31,20 @@ DirectoryIndex index.html
   Header always set Referrer-Policy "strict-origin-when-cross-origin"
 </IfModule>
 
-<FilesMatch "^(config\.php|db_secrets\.php|keys\.php|.*\.log|.*\.json)$">
+<FilesMatch "^(?!version\.json$)(config\.php|db_secrets\.php|keys\.php|.*\.log|.*\.json)$">
   Require all denied
 </FilesMatch>
+
+# The update manifest must never be cached by proxies or the app.
+# APK downloads are always served as attachments.
+<IfModule mod_headers.c>
+  <FilesMatch "^version\.json$">
+    Header set Cache-Control "no-cache, no-store, must-revalidate"
+  </FilesMatch>
+  <FilesMatch "\.apk$">
+    Header set Content-Disposition "attachment"
+  </FilesMatch>
+</IfModule>
 
 <IfModule mod_deflate.c>
   AddOutputFilterByType DEFLATE text/html text/css application/javascript application/json image/svg+xml

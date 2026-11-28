@@ -449,7 +449,7 @@ class _PlannerScreenState extends State<PlannerScreen> {
                         final testTime = now.add(const Duration(seconds: 10));
                         final success = await NotificationService.instance.scheduleTaskReminder(
                           id: 9999,
-                          title: "Test Reminder",
+                          title: strings.testReminderTitle,
                           dueDate: testTime.add(const Duration(seconds: 5)), // Just after
                           reminderMinutes: 0, // Remind exactly at testTime
                         );
@@ -457,14 +457,14 @@ class _PlannerScreenState extends State<PlannerScreen> {
                           ScaffoldMessenger.of(context).showSnackBar(
                             SnackBar(
                               content: Text(success 
-                                ? 'Test reminder scheduled for 10 seconds from now.' 
-                                : 'Failed to schedule test reminder.'),
+                                ? strings.testReminderScheduled 
+                                : strings.testReminderFailed),
                             ),
                           );
                         }
                       },
                       icon: const Icon(Icons.bug_report_rounded, size: 16),
-                      label: const Text('Test Reminder (10 sec)'),
+                      label: Text(strings.testReminderButton),
                     ),
                   ],
                 ),

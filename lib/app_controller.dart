@@ -169,6 +169,10 @@ class AppThemeSpec {
 }
 
 class AppController extends ChangeNotifier {
+  /// Last selected app language, readable from services that have no
+  /// BuildContext (notifications, tray, ...). Defaults to Arabic.
+  static AppLanguage currentLanguage = AppLanguage.arabic;
+
   static const String _themeKey = 'app_theme_option';
   static const String _brightnessKey = 'app_brightness_mode';
   static const String _languageKey = 'app_language';
@@ -179,7 +183,7 @@ class AppController extends ChangeNotifier {
   SharedPreferences? _preferences;
   AppThemeOption _themeOption = AppThemeOption.ocean;
   AppBrightnessMode _brightnessMode = AppBrightnessMode.light;
-  AppLanguage _language = AppLanguage.english;
+  AppLanguage _language = AppLanguage.arabic;
   AppGrade _grade = AppGrade.primary7;
   bool _gradeSelected = false;
   Color _customColor = const Color(0xFF6750A4); // default custom color (purple)
@@ -225,6 +229,7 @@ class AppController extends ChangeNotifier {
     _themeOption = nextTheme;
     _brightnessMode = nextBrightness;
     _language = nextLanguage;
+    currentLanguage = nextLanguage;
     _grade = nextGrade;
     _gradeSelected = nextGradeSelected;
     _customColor = nextCustomColor;
@@ -274,6 +279,7 @@ class AppController extends ChangeNotifier {
     }
 
     _language = value;
+    currentLanguage = value;
     notifyListeners();
     final preferences = await _ensurePreferences();
     await preferences.setString(_languageKey, value.name);
@@ -314,7 +320,7 @@ class AppController extends ChangeNotifier {
   AppLanguage _languageFromName(String? value) {
     return AppLanguage.values.firstWhere(
       (language) => language.name == value,
-      orElse: () => AppLanguage.english,
+      orElse: () => AppLanguage.arabic,
     );
   }
 

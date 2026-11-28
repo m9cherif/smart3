@@ -362,6 +362,14 @@ class _DictationScreenState extends State<DictationScreen> {
       setState(() {
         _statusMessage = strings.dictationUnsupportedFile;
       });
+    } on AiException catch (e) {
+      if (!mounted) {
+        return;
+      }
+
+      setState(() {
+        _statusMessage = e.message;
+      });
     } catch (_) {
       if (!mounted) {
         return;
@@ -618,7 +626,9 @@ class _DictationScreenState extends State<DictationScreen> {
       setState(() {
         _statusMessage = error is StateError
             ? error.message
-            : strings.dictationSpeechFailed;
+            : error is AiException
+                ? error.message
+                : strings.dictationSpeechFailed;
       });
     } finally {
       if (mounted) {

@@ -15,7 +15,6 @@ import 'package:smart_student_ai/speech_service.dart';
 import 'package:smart_student_ai/interactive_quiz_dialog.dart';
 import 'dictation_screen.dart';
 import 'planner_screen.dart';
-import 'revision_screen.dart';
 import 'package:smart_student_ai/auth_service.dart';
 import 'package:smart_student_ai/profile_screen.dart';
 import 'package:smart_student_ai/leaderboard_screen.dart';
@@ -105,20 +104,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   Future<void> _logout() async {
+    final strings = AppStrings.of(context);
     final confirm = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Sign out?'),
-        content: const Text('You can sign back in at any time to keep your progress.'),
+        title: Text(strings.signOutDialogTitle),
+        content: Text(strings.signOutDialogMessage),
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
-            child: const Text('Cancel'),
+            child: Text(strings.cancelLabel),
           ),
           FilledButton(
             onPressed: () => Navigator.pop(dialogContext, true),
-            child: const Text('Sign out'),
+            child: Text(strings.signOutConfirm),
           ),
         ],
       ),
@@ -127,8 +127,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       final signedOut = await AuthService.instance.logout();
       if (!signedOut && mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text('You need an internet connection to sign out.'),
+          SnackBar(
+            content: Text(strings.signOutOffline),
           ),
         );
       }
@@ -218,7 +218,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (picked == null) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('No file selected.')),
+          SnackBar(content: Text(AppStrings.of(context).noFileSelected)),
         );
         return;
       }
@@ -237,7 +237,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (path.isEmpty) {
         if (!mounted) return;
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(content: Text('Could not read the selected file.')),
+          SnackBar(content: Text(AppStrings.of(context).fileReadFailed)),
         );
         return;
       }
@@ -284,7 +284,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text('Error extracting text: $e')),
+            SnackBar(content: Text(AppStrings.of(context).extractTextError(e))),
           );
         }
       }
@@ -297,7 +297,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error loading file: $e')));
+        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).fileLoadError(e))));
       }
     }
   }
@@ -330,7 +330,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           _isProcessingImage = false;
         });
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Image selection was cancelled or blocked.')),
+          SnackBar(content: Text(AppStrings.of(context).imagePickCancelled)),
         );
       }
     } catch (e) {
@@ -341,7 +341,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error processing image: $e')));
+        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).imageProcessError(e))));
       }
     }
   }
@@ -418,7 +418,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     } catch (e) {
       if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text('Error: $e')),
+          SnackBar(content: Text(AppStrings.of(context).errorWithDetail(e))),
         );
       }
     } finally {
@@ -477,7 +477,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).errorWithDetail(e))));
       }
     } finally {
       if (mounted) {
@@ -522,10 +522,8 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          const SnackBar(
-            content: Text(
-              'Unable to generate quiz. Please try with different text.',
-            ),
+          SnackBar(
+            content: Text(AppStrings.of(context).quizGenerateFailed),
           ),
         );
       }
@@ -533,7 +531,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       if (mounted) {
         ScaffoldMessenger.of(
           context,
-        ).showSnackBar(SnackBar(content: Text('Error: ${e.toString()}')));
+        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).errorWithDetail(e))));
       }
     } finally {
       if (mounted) {
@@ -692,14 +690,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         page: const PlannerScreen(),
       ),
       _FeatureEntry(
-        title: strings.revisionTitle,
-        subtitle: strings.revisionSubtitle,
-        badge: strings.revisionBadge,
-        icon: Icons.auto_stories_rounded,
-        accent: colorScheme.tertiary,
-        page: const RevisionScreen(),
-      ),
-      _FeatureEntry(
         title: strings.dictationTitle,
         subtitle: strings.dictationSubtitle,
         badge: strings.dictationBadge,
@@ -708,17 +698,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         page: const DictationScreen(),
       ),
       _FeatureEntry(
-        title: 'Profile & Stats',
-        subtitle: 'Your XP, streaks, accuracy and rank',
-        badge: 'NEW',
+        title: strings.profileCardTitle,
+        subtitle: strings.profileCardSubtitle,
+        badge: strings.profileCardBadge,
         icon: Icons.insights_rounded,
         accent: colorScheme.primary,
         page: const ProfileScreen(),
       ),
       _FeatureEntry(
-        title: 'Leaderboard',
-        subtitle: 'See how you rank against other students',
-        badge: 'CLASS',
+        title: strings.leaderboardCardTitle,
+        subtitle: strings.leaderboardCardSubtitle,
+        badge: strings.leaderboardCardBadge,
         icon: Icons.emoji_events_rounded,
         accent: const Color(0xFFF59E0B),
         page: const LeaderboardScreen(),
@@ -813,7 +803,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   ),
                                   child: IconButton(
                                     onPressed: _logout,
-                                    tooltip: 'Logout',
+                                    tooltip: strings.logoutLabel,
                                     icon: Icon(
                                       Icons.logout_rounded,
                                       color: themeSpec.heroForeground,
@@ -825,7 +815,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                             const SizedBox(height: 12),
                             Text(
                               _userData != null 
-                                ? 'Hello, ${_userData!.name}! 👋' 
+                                ? strings.helloUser(_userData!.name) 
                                 : strings.heroSubtitle,
                               style: theme.textTheme.bodyLarge?.copyWith(
                                 color: colorScheme.onPrimary.withValues(
@@ -841,18 +831,18 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 children: <Widget>[
                                   _heroChip(
                                     icon: Icons.local_fire_department_rounded,
-                                    label: '${_cloudProgress!.streak} day streak',
+                                    label: strings.dayStreakLabel(_cloudProgress!.streak),
                                     color: themeSpec.heroForeground,
                                   ),
                                   _heroChip(
                                     icon: Icons.bolt_rounded,
-                                    label:
-                                        '${_cloudProgress!.todayXp}/${_cloudProgress!.dailyGoal} XP today',
+                                    label: strings.xpTodayLabel(
+                                        _cloudProgress!.todayXp, _cloudProgress!.dailyGoal),
                                     color: themeSpec.heroForeground,
                                   ),
                                   _heroChip(
                                     icon: Icons.military_tech_rounded,
-                                    label: 'Level ${_cloudProgress!.level}',
+                                    label: strings.levelChipLabel(_cloudProgress!.level),
                                     color: themeSpec.heroForeground,
                                   ),
                                 ],
@@ -1410,11 +1400,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 ),
               ),
               const SizedBox(height: 24),
-              // Revision Coach entry
-              _FeatureCard(
-                entry: features[1],
-                onTap: () => _openModule(features[1].page),
-              ),
               // Level and XP Section
               if (_isLoadingProgress)
                 Card(
@@ -1466,15 +1451,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                 children: <Widget>[
                   Expanded(
                     child: _FeatureCard(
-                      entry: features[3],
-                      onTap: () => _openModule(features[3].page),
+                      entry: features[2],
+                      onTap: () => _openModule(features[2].page),
                     ),
                   ),
                   const SizedBox(width: 12),
                   Expanded(
                     child: _FeatureCard(
-                      entry: features[4],
-                      onTap: () => _openModule(features[4].page),
+                      entry: features[3],
+                      onTap: () => _openModule(features[3].page),
                     ),
                   ),
                 ],

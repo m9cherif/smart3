@@ -10,9 +10,14 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:timezone/data/latest_all.dart' as tz;
 import 'package:timezone/timezone.dart' as tz;
 
+import 'app_controller.dart';
+import 'app_strings.dart';
+
 class NotificationService {
   NotificationService._();
   static final NotificationService instance = NotificationService._();
+
+  AppStrings get _strings => AppStrings(AppController.currentLanguage);
 
   final FlutterLocalNotificationsPlugin _notifications = FlutterLocalNotificationsPlugin();
   final List<_DesktopReminder> _desktopReminders = [];
@@ -197,7 +202,7 @@ class NotificationService {
       _desktopReminders.add(_DesktopReminder(
         id: id,
         title: title,
-        description: 'Your task "$title" is due soon!',
+        description: _strings.taskDueSoon(title),
         time: scheduledDate,
       ));
       await _persistDesktopReminders();
@@ -206,11 +211,11 @@ class NotificationService {
       return true;
     }
 
-    const details = NotificationDetails(
+    final details = NotificationDetails(
       android: AndroidNotificationDetails(
         'task_reminders',
-        'Task Reminders',
-        channelDescription: 'Notifications for student tasks and reminders',
+        _strings.taskRemindersChannel,
+        channelDescription: _strings.taskRemindersChannelDescription,
         importance: Importance.max,
         priority: Priority.high,
         showWhen: true,
@@ -221,8 +226,8 @@ class NotificationService {
     try {
       await _notifications.zonedSchedule(
         id,
-        'Task Reminder',
-        'Your task "$title" is due soon!',
+        _strings.taskReminderTitle,
+        _strings.taskDueSoon(title),
         tz.TZDateTime.from(scheduledDate, tz.local),
         details,
         androidScheduleMode: AndroidScheduleMode.exactAllowWhileIdle,
@@ -234,8 +239,8 @@ class NotificationService {
       debugPrint('NotificationService: exact scheduling failed, falling back: $e');
       await _notifications.zonedSchedule(
         id,
-        'Task Reminder',
-        'Your task "$title" is due soon!',
+        _strings.taskReminderTitle,
+        _strings.taskDueSoon(title),
         tz.TZDateTime.from(scheduledDate, tz.local),
         details,
         androidScheduleMode: AndroidScheduleMode.inexactAllowWhileIdle,
@@ -269,7 +274,7 @@ class NotificationService {
         debugPrint('NotificationService: triggering reminder "${reminder.title}"');
         _showImmediateNotification(
           id: reminder.id,
-          title: 'Task Reminder',
+          title: _strings.taskReminderTitle,
           body: reminder.description,
         );
         toRemove.add(reminder.id);
@@ -316,7 +321,7 @@ class NotificationService {
         title,
         body,
         const NotificationDetails(
-          android: AndroidNotificationDetails('task_reminders', 'Task Reminders'),
+          android: AndroidNotificationDetails('task_reminders', 'task_reminders'),
           iOS: DarwinNotificationDetails(),
         ),
       );
@@ -368,7 +373,7 @@ class NotificationService {
             ],
           ),
           action: SnackBarAction(
-            label: 'Dismiss',
+            label: _strings.dismissLabel,
             onPressed: messenger.hideCurrentSnackBar,
           ),
         ),

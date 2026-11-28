@@ -1,8 +1,11 @@
 import 'dart:io';
+
 import 'package:flutter/foundation.dart';
 import 'package:tray_manager/tray_manager.dart';
 import 'package:window_manager/window_manager.dart';
 
+import 'app_controller.dart';
+import 'app_strings.dart';
 class TrayService extends WindowListener with TrayListener {
   TrayService._();
   static final TrayService instance = TrayService._();
@@ -37,19 +40,20 @@ class TrayService extends WindowListener with TrayListener {
     }
 
     try {
+      final strings = AppStrings(AppController.currentLanguage);
       List<MenuItem> items = [
         MenuItem(
           key: 'show_window',
-          label: 'Show App',
+          label: strings.trayShowApp,
         ),
         MenuItem(
           key: 'hide_window',
-          label: 'Hide App',
+          label: strings.trayHideApp,
         ),
         MenuItem.separator(),
         MenuItem(
           key: 'exit_app',
-          label: 'Exit',
+          label: strings.trayExit,
         ),
       ];
       await trayManager.setContextMenu(Menu(items: items));

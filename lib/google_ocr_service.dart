@@ -60,14 +60,11 @@ class GoogleOCRService {
   }
 
   Future<String> _aiVisionFallback(String filePath) async {
-    try {
-      debugPrint('Executing AI vision OCR for: $filePath');
-      final file = File(filePath);
-      return await AIService.extractTextFromImage(file);
-    } catch (e) {
-      debugPrint('AI Vision OCR failed: $e');
-      return 'OCR Error: could not read that image. ${e.toString()}';
-    }
+    debugPrint('Executing AI vision OCR for: $filePath');
+    final file = File(filePath);
+    // Failures surface as AiException with a localized message; callers
+    // catch them instead of receiving the message as if it were text.
+    return AIService.extractTextFromImage(file);
   }
 
   static const Set<String> _imageExtensions = <String>{

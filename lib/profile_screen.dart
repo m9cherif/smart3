@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/auth_service.dart';
 
 /// A rich profile + statistics dashboard: XP, level, streaks, activity and
@@ -42,7 +43,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     } catch (e) {
       if (!mounted) return;
       setState(() {
-        _error = 'Could not load your stats. Pull down to retry.';
+        _error = AppStrings.of(context).statsLoadError;
         _isLoading = false;
       });
     }
@@ -52,15 +53,16 @@ class _ProfileScreenState extends State<ProfileScreen> {
   Widget build(BuildContext context) {
     final user = _auth.currentUser;
     final colorScheme = Theme.of(context).colorScheme;
+    final strings = AppStrings.of(context);
 
     return Scaffold(
       appBar: AppBar(
-        title: const Text('Profile & Stats'),
+        title: Text(strings.profileCardTitle),
         actions: [
           IconButton(
             onPressed: _isLoading ? null : _load,
             icon: const Icon(Icons.refresh_rounded),
-            tooltip: 'Refresh',
+            tooltip: strings.refreshTooltip,
           ),
         ],
       ),
@@ -74,15 +76,15 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   child: ListView(
                     padding: const EdgeInsets.fromLTRB(20, 16, 20, 40),
                     children: [
-                      if (user != null) _buildHeader(user, colorScheme),
+                      if (user != null) _buildHeader(user, colorScheme, strings),
                       if (_error != null) ...[
                         const SizedBox(height: 16),
                         _buildError(colorScheme),
                       ],
                       const SizedBox(height: 20),
-                      if (_progress != null) ..._buildStats(_progress!, colorScheme),
+                      if (_progress != null) ..._buildStats(_progress!, colorScheme, strings),
                       const SizedBox(height: 24),
-                      _buildAchievements(colorScheme),
+                      _buildAchievements(colorScheme, strings),
                     ],
                   ),
                 ),
@@ -91,7 +93,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildHeader(AuthUser user, ColorScheme colorScheme) {
+  Widget _buildHeader(AuthUser user, ColorScheme colorScheme, AppStrings strings) {
     return Card(
       elevation: 4,
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
@@ -134,14 +136,14 @@ class _ProfileScreenState extends State<ProfileScreen> {
                   Row(
                     children: [
                       _pill(
-                        'Verified',
+                        strings.verifiedLabel,
                         Icons.verified_rounded,
                         Colors.green.shade600,
                       ),
                       if (_progress != null) ...[
                         const SizedBox(width: 8),
                         _pill(
-                          'Level ${_progress!.level}',
+                          strings.levelChipLabel(_progress!.level),
                           Icons.military_tech_rounded,
                           colorScheme.primary,
                         ),
@@ -178,7 +180,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  List<Widget> _buildStats(CloudProgress p, ColorScheme colorScheme) {
+  List<Widget> _buildStats(CloudProgress p, ColorScheme colorScheme, AppStrings strings) {
     return [
       Card(
         elevation: 2,
@@ -192,7 +194,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
                 children: [
                   Text(
-                    'Level ${p.level}',
+                    strings.levelChipLabel(p.level),
                     style: Theme.of(context)
                         .textTheme
                         .titleMedium
@@ -217,7 +219,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
               ),
               const SizedBox(height: 8),
               Text(
-                'Total XP: ${p.xp}',
+                strings.totalXpLabel(p.xp),
                 style: Theme.of(context)
                     .textTheme
                     .bodyMedium
@@ -238,12 +240,11 @@ class _ProfileScreenState extends State<ProfileScreen> {
           mainAxisSpacing: 12,
         ),
         children: [
-          _statTile('Current Streak', '${p.streak} days', Icons.local_fire_department_rounded, Colors.orange),
-          _statTile('Longest Streak', '${p.longestStreak} days', Icons.emoji_events_rounded, Colors.amber.shade700),
-          _statTile('Today\'s XP', '${p.todayXp} / ${p.dailyGoal}', Icons.bolt_rounded, colorScheme.primary),
-          _statTile('Best Score', '${p.bestScore}', Icons.workspace_premium_rounded, Colors.purple),
-          _statTile('Revision Answers', '${p.revisionCount}', Icons.quiz_rounded, colorScheme.tertiary),
-          _statTile('Dictation Sessions', '${p.dictationCount}', Icons.mic_rounded, colorScheme.secondary),
+          _statTile(strings.currentStreakLabel, strings.daysCount(p.streak), Icons.local_fire_department_rounded, Colors.orange),
+          _statTile(strings.longestStreakLabel, strings.daysCount(p.longestStreak), Icons.emoji_events_rounded, Colors.amber.shade700),
+          _statTile(strings.todayXpLabel, '${p.todayXp} / ${p.dailyGoal}', Icons.bolt_rounded, colorScheme.primary),
+          _statTile(strings.bestScoreLabel, '${p.bestScore}', Icons.workspace_premium_rounded, Colors.purple),
+          _statTile(strings.dictationSessionsLabel, '${p.dictationCount}', Icons.mic_rounded, colorScheme.secondary),
         ],
       ),
     ];
@@ -281,7 +282,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     );
   }
 
-  Widget _buildAchievements(ColorScheme colorScheme) {
+  Widget _buildAchievements(ColorScheme colorScheme, AppStrings strings) {
     final unlocked = _achievements.where((a) => a.unlocked).length;
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
@@ -289,7 +290,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         Row(
           children: [
             Text(
-              'Achievements',
+              strings.achievementsTitle,
               style: Theme.of(context)
                   .textTheme
                   .titleLarge
@@ -305,7 +306,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
         const SizedBox(height: 12),
         if (_achievements.isEmpty)
           Text(
-            'Achievements will appear as you learn.',
+            strings.achievementsEmptyNote,
             style: TextStyle(color: colorScheme.onSurfaceVariant),
           )
         else
