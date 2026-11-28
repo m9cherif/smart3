@@ -7,7 +7,10 @@ publishes a **GitHub Release** for the version in `pubspec.yaml`:
 
 - tag/name: `v<version>` (e.g. `v1.0.0+1`)
 - notes: auto-generated from the changes since the previous release
-- asset: `smart_student_ai-<version>.apk` (arm64 release build)
+- assets:
+  - `smart_student_ai-<version>.apk` (Android arm64)
+  - `smart_student_ai-<version>-linux-x64.zip`
+  - `smart_student_ai-<version>-windows-x64.zip`
 
 To ship a new version: bump `version:` in `pubspec.yaml` (e.g. `1.0.1+2`),
 push, and the release appears automatically once CI is green.

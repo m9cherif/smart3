@@ -137,11 +137,37 @@ jobs:
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
 
-      - name: Download APK artifact
+      - name: Download build artifacts
         uses: actions/download-artifact@v4
         with:
-          name: smart3-android-arm64
           path: dist
+
+      - name: Package release assets
+        shell: bash
+        env:
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+
+          # Android APK (artifact root holds the file itself)
+          APK=$(find dist/smart3-android-arm64 -name '*.apk' -type f | head -1)
+          mv "$APK" "dist/smart_student_ai-${VERSION}.apk"
+
+          # Linux bundle -> smart_student_ai-linux-x64/
+          LIN_BIN=$(find dist/smart3-linux-x64 -name 'smart_student_ai' -type f | head -1)
+          LIN_ROOT=$(dirname "$LIN_BIN")
+          mkdir -p pack/smart_student_ai-linux-x64
+          cp -a "$LIN_ROOT"/. pack/smart_student_ai-linux-x64/
+          (cd pack && zip -qr "../dist/smart_student_ai-${VERSION}-linux-x64.zip" smart_student_ai-linux-x64)
+
+          # Windows bundle -> smart_student_ai-windows-x64/
+          WIN_BIN=$(find dist/smart3-windows-x64 -name 'smart_student_ai.exe' -type f | head -1)
+          WIN_ROOT=$(dirname "$WIN_BIN")
+          mkdir -p pack/smart_student_ai-windows-x64
+          cp -a "$WIN_ROOT"/. pack/smart_student_ai-windows-x64/
+          (cd pack && zip -qr "../dist/smart_student_ai-${VERSION}-windows-x64.zip" smart_student_ai-windows-x64)
+
+          ls -la dist/*.apk dist/*.zip
 
       - name: Create or update release
         shell: bash
@@ -152,13 +178,15 @@ jobs:
           SHA: ${{ github.sha }}
         run: |
           set -euo pipefail
-          APK=$(ls dist/*.apk)
-          NAMED="dist/smart_student_ai-${VERSION}.apk"
-          mv "$APK" "$NAMED"
+          ASSETS=(
+            "dist/smart_student_ai-${VERSION}.apk"
+            "dist/smart_student_ai-${VERSION}-linux-x64.zip"
+            "dist/smart_student_ai-${VERSION}-windows-x64.zip"
+          )
           if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" "$NAMED" --clobber
+            gh release upload "$TAG" "${ASSETS[@]}" --clobber
           else
-            gh release create "$TAG" "$NAMED" \
+            gh release create "$TAG" "${ASSETS[@]}" \
               --title "$TAG" \
               --generate-notes \
               --target "$SHA"
