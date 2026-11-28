@@ -115,3 +115,52 @@ jobs:
           name: ${{ matrix.artifact_name }}
           path: ${{ matrix.artifact_path }}
           if-no-files-found: error
+
+  # Publishes a GitHub Release for the built version: auto-generated notes
+  # (the changes since the previous release) plus the Android APK. Runs only
+  # on green master pushes; a rebuilt version just refreshes its asset.
+  release:
+    needs: [analyze, build]
+    if: github.event_name == 'push' && github.ref == 'refs/heads/master'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Read version from pubspec
+        id: ver
+        shell: bash
+        run: |
+          VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '[:space:]')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "tag=v$VERSION" >> "$GITHUB_OUTPUT"
+
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: smart3-android-arm64
+          path: dist
+
+      - name: Create or update release
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+          SHA: ${{ github.sha }}
+        run: |
+          set -euo pipefail
+          APK=$(ls dist/*.apk)
+          NAMED="dist/smart_student_ai-${VERSION}.apk"
+          mv "$APK" "$NAMED"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" "$NAMED" --clobber
+          else
+            gh release create "$TAG" "$NAMED" \
+              --title "$TAG" \
+              --generate-notes \
+              --target "$SHA"
+          fi
+          echo "Release $TAG ready"
