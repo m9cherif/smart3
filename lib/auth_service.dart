@@ -266,19 +266,19 @@ class AuthService {
 
     _authStateController.add(_user);
 
-    // Validate the cached token in the background; sign out if it is stale.
+    // Refresh the cached profile/progress in the background. The on-device
+    // session key is never deleted automatically: only an explicit user
+    // sign-out removes it. A 401 (stale/revoked server session) therefore
+    // does not wipe local login — the user keeps their cached session and can
+    // sign out themselves if needed.
     if (_token != null) {
       // Push anything earned while offline before reading the server state.
       await _flushPending();
       final refreshed =
           await _request('me', method: 'GET', silent: true, timeout: _syncTimeout);
-      if (refreshed != null) {
-        if (refreshed.statusCode == 401) {
-          await logout(notifyServer: false);
-        } else {
-          _applyPayload(refreshed.body);
-          _emit();
-        }
+      if (refreshed != null && refreshed.statusCode != 401) {
+        _applyPayload(refreshed.body);
+        _emit();
       }
     }
   }
@@ -405,10 +405,8 @@ class AuthService {
     final res =
         await _request('me', method: 'GET', silent: true, timeout: _syncTimeout);
     if (res == null) return;
-    if (res.statusCode == 401) {
-      await logout(notifyServer: false);
-      return;
-    }
+    // A 401 (stale server session) never deletes the on-device session key;
+    // the user keeps their local login until they sign out explicitly.
     if (res.statusCode == 200) {
       _applyPayload(res.body);
       _emit();
