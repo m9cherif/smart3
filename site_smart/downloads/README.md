@@ -34,11 +34,14 @@ and delta URL of the fresh release (deploy with the cron, see
 ```
 
 `build` must be **greater** than the build installed on users' devices.
-On startup the app downloads **only `patch_url`** (a delta, typically ~1% of
-the APK) when it matches `patch_from_build`, rebuilds and verifies the new
-APK entirely inside the app, and hands it to the system installer — no
-browser. Without a usable delta it downloads the full `apk_url` in-app
-instead. The delta asset is produced by `tool/make_delta.dart` in CI.
+On startup the app updates **only when a delta exists for the exact
+installed build** (`patch_from_build` == installed build): it downloads
+`patch_url` (a delta, typically ~1% of the APK), rebuilds and verifies the
+new APK entirely inside the app, then launches Android's installer — one
+tap on "Update", no browser, and the full APK is never downloaded. The
+delta asset is produced by `tool/make_delta.dart` in CI, always from the
+previous release, so each new build carries an update patch for the build
+before it.
 
 ## Manual (site-hosted APK)
 

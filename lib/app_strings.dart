@@ -1758,9 +1758,9 @@ class AppStrings {
   );
 
   String get updateReadyText => _pick(
-    en: 'The update is ready. Tap Install to finish.',
-    fr: 'La mise a jour est prete. Touchez Installer pour terminer.',
-    ar: 'التحديث جاهز. اضغط تثبيت للإنهاء.',
+    en: 'The update is being installed. Confirm on your Android screen.',
+    fr: 'La mise a jour est en cours. Confirmez sur votre ecran Android.',
+    ar: 'جاري تثبيت التحديث. قم بالتأكيد على شاشة أندرويد.',
   );
 
   String get updatePermissionText => _pick(

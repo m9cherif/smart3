@@ -216,6 +216,7 @@ jobs:
           # Previous release (any tag but ours) provides the old APK.
           PREV_TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50" \
             --jq '.[].tag_name' | grep -vx "${TAG}" | head -n 1 || true)
+          echo "PREV_TAG=${PREV_TAG}" >> "$GITHUB_ENV"
           [ -z "$PREV_TAG" ] && { echo "No previous release: skipping delta"; exit 0; }
 
           mkdir -p prev
@@ -265,11 +266,14 @@ jobs:
             | head -n 1 || true)
           { [ -z "$PATCH_URL" ] || [ "$PATCH_URL" = "null" ]; } && PATCH_URL=""
 
-          # First useful line of the generated release notes.
-          NOTES=$(echo "$RELS" | jq -r --arg t "$TAG" \
-            '.[] | select(.tag_name==$t) | .body // ""' \
-            | sed -n '/^[[:space:]]*$/d; /^#/d; /^Full Changelog/d; s/^[*-] *//; p' \
-            | head -n 1 | cut -c1-160 || true)
+          # Release notes: commit subjects since the previous release,
+          # minus housekeeping commits, joined into one line.
+          NOTES=""
+          if [ -n "${PREV_TAG}" ]; then
+            NOTES=$(git log --format='%s' "${PREV_TAG}"..HEAD \
+              | grep -Ev '^(chore: bump|chore: publish version|ci:)' \
+              | head -n 3 | tr '\n' ' ' | cut -c1-160 || true)
+          fi
 
           jq -n \
             --arg version "$NAME" \

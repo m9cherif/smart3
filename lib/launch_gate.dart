@@ -153,7 +153,6 @@ class _UpdateInfo {
     required this.currentVersion,
     required this.currentBuild,
     required this.notes,
-    required this.apkUrl,
     this.apkSha256,
     this.patchUrl,
     this.patchFromBuild,
@@ -163,7 +162,6 @@ class _UpdateInfo {
   final String currentVersion;
   final int currentBuild;
   final String notes;
-  final String apkUrl;
   final String? apkSha256;
   final String? patchUrl;
   final int? patchFromBuild;
@@ -209,20 +207,19 @@ class _LaunchGateState extends State<LaunchGate> {
           final data = jsonDecode(response.body);
           if (data is Map<String, dynamic>) {
             final remoteBuild = int.tryParse('${data['build']}') ?? 0;
-            final apkUrl = data['apk_url'];
-            if (remoteBuild > currentBuild &&
-                apkUrl is String &&
-                apkUrl.isNotEmpty) {
-              update = _UpdateInfo(
-                latestVersion: '${data['version'] ?? ''}',
-                currentVersion: info.version,
-                currentBuild: currentBuild,
-                notes: '${data['notes'] ?? ''}',
-                apkUrl: apkUrl,
-                apkSha256: _optionalString(data['apk_sha256']),
-                patchUrl: _optionalString(data['patch_url']),
-                patchFromBuild: int.tryParse('${data['patch_from_build']}'),
-              );
+            final candidate = _UpdateInfo(
+              latestVersion: '${data['version'] ?? ''}',
+              currentVersion: info.version,
+              currentBuild: currentBuild,
+              notes: '${data['notes'] ?? ''}',
+              apkSha256: _optionalString(data['apk_sha256']),
+              patchUrl: _optionalString(data['patch_url']),
+              patchFromBuild: int.tryParse('${data['patch_from_build']}'),
+            );
+            // Delta-only: an update is offered only when a patch exists for
+            // this exact installed build. The full APK is never downloaded.
+            if (remoteBuild > currentBuild && candidate.hasUsablePatch) {
+              update = candidate;
             }
           }
         }
@@ -327,45 +324,40 @@ class _UpdateDialogState extends State<_UpdateDialog>
       await updatesDir.create(recursive: true);
       final target = File('${updatesDir.path}/update.apk');
 
-      if (info.hasUsablePatch) {
-        // 1) Fetch only the delta (typically ~1% of the APK).
-        final patchFile = File('${updatesDir.path}/update.delta');
-        await _download(info.patchUrl!, patchFile);
-        if (!mounted) return;
-        setState(() {
-          _statusLabel = strings.updatePreparingLabel;
-          _progress = null;
-        });
-        // 2) Rebuild the new APK from the installed one + delta.
-        final installedPath = await _channel
-            .invokeMethod<String>('getInstalledApkPath');
-        if (installedPath == null) {
-          throw StateError('installed APK path unavailable');
-        }
-        final oldBytes = await File(installedPath).readAsBytes();
-        final newBytes = applyDelta(oldBytes, await patchFile.readAsBytes());
-        try {
-          await patchFile.delete();
-        } catch (_) {
-          // Leftover temp file is harmless.
-        }
-        // 3) Verify against the manifest hash before installing anything.
-        if (info.apkSha256 != null &&
-            sha256.convert(newBytes).toString() != info.apkSha256) {
-          throw StateError('update verification failed');
-        }
-        await target.writeAsBytes(newBytes, flush: true);
-      } else {
-        // No usable delta for this build: full APK, still downloaded
-        // inside the app.
-        await _download(info.apkUrl, target);
-        if (info.apkSha256 != null) {
-          final digest = await sha256.bind(target.openRead()).first;
-          if (digest.toString() != info.apkSha256) {
-            throw StateError('update verification failed');
-          }
-        }
+      // Delta-only: the app never downloads the full APK. The prompt is only
+      // shown when `hasUsablePatch` is true, so this branch is unreachable by
+      // design; guard anyway so a missing patch can never trigger a full
+      // download.
+      if (!info.hasUsablePatch) {
+        throw StateError('no update patch available for this build');
       }
+      // 1) Fetch only the changes (typically ~1% of the APK).
+      final patchFile = File('${updatesDir.path}/update.delta');
+      await _download(info.patchUrl!, patchFile);
+      if (!mounted) return;
+      setState(() {
+        _statusLabel = strings.updatePreparingLabel;
+        _progress = null;
+      });
+      // 2) Rebuild the new APK from the installed one + delta.
+      final installedPath =
+          await _channel.invokeMethod<String>('getInstalledApkPath');
+      if (installedPath == null) {
+        throw StateError('installed APK path unavailable');
+      }
+      final oldBytes = await File(installedPath).readAsBytes();
+      final newBytes = applyDelta(oldBytes, await patchFile.readAsBytes());
+      try {
+        await patchFile.delete();
+      } catch (_) {
+        // Leftover temp file is harmless.
+      }
+      // 3) Verify against the manifest hash before installing anything.
+      if (info.apkSha256 != null &&
+          sha256.convert(newBytes).toString() != info.apkSha256) {
+        throw StateError('update verification failed');
+      }
+      await target.writeAsBytes(newBytes, flush: true);
 
       if (!mounted) return;
       final canInstall =
