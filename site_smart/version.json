@@ -1,6 +1,6 @@
 {
-  "version": "1.0.0",
-  "build": 1,
-  "apk_url": "",
-  "notes": ""
+  "version": "1.0.1",
+  "build": 2,
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.1%2B2/smart_student_ai-1.0.1%2B2.apk",
+  "notes": "Faster startup, new transparent icon, fully localized (AR/FR/EN)."
 }
