@@ -266,13 +266,16 @@ jobs:
             | head -n 1 || true)
           { [ -z "$PATCH_URL" ] || [ "$PATCH_URL" = "null" ]; } && PATCH_URL=""
 
-          # Release notes: commit subjects since the previous release,
-          # minus housekeeping commits, joined into one line.
+          # Release notes: commit subjects since the previous release, minus
+          # housekeeping commits. Uses the compare API because the release job
+          # has a shallow checkout where local git cannot see the old tag.
           NOTES=""
           if [ -n "${PREV_TAG}" ]; then
-            NOTES=$(git log --format='%s' "${PREV_TAG}"..HEAD \
-              | grep -Ev '^(chore: bump|chore: publish version|ci:)' \
-              | head -n 3 | tr '\n' ' ' | cut -c1-160 || true)
+            NOTES=$(gh api "repos/${GITHUB_REPOSITORY}/compare/${PREV_TAG}...${GITHUB_SHA}" \
+              --jq '[.commits[].commit.message | split("\n")[0]
+                     | select(test("^(chore: bump|chore: publish version|ci:|release:)") | not)]
+                    | reverse | .[0:3] | join(" ")' \
+              | cut -c1-160 || true)
           fi
 
           jq -n \
