@@ -1745,6 +1745,48 @@ class AppStrings {
   String get updateNowButton =>
       _pick(en: 'Update now', fr: 'Mettre a jour', ar: 'تحديث الآن');
 
+  String get updateDownloadingLabel => _pick(
+    en: 'Downloading update...',
+    fr: 'Telechargement de la mise a jour...',
+    ar: 'جارٍ تنزيل التحديث...',
+  );
+
+  String get updatePreparingLabel => _pick(
+    en: 'Preparing update...',
+    fr: 'Preparation de la mise a jour...',
+    ar: 'جارٍ تحضير التحديث...',
+  );
+
+  String get updateReadyText => _pick(
+    en: 'The update is ready. Tap Install to finish.',
+    fr: 'La mise a jour est prete. Touchez Installer pour terminer.',
+    ar: 'التحديث جاهز. اضغط تثبيت للإنهاء.',
+  );
+
+  String get updatePermissionText => _pick(
+    en: 'Allow installing apps from Smart Student AI, then come back here.',
+    fr: 'Autorisez l installation de Smart Student AI puis revenez ici.',
+    ar: 'اسمح بتثبيت تطبيقات Smart Student AI ثم عد إلى هنا.',
+  );
+
+  String get updatePermissionButton => _pick(
+    en: 'Allow install',
+    fr: 'Autoriser',
+    ar: 'السماح',
+  );
+
+  String get updateInstallButton =>
+      _pick(en: 'Install', fr: 'Installer', ar: 'تثبيت');
+
+  String get updateFailedText => _pick(
+    en: 'The update could not be prepared. Check your connection and retry.',
+    fr: 'La mise a jour n a pas pu etre preparee. Verifiez la connexion et reessayez.',
+    ar: 'تعذّر تحضير التحديث. تحقق من الاتصال وأعد المحاولة.',
+  );
+
+  String get updateRetryButton =>
+      _pick(en: 'Retry', fr: 'Reessayer', ar: 'إعادة المحاولة');
+
   String _pick({required String en, required String fr, required String ar}) {
     return switch (language) {
       AppLanguage.english => en,

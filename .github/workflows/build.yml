@@ -123,7 +123,7 @@ jobs:
     needs: [analyze, build]
     if: github.event_name == 'push' && github.ref == 'refs/heads/master'
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     permissions:
       contents: write
     steps:
@@ -192,3 +192,108 @@ jobs:
               --target "$SHA"
           fi
           echo "Release $TAG ready"
+
+      # Builds the in-app update delta (previous release APK -> new APK) so
+      # phones download only the changes instead of the full APK.
+      - name: Set up Flutter
+        uses: subosito/flutter-action@v2
+        with:
+          channel: stable
+          flutter-version: '3.47.9'
+          cache: true
+
+      - name: Generate update delta
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          echo "PATCH_FROM_BUILD=0" >> "$GITHUB_ENV"
+          rm -f "dist/smart_student_ai-${VERSION}-update.delta"
+
+          # Previous release (any tag but ours) provides the old APK.
+          PREV_TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50" \
+            --jq '.[].tag_name' | grep -vx "${TAG}" | head -n 1 || true)
+          [ -z "$PREV_TAG" ] && { echo "No previous release: skipping delta"; exit 0; }
+
+          mkdir -p prev
+          if ! gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" \
+              --pattern '*.apk' --dir prev 2>/dev/null; then
+            echo "Previous release has no APK: skipping delta"
+            exit 0
+          fi
+          PREV_APK=$(ls prev/*.apk | head -n 1)
+
+          # The delta only applies from the build of that previous release.
+          PREV_VER="${PREV_TAG#v}"
+          PREV_BUILD="${PREV_VER##*+}"
+          [ "$PREV_BUILD" = "$PREV_VER" ] && PREV_BUILD=0
+
+          flutter pub get
+          dart run tool/make_delta.dart "$PREV_APK" \
+            "dist/smart_student_ai-${VERSION}.apk" \
+            "dist/smart_student_ai-${VERSION}-update.delta"
+          gh release upload "$TAG" "dist/smart_student_ai-${VERSION}-update.delta" --clobber
+          echo "PATCH_FROM_BUILD=${PREV_BUILD}" >> "$GITHUB_ENV"
+
+      # Keeps site_smart/version.json in step with the release: version,
+      # build, APK hash and delta URL. GITHUB_TOKEN pushes never re-trigger
+      # CI, so this cannot loop.
+      - name: Publish version manifest
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          TAG: ${{ steps.ver.outputs.tag }}
+          VERSION: ${{ steps.ver.outputs.version }}
+        run: |
+          set -euo pipefail
+          NAME="${VERSION%%+*}"
+          BUILD="${VERSION##*+}"
+          [ "$BUILD" = "$VERSION" ] && BUILD=1
+
+          APK="dist/smart_student_ai-${VERSION}.apk"
+          SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+
+          RELS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50")
+          APK_URL=$(echo "$RELS" | jq -r --arg t "$TAG" \
+            '.[] | select(.tag_name==$t) | .assets[] | select(.name|endswith(".apk")) | .browser_download_url' \
+            | head -n 1)
+          PATCH_URL=$(echo "$RELS" | jq -r --arg t "$TAG" \
+            '.[] | select(.tag_name==$t) | .assets[] | select(.name|endswith("-update.delta")) | .browser_download_url' \
+            | head -n 1 || true)
+          { [ -z "$PATCH_URL" ] || [ "$PATCH_URL" = "null" ]; } && PATCH_URL=""
+
+          # First useful line of the generated release notes.
+          NOTES=$(echo "$RELS" | jq -r --arg t "$TAG" \
+            '.[] | select(.tag_name==$t) | .body // ""' \
+            | sed -n '/^[[:space:]]*$/d; /^#/d; /^Full Changelog/d; s/^[*-] *//; p' \
+            | head -n 1 | cut -c1-160 || true)
+
+          jq -n \
+            --arg version "$NAME" \
+            --argjson build "$BUILD" \
+            --arg apk_url "$APK_URL" \
+            --arg apk_sha256 "$SHA256" \
+            --arg notes "$NOTES" \
+            --arg patch_url "$PATCH_URL" \
+            --argjson patch_from_build "${PATCH_FROM_BUILD:-0}" \
+            '{version: $version, build: $build, apk_url: $apk_url,
+              apk_sha256: $apk_sha256, notes: $notes,
+              patch_url: $patch_url, patch_from_build: $patch_from_build}' \
+            | jq -S . > /tmp/version.json.new
+
+          OLD=$(gh api "repos/${GITHUB_REPOSITORY}/contents/site_smart/version.json" \
+            --jq '.content' | base64 -d || true)
+          if [ "$OLD" = "$(cat /tmp/version.json.new)" ]; then
+            echo "version.json already current"
+            exit 0
+          fi
+          FILE_SHA=$(gh api "repos/${GITHUB_REPOSITORY}/contents/site_smart/version.json" --jq '.sha')
+          gh api -X PUT "repos/${GITHUB_REPOSITORY}/contents/site_smart/version.json" \
+            -f message="chore: publish version manifest for ${TAG}" \
+            -f content="$(base64 -w0 /tmp/version.json.new)" \
+            -f sha="$FILE_SHA" \
+            --jq '.commit.sha'
+          echo "version.json published"
