@@ -339,25 +339,33 @@ class _UpdateDialogState extends State<_UpdateDialog>
         _statusLabel = strings.updatePreparingLabel;
         _progress = null;
       });
-      // 2) Rebuild the new APK from the installed one + delta.
+      // 2) Rebuild the new APK from the installed one + delta. Streamed so
+      // the ~25 MB APK is never held in memory (which would get the app
+      // silently killed on low-memory phones).
       final installedPath =
           await _channel.invokeMethod<String>('getInstalledApkPath');
       if (installedPath == null) {
         throw StateError('installed APK path unavailable');
       }
-      final oldBytes = await File(installedPath).readAsBytes();
-      final newBytes = applyDelta(oldBytes, await patchFile.readAsBytes());
+      final patchBytes = await patchFile.readAsBytes();
       try {
         await patchFile.delete();
       } catch (_) {
         // Leftover temp file is harmless.
       }
+      await applyDeltaToFile(
+        oldPath: installedPath,
+        patch: patchBytes,
+        newPath: target.path,
+      );
       // 3) Verify against the manifest hash before installing anything.
-      if (info.apkSha256 != null &&
-          sha256.convert(newBytes).toString() != info.apkSha256) {
-        throw StateError('update verification failed');
+      if (info.apkSha256 != null) {
+        final digest =
+            await sha256.bind(target.openRead()).first;
+        if (digest.toString() != info.apkSha256) {
+          throw StateError('update verification failed');
+        }
       }
-      await target.writeAsBytes(newBytes, flush: true);
 
       if (!mounted) return;
       final canInstall =

@@ -1,3 +1,4 @@
+import 'dart:io';
 import 'dart:math';
 import 'dart:typed_data';
 
@@ -93,6 +94,54 @@ void main() {
     final patch = buildDelta(old, rebuilt);
     expect(applyDelta(old, patch), equals(rebuilt));
     expect(patch.length, lessThan(rebuilt.length ~/ 8));
+  });
+
+  test('streaming applyDeltaToFile matches in-memory applyDelta', () async {
+    final dir = await Directory.systemTemp.createTemp('delta_test');
+    try {
+      final old = randomBytes(4 * 1024 * 1024, 12);
+      final neu = Uint8List.fromList(old);
+      for (var i = 1500 * 1024; i < 1510 * 1024; i++) {
+        neu[i] = (neu[i] + 3) & 0xFF;
+      }
+      final patch = buildDelta(old, neu);
+
+      final oldFile = File('${dir.path}/old.apk');
+      final newFile = File('${dir.path}/new.apk');
+      await oldFile.writeAsBytes(old);
+
+      await applyDeltaToFile(
+        oldPath: oldFile.path,
+        patch: patch,
+        newPath: newFile.path,
+      );
+
+      expect(await newFile.readAsBytes(), equals(neu));
+    } finally {
+      await dir.delete(recursive: true);
+    }
+  });
+
+  test('streaming applyDeltaToFile rejects a wrong old file', () async {
+    final dir = await Directory.systemTemp.createTemp('delta_test2');
+    try {
+      final old = randomBytes(200 * 1024, 13);
+      final other = randomBytes(200 * 1024, 14);
+      final patch = buildDelta(old, Uint8List.fromList(old));
+      final oldFile = File('${dir.path}/other.apk');
+      final newFile = File('${dir.path}/new.apk');
+      await oldFile.writeAsBytes(other);
+      await expectLater(
+        applyDeltaToFile(
+          oldPath: oldFile.path,
+          patch: patch,
+          newPath: newFile.path,
+        ),
+        throwsA(isA<StateError>()),
+      );
+    } finally {
+      await dir.delete(recursive: true);
+    }
   });
 }
 

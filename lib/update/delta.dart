@@ -171,6 +171,116 @@ Uint8List buildDelta(Uint8List old, Uint8List neu) {
 /// Throws [StateError] if the patch does not match [old] or its result fails
 /// the embedded SHA-256 check.
 Uint8List applyDelta(Uint8List old, Uint8List patch) {
+  final raw = _decodePatch(patch);
+  final newLen = _readVarint(raw, 4, raw.length);
+  var pos = 4 + _varintSize(raw, 4, raw.length) + 32;
+  final out = Uint8List(newLen);
+  var w = 0;
+  while (pos < raw.length) {
+    final cmd = _readVarint(raw, pos, raw.length);
+    pos += _varintSize(raw, pos, raw.length);
+    final len = cmd >> 1;
+    if (len < 0 || w + len > newLen) {
+      throw StateError('patch overruns output');
+    }
+    if (cmd & 1 == 1) {
+      if (pos + len > raw.length) throw StateError('literal runs past patch end');
+      out.setRange(w, w + len, raw, pos);
+      pos += len;
+    } else {
+      final off = _readVarint(raw, pos, raw.length);
+      pos += _varintSize(raw, pos, raw.length);
+      if (off < 0 || off + len > old.length) {
+        throw StateError('copy references bytes outside the current app');
+      }
+      out.setRange(w, w + len, old, off);
+    }
+    w += len;
+  }
+  if (w != newLen) throw StateError('patch produced wrong length');
+  _verifySha256(out, _embeddedSha256(raw));
+  return out;
+}
+
+/// Streams the rebuilt APK to [newPath] instead of holding it in memory.
+///
+/// The old APK is read on demand via [RandomAccessFile] and the new APK is
+/// written incrementally, so patching a ~25 MB APK costs a few hundred KB of
+/// Dart heap rather than ~75 MB (which can get the process silently killed on
+/// low-memory phones). The written file is verified by streaming SHA-256.
+Future<void> applyDeltaToFile({
+  required String oldPath,
+  required Uint8List patch,
+  required String newPath,
+}) async {
+  final raw = _decodePatch(patch);
+  final newLen = _readVarint(raw, 4, raw.length);
+  var pos = 4 + _varintSize(raw, 4, raw.length) + 32;
+  final expected = _embeddedSha256(raw);
+
+  final old = await File(oldPath).open();
+  final newFile = await File(newPath).open(mode: FileMode.write);
+  final sink = newFile;
+  final buf = Uint8List(64 * 1024);
+  var w = 0;
+  try {
+    while (pos < raw.length) {
+      final cmd = _readVarint(raw, pos, raw.length);
+      pos += _varintSize(raw, pos, raw.length);
+      final len = cmd >> 1;
+      if (len < 0 || w + len > newLen) {
+        throw StateError('patch overruns output');
+      }
+      if (cmd & 1 == 1) {
+        if (pos + len > raw.length) {
+          throw StateError('literal runs past patch end');
+        }
+        var off = 0;
+        while (off < len) {
+          final n = len - off < buf.length ? len - off : buf.length;
+          buf.setRange(0, n, raw, pos + off);
+          await sink.writeFrom(buf, 0, n);
+          off += n;
+        }
+        pos += len;
+      } else {
+        final srcOff = _readVarint(raw, pos, raw.length);
+        pos += _varintSize(raw, pos, raw.length);
+        final oldLen = await old.length();
+        if (srcOff < 0 || srcOff + len > oldLen) {
+          throw StateError('copy references bytes outside the current app');
+        }
+        await old.setPosition(srcOff);
+        var off = 0;
+        while (off < len) {
+          final n = len - off < buf.length ? len - off : buf.length;
+          final got = old.readIntoSync(buf, 0, n);
+          if (got <= 0) throw StateError('unexpected end of old APK');
+          await sink.writeFrom(buf, 0, got);
+          off += got;
+        }
+      }
+      w += len;
+    }
+    if (w != newLen) throw StateError('patch produced wrong length');
+    await sink.flush();
+  } finally {
+    await old.close();
+    await newFile.close();
+  }
+
+  // Streaming SHA-256 of the written file against the embedded checksum.
+  final digest = await sha256.bind(File(newPath).openRead()).first;
+  final actual = digest.bytes;
+  for (var i = 0; i < 32; i++) {
+    if (actual[i] != expected[i]) {
+      throw StateError('checksum mismatch after applying update');
+    }
+  }
+}
+
+/// Decodes and validates a patch: gzip-decompressed, correct magic.
+Uint8List _decodePatch(Uint8List patch) {
   final Uint8List raw;
   try {
     raw = Uint8List.fromList(gzip.decode(patch));
@@ -184,44 +294,22 @@ Uint8List applyDelta(Uint8List old, Uint8List patch) {
       raw[3] != _magic[3]) {
     throw StateError('not a Smart Student AI update patch');
   }
-  final end = raw.length;
-  var pos = 4;
-  final newLen = _readVarint(raw, pos, end);
-  pos += _varintSize(raw, pos, end);
-  final expected = Uint8List.sublistView(raw, pos, pos + 32);
-  pos += 32;
+  return raw;
+}
 
-  final out = Uint8List(newLen);
-  var w = 0;
-  while (pos < end) {
-    final cmd = _readVarint(raw, pos, end);
-    pos += _varintSize(raw, pos, end);
-    final len = cmd >> 1;
-    if (len < 0 || w + len > newLen) {
-      throw StateError('patch overruns output');
-    }
-    if (cmd & 1 == 1) {
-      if (pos + len > end) throw StateError('literal runs past patch end');
-      out.setRange(w, w + len, raw, pos);
-      pos += len;
-    } else {
-      final off = _readVarint(raw, pos, end);
-      pos += _varintSize(raw, pos, end);
-      if (off < 0 || off + len > old.length) {
-        throw StateError('copy references bytes outside the current app');
-      }
-      out.setRange(w, w + len, old, off);
-    }
-    w += len;
-  }
-  if (w != newLen) throw StateError('patch produced wrong length');
-  final actual = sha256.convert(out).bytes;
+/// The 32-byte SHA-256 embedded at the start of a decoded patch.
+Uint8List _embeddedSha256(Uint8List raw) {
+  final start = 4 + _varintSize(raw, 4, raw.length);
+  return Uint8List.sublistView(raw, start, start + 32);
+}
+
+void _verifySha256(Uint8List bytes, List<int> expected) {
+  final actual = sha256.convert(bytes).bytes;
   for (var i = 0; i < 32; i++) {
     if (actual[i] != expected[i]) {
       throw StateError('checksum mismatch after applying update');
     }
   }
-  return out;
 }
 
 int _varintSize(Uint8List src, int pos, int end) {
