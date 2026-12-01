@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "26c55f49589e2e085da715be6341fb4f800e4afd0d0d8134fbe5a0ea2bcd4a4c",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.2%2B3/smart_student_ai-1.0.2%2B3.apk",
-  "build": 3,
-  "notes": "fix: keep the on-device session key across updates and restarts fix: release notes from compare API - shallow checkout hides local tags feat: delta-only updates",
-  "patch_from_build": 2,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.2%2B3/smart_student_ai-1.0.2%2B3-update.delta",
-  "version": "1.0.2"
+  "apk_sha256": "9dec707e6db90e667f926b8be7dbf4300d24afd99b5d11d741848794caf16d20",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.3%2B4/smart_student_ai-1.0.3%2B4.apk",
+  "build": 4,
+  "notes": "",
+  "patch_from_build": 3,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.3%2B4/smart_student_ai-1.0.3%2B4-update.delta",
+  "version": "1.0.3"
 }
