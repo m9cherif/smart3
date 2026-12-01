@@ -36,9 +36,24 @@ android {
 
     buildTypes {
         release {
-            // TODO: Add your own signing config for the release build.
-            // Signing with the debug keys for now, so `flutter run --release` works.
-            signingConfig = signingConfigs.getByName("debug")
+            // Sign with the stable release keystore so every build shares one
+            // Android signature and in-app updates can install over the
+            // current app (data and login are preserved). Falls back to the
+            // debug key when the release keystore is not configured, so local
+            // / CI debug builds keep working.
+            val storePass: String? = System.getenv("RELEASE_KEYSTORE_PASSWORD")
+            val keyPass: String? = System.getenv("RELEASE_KEY_PASSWORD")
+            val alias: String? = System.getenv("RELEASE_KEY_ALIAS")
+            if (storePass != null && keyPass != null && alias != null) {
+                signingConfig = signingConfigs.create("release") {
+                    storeFile = rootProject.file("app/upload-keystore.jks")
+                    storePassword = storePass
+                    keyAlias = alias
+                    keyPassword = keyPass
+                }
+            } else {
+                signingConfig = signingConfigs.getByName("debug")
+            }
             // Keep the download small: strip unused Java/Kotlin code and resources.
             isMinifyEnabled = true
             isShrinkResources = true

@@ -99,6 +99,13 @@ jobs:
         run: flutter pub get
 
       - name: Build
+        env:
+          # Stable release keystore: all CI builds share one Android signature
+          # so in-app updates can install over the current app without wiping
+          # data or login. Falls back to debug signing when absent.
+          RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: ${{ matrix.build_command }}
 
       - name: Enforce Android size budget (< 40 MB)
