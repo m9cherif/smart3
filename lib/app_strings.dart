@@ -1758,15 +1758,15 @@ class AppStrings {
   );
 
   String get updateReadyText => _pick(
-    en: 'The update is being installed. Confirm on your Android screen.',
-    fr: 'La mise a jour est en cours. Confirmez sur votre ecran Android.',
-    ar: 'جاري تثبيت التحديث. قم بالتأكيد على شاشة أندرويد.',
+    en: 'Installing the update...',
+    fr: 'Installation de la mise a jour...',
+    ar: 'جارٍ تثبيت التحديث...',
   );
 
   String get updatePermissionText => _pick(
-    en: 'Allow installing apps from Smart Student AI, then come back here.',
-    fr: 'Autorisez l installation de Smart Student AI puis revenez ici.',
-    ar: 'اسمح بتثبيت تطبيقات Smart Student AI ثم عد إلى هنا.',
+    en: 'Allow Smart Student AI to install the update, then come back.',
+    fr: 'Autorisez Smart Student AI a installer la mise a jour puis revenez.',
+    ar: 'اسمح لـ Smart Student AI بتثبيت التحديث ثم عد.',
   );
 
   String get updatePermissionButton => _pick(
