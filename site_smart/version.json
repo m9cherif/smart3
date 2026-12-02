@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "ef083f9de08524841239a4c9a96eb7edfa9a8a261a96070ce2d0e5749ea24945",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.5%2B6/smart_student_ai-1.0.5%2B6.apk",
-  "build": 6,
-  "notes": "fix: stream the update patch so the app is not killed while updating",
-  "patch_from_build": 5,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.5%2B6/smart_student_ai-1.0.5%2B6-update.delta",
-  "version": "1.0.5"
+  "apk_sha256": "22ff88cf64959eeb5d9ee28a4d6eb3830e041ac5c29b6c8631e27721944e706b",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.6%2B7/smart_student_ai-1.0.6%2B7.apk",
+  "build": 7,
+  "notes": "",
+  "patch_from_build": 6,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.6%2B7/smart_student_ai-1.0.6%2B7-update.delta",
+  "version": "1.0.6"
 }
