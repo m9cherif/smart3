@@ -317,9 +317,11 @@ class _AuthScreenState extends State<AuthScreen>
           constraints: const BoxConstraints(maxWidth: 460),
           child: Column(
             children: [
-              _buildMobileBrand(context, dark),
-              const SizedBox(height: 22),
+              // Card first on phones so the form sits at the top of the
+              // screen; the brand block follows underneath.
               _buildCard(context, compactHeader: true),
+              const SizedBox(height: 26),
+              _buildMobileBrand(context, dark),
             ],
           ),
         ),

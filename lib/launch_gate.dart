@@ -153,6 +153,7 @@ class _UpdateInfo {
     required this.currentVersion,
     required this.currentBuild,
     required this.notes,
+    this.apkUrl,
     this.apkSha256,
     this.patchUrl,
     this.patchFromBuild,
@@ -162,6 +163,7 @@ class _UpdateInfo {
   final String currentVersion;
   final int currentBuild;
   final String notes;
+  final String? apkUrl;
   final String? apkSha256;
   final String? patchUrl;
   final int? patchFromBuild;
@@ -212,13 +214,15 @@ class _LaunchGateState extends State<LaunchGate> {
               currentVersion: info.version,
               currentBuild: currentBuild,
               notes: '${data['notes'] ?? ''}',
+              apkUrl: _optionalString(data['apk_url']),
               apkSha256: _optionalString(data['apk_sha256']),
               patchUrl: _optionalString(data['patch_url']),
               patchFromBuild: int.tryParse('${data['patch_from_build']}'),
             );
-            // Delta-only: an update is offered only when a patch exists for
-            // this exact installed build. The full APK is never downloaded.
-            if (remoteBuild > currentBuild && candidate.hasUsablePatch) {
+            // Any installed version may update: use the delta when one was
+            // built from this exact build, otherwise fall back to the full APK.
+            if (remoteBuild > currentBuild &&
+                (candidate.hasUsablePatch || candidate.apkUrl != null)) {
               update = candidate;
             }
           }
@@ -268,7 +272,8 @@ enum _UpdatePhase { idle, working, permission, install, failed }
 
 /// Blocking update dialog: downloads (and patches) the update fully inside
 /// the app, then hands the APK to the system installer. The network never
-/// leaves to a browser, and only the delta is fetched when one is available.
+/// leaves to a browser. The delta is used when one matches this build, and
+/// the full APK is downloaded otherwise.
 class _UpdateDialog extends StatefulWidget {
   const _UpdateDialog({required this.update, required this.strings});
 
@@ -324,41 +329,44 @@ class _UpdateDialogState extends State<_UpdateDialog>
       await updatesDir.create(recursive: true);
       final target = File('${updatesDir.path}/update.apk');
 
-      // Delta-only: the app never downloads the full APK. The prompt is only
-      // shown when `hasUsablePatch` is true, so this branch is unreachable by
-      // design; guard anyway so a missing patch can never trigger a full
-      // download.
-      if (!info.hasUsablePatch) {
-        throw StateError('no update patch available for this build');
+      // Prefer the delta (typically ~1% of the APK); when no patch exists for
+      // this installed build, fall back to the full APK so any older version
+      // can still reach the latest one.
+      if (info.hasUsablePatch) {
+        final patchFile = File('${updatesDir.path}/update.delta');
+        await _download(info.patchUrl!, patchFile);
+        if (!mounted) return;
+        setState(() {
+          _statusLabel = strings.updatePreparingLabel;
+          _progress = null;
+        });
+        // Rebuild the new APK from the installed one + delta. Streamed so
+        // the ~25 MB APK is never held in memory (which would get the app
+        // silently killed on low-memory phones).
+        final installedPath =
+            await _channel.invokeMethod<String>('getInstalledApkPath');
+        if (installedPath == null) {
+          throw StateError('installed APK path unavailable');
+        }
+        final patchBytes = await patchFile.readAsBytes();
+        try {
+          await patchFile.delete();
+        } catch (_) {
+          // Leftover temp file is harmless.
+        }
+        await applyDeltaToFile(
+          oldPath: installedPath,
+          patch: patchBytes,
+          newPath: target.path,
+        );
+      } else {
+        final apkUrl = info.apkUrl;
+        if (apkUrl == null) {
+          throw StateError('no update available for this build');
+        }
+        await _download(apkUrl, target);
       }
-      // 1) Fetch only the changes (typically ~1% of the APK).
-      final patchFile = File('${updatesDir.path}/update.delta');
-      await _download(info.patchUrl!, patchFile);
-      if (!mounted) return;
-      setState(() {
-        _statusLabel = strings.updatePreparingLabel;
-        _progress = null;
-      });
-      // 2) Rebuild the new APK from the installed one + delta. Streamed so
-      // the ~25 MB APK is never held in memory (which would get the app
-      // silently killed on low-memory phones).
-      final installedPath =
-          await _channel.invokeMethod<String>('getInstalledApkPath');
-      if (installedPath == null) {
-        throw StateError('installed APK path unavailable');
-      }
-      final patchBytes = await patchFile.readAsBytes();
-      try {
-        await patchFile.delete();
-      } catch (_) {
-        // Leftover temp file is harmless.
-      }
-      await applyDeltaToFile(
-        oldPath: installedPath,
-        patch: patchBytes,
-        newPath: target.path,
-      );
-      // 3) Verify against the manifest hash before installing anything.
+      // Verify against the manifest hash before installing anything.
       if (info.apkSha256 != null) {
         final digest =
             await sha256.bind(target.openRead()).first;
