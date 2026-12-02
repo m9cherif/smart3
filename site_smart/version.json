@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "d9e80a746238694481199e1ff3ebb46a403edaad684c5adf485f15d8e9ba5fb8",
-  "apk_url": "",
+  "apk_sha256": "59889176035f512fb1ad297a1a582fffa27046c348a091565a368d896dd10cbf",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.7%2B8/smart_student_ai-1.0.7%2B8.apk",
   "build": 8,
-  "notes": "feat: let any installed version update; phone login card on top",
+  "notes": "fix: resolve release asset URLs by tag, not from the releases list feat: let any installed version update; phone login card on top",
   "patch_from_build": 7,
-  "patch_url": "",
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.7%2B8/smart_student_ai-1.0.7%2B8-update.delta",
   "version": "1.0.7"
 }
