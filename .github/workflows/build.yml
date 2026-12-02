@@ -264,14 +264,22 @@ jobs:
           APK="dist/smart_student_ai-${VERSION}.apk"
           SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
 
-          RELS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50")
-          APK_URL=$(echo "$RELS" | jq -r --arg t "$TAG" \
-            '.[] | select(.tag_name==$t) | .assets[] | select(.name|endswith(".apk")) | .browser_download_url' \
+          # Fetch this release by tag instead of listing releases: the list
+          # endpoint is eventually consistent and can still omit a release
+          # published moments ago, which used to leave apk_url/patch_url
+          # empty in the manifest and silently blocked in-app updates.
+          REL=$(gh api "repos/${GITHUB_REPOSITORY}/releases/tags/${TAG}")
+          APK_URL=$(echo "$REL" | jq -r \
+            '.assets[] | select(.name|endswith(".apk")) | .browser_download_url' \
             | head -n 1)
-          PATCH_URL=$(echo "$RELS" | jq -r --arg t "$TAG" \
-            '.[] | select(.tag_name==$t) | .assets[] | select(.name|endswith("-update.delta")) | .browser_download_url' \
+          PATCH_URL=$(echo "$REL" | jq -r \
+            '.assets[] | select(.name|endswith("-update.delta")) | .browser_download_url' \
             | head -n 1 || true)
           { [ -z "$PATCH_URL" ] || [ "$PATCH_URL" = "null" ]; } && PATCH_URL=""
+          if [ -z "$APK_URL" ] || [ "$APK_URL" = "null" ]; then
+            echo "apk_url could not be resolved for ${TAG}" >&2
+            exit 1
+          fi
 
           # Release notes: commit subjects since the previous release, minus
           # housekeeping commits. Uses the compare API because the release job
