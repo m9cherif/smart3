@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "ae8d0020310182a157f0ee9f7d1d0d99d6e27d5e098bfcc49f904238f1534721",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.11%2B12/smart_student_ai-1.0.11%2B12.apk",
-  "build": 12,
-  "notes": "fix(android): make task reminders actually appear",
-  "patch_from_build": 11,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.11%2B12/smart_student_ai-1.0.11%2B12-update.delta",
-  "version": "1.0.11"
+  "apk_sha256": "d95cb1d835bcf22e281aff2e9339b62bc43f5494fd2608e5c9dbde39edc0524a",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.12%2B13/smart_student_ai-1.0.12%2B13.apk",
+  "build": 13,
+  "notes": "fix(android): stop reminder spam, prune stale alarms, immersive fullscreen",
+  "patch_from_build": 12,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.12%2B13/smart_student_ai-1.0.12%2B13-update.delta",
+  "version": "1.0.12"
 }
