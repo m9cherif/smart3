@@ -1285,6 +1285,24 @@ class AppStrings {
     ar: 'تذكير تجريبي (10 ثوانٍ)',
   );
 
+  String get testReminderBody => _pick(
+    en: 'Notifications are working on this device.',
+    fr: 'Les notifications fonctionnent sur cet appareil.',
+    ar: 'الإشعارات تعمل على هذا الجهاز.',
+  );
+
+  String get testReminderPermissionDenied => _pick(
+    en: 'Notifications are blocked. Enable them in Settings > Apps > Smart Student AI > Notifications.',
+    fr: 'Les notifications sont bloquees. Active-les dans Parametres > Applications > Smart Student AI > Notifications.',
+    ar: 'الإشعارات محظورة. فعّلها من الإعدادات > التطبيقات > Smart Student AI > الإشعارات.',
+  );
+
+  String get plannerReminderNotScheduled => _pick(
+    en: 'Task saved, but its reminder could not be scheduled. Allow notifications for this app.',
+    fr: 'Tache enregistree, mais son rappel n a pas pu etre planifie. Autorise les notifications.',
+    ar: 'تم حفظ المهمة، لكن تعذر جدولة تذكيرها. اسمح بالإشعارات لهذا التطبيق.',
+  );
+
   /* ------------------------------------------------------------------ */
   /* Auth                                                               */
   /* ------------------------------------------------------------------ */

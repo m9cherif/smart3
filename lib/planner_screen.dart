@@ -81,12 +81,17 @@ class _PlannerScreenState extends State<PlannerScreen> {
       );
 
       if (_selectedDueDate != null && _selectedReminderMinutes != null) {
-        await NotificationService.instance.scheduleTaskReminder(
+        final scheduled = await NotificationService.instance.scheduleTaskReminder(
           id: id,
           title: title,
           dueDate: _selectedDueDate!,
           reminderMinutes: _selectedReminderMinutes!,
         );
+        if (!scheduled && mounted) {
+          ScaffoldMessenger.of(context).showSnackBar(
+            SnackBar(content: Text(strings.plannerReminderNotScheduled)),
+          );
+        }
       }
 
       _controller.clear();
@@ -445,10 +450,28 @@ class _PlannerScreenState extends State<PlannerScreen> {
                     const SizedBox(height: 8),
                     TextButton.icon(
                       onPressed: () async {
+                        final notifications = NotificationService.instance;
+                        final allowed = await notifications.requestPermissions();
+                        if (!context.mounted) {
+                          return;
+                        }
+                        if (!allowed) {
+                          ScaffoldMessenger.of(context).showSnackBar(
+                            SnackBar(
+                              content: Text(strings.testReminderPermissionDenied),
+                            ),
+                          );
+                          return;
+                        }
                         final now = DateTime.now();
                         final testTime = now.add(const Duration(seconds: 10));
-                        final success = await NotificationService.instance.scheduleTaskReminder(
+                        await notifications.showNow(
+                          title: strings.testReminderTitle,
+                          body: strings.testReminderBody,
                           id: 9999,
+                        );
+                        final success = await notifications.scheduleTaskReminder(
+                          id: 9998,
                           title: strings.testReminderTitle,
                           dueDate: testTime.add(const Duration(seconds: 5)), // Just after
                           reminderMinutes: 0, // Remind exactly at testTime

@@ -32,6 +32,12 @@ class NotificationService {
 
   static const String _prefsKey = 'scheduled_desktop_reminders_v1';
 
+  /// Must resolve as a *drawable* resource: the plugin looks the icon up with
+  /// getIdentifier(name, "drawable", package). Passing "@mipmap/launcher_icon"
+  /// resolves to 0 and Android silently drops notifications with no small icon.
+  static const String _iconName = 'ic_stat_notify';
+  static const String _channelId = 'task_reminders';
+
   /// How overdue a reminder may be at startup and still be delivered once.
   static const Duration _catchUpWindow = Duration(hours: 1);
 
@@ -49,19 +55,13 @@ class NotificationService {
 
       String timeZoneName = 'UTC';
       try {
-        final result = await FlutterTimezone.getLocalTimezone().timeout(
+        final timezone = await FlutterTimezone.getLocalTimezone().timeout(
           const Duration(seconds: 2),
         );
-        final raw = result.toString();
-        debugPrint('NotificationService: raw timezone result = "$raw"');
-
-        if (raw.contains('/') && !raw.contains('(')) {
-          timeZoneName = raw.trim();
-        } else {
-          final match = RegExp(r'([A-Za-z]+/[A-Za-z_]+)').firstMatch(raw);
-          if (match != null) {
-            timeZoneName = match.group(1)!;
-          }
+        final identifier = timezone.identifier.trim();
+        debugPrint('NotificationService: timezone identifier = "$identifier"');
+        if (identifier.contains('/')) {
+          timeZoneName = identifier;
         }
       } catch (e) {
         debugPrint('NotificationService: Failed to get timezone or timeout: $e');
@@ -83,7 +83,7 @@ class NotificationService {
         }
       }
 
-      const androidSettings = AndroidInitializationSettings('@mipmap/launcher_icon');
+      const androidSettings = AndroidInitializationSettings(_iconName);
       const iosSettings = DarwinInitializationSettings();
 
       const initializationSettings = InitializationSettings(
@@ -98,22 +98,39 @@ class NotificationService {
         },
       );
 
+      _isInitialized = true;
+
       if (Platform.isAndroid) {
         final androidPlugin =
             _notifications.resolvePlatformSpecificImplementation<
                 AndroidFlutterLocalNotificationsPlugin>();
         if (androidPlugin != null) {
-          debugPrint('NotificationService: Requesting Android permissions...');
-          await androidPlugin.requestNotificationsPermission();
           try {
-            await androidPlugin.requestExactAlarmsPermission();
+            await _ensureChannel(androidPlugin);
+          } catch (e) {
+            debugPrint('NotificationService: channel creation failed: $e');
+          }
+          try {
+            final enabled =
+                await androidPlugin.areNotificationsEnabled() ?? false;
+            if (!enabled) {
+              debugPrint('NotificationService: Requesting Android permission...');
+              await androidPlugin.requestNotificationsPermission();
+            }
+          } catch (e) {
+            debugPrint('NotificationService: Error requesting notification permission: $e');
+          }
+          try {
+            final canExact =
+                await androidPlugin.canScheduleExactNotifications();
+            if (canExact == false) {
+              await androidPlugin.requestExactAlarmsPermission();
+            }
           } catch (e) {
             debugPrint('NotificationService: Error requesting exact alarm permission: $e');
           }
         }
       }
-
-      _isInitialized = true;
 
       // Restore any reminders scheduled before the app was restarted.
       if (_isDesktop) {
@@ -125,6 +142,61 @@ class NotificationService {
   }
 
   bool get _isDesktop => Platform.isWindows || Platform.isLinux || Platform.isMacOS;
+
+  Future<void> _ensureChannel(
+    AndroidFlutterLocalNotificationsPlugin plugin,
+  ) async {
+    await plugin.createNotificationChannel(
+      AndroidNotificationChannel(
+        _channelId,
+        _strings.taskRemindersChannel,
+        description: _strings.taskRemindersChannelDescription,
+        importance: Importance.max,
+        playSound: true,
+        enableVibration: true,
+        showBadge: true,
+      ),
+    );
+  }
+
+  /// Returns whether the OS will actually display notifications, prompting the
+  /// user when needed. Call this right before scheduling so a denied
+  /// permission surfaces as a message instead of a silent no-op.
+  Future<bool> requestPermissions() async {
+    if (!Platform.isAndroid && !Platform.isIOS) {
+      return true;
+    }
+    if (!_isInitialized) {
+      await initialize();
+    }
+    try {
+      if (Platform.isAndroid) {
+        final androidPlugin =
+            _notifications.resolvePlatformSpecificImplementation<
+                AndroidFlutterLocalNotificationsPlugin>();
+        if (androidPlugin == null) {
+          return false;
+        }
+        var enabled = await androidPlugin.areNotificationsEnabled() ?? false;
+        if (!enabled) {
+          enabled = await androidPlugin.requestNotificationsPermission() ?? false;
+        }
+        return enabled;
+      }
+      final iosPlugin = _notifications
+          .resolvePlatformSpecificImplementation<
+              IOSFlutterLocalNotificationsPlugin>();
+      return await iosPlugin?.requestPermissions(
+            alert: true,
+            badge: true,
+            sound: true,
+          ) ??
+          false;
+    } catch (e) {
+      debugPrint('NotificationService: permission check failed: $e');
+      return false;
+    }
+  }
 
   Future<void> _restoreDesktopReminders() async {
     try {
@@ -197,6 +269,13 @@ class NotificationService {
       await initialize();
     }
 
+    if (!_isDesktop && !await requestPermissions()) {
+      debugPrint(
+        'NotificationService: notifications are blocked; reminder $id not scheduled.',
+      );
+      return false;
+    }
+
     if (_isDesktop) {
       _desktopReminders.removeWhere((r) => r.id == id);
       _desktopReminders.add(_DesktopReminder(
@@ -213,9 +292,10 @@ class NotificationService {
 
     final details = NotificationDetails(
       android: AndroidNotificationDetails(
-        'task_reminders',
+        _channelId,
         _strings.taskRemindersChannel,
         channelDescription: _strings.taskRemindersChannelDescription,
+        icon: _iconName,
         importance: Importance.max,
         priority: Priority.high,
         showWhen: true,
@@ -321,7 +401,14 @@ class NotificationService {
         title,
         body,
         const NotificationDetails(
-          android: AndroidNotificationDetails('task_reminders', 'task_reminders'),
+          android: AndroidNotificationDetails(
+            _channelId,
+            'Task Reminders',
+            channelDescription: 'Student task reminders',
+            icon: _iconName,
+            importance: Importance.max,
+            priority: Priority.high,
+          ),
           iOS: DarwinNotificationDetails(),
         ),
       );
