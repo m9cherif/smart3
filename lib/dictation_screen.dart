@@ -15,8 +15,6 @@ import 'package:smart_student_ai/app_customization_panel.dart';
 import 'package:smart_student_ai/ai_service.dart';
 import 'package:smart_student_ai/auth_service.dart';
 
-enum _PassageChoice { proceed, edit }
-
 enum _SourceKind { photo, file, manual }
 
 /// One input source (a photo, an imported file, or typed text). Every source
@@ -63,7 +61,6 @@ class _DictationScreenState extends State<DictationScreen> {
   String _statusMessage = '';
   bool _isRecording = false;
   bool _isFromHub = false;
-  bool _isRefiningInitial = false;
   DictationAnalysis? _analysis;
 
   /// Combined text of every source, in order.
@@ -89,9 +86,6 @@ class _DictationScreenState extends State<DictationScreen> {
         ),
       );
       _manualTextController.text = initial;
-      WidgetsBinding.instance.addPostFrameCallback((_) {
-        _refineInitialPassage();
-      });
     }
   }
 
@@ -100,73 +94,9 @@ class _DictationScreenState extends State<DictationScreen> {
     super.didChangeDependencies();
     if (widget.initialText != null &&
         widget.initialText!.isNotEmpty &&
-        _statusMessage.isEmpty &&
-        !_isRefiningInitial) {
+        _statusMessage.isEmpty) {
       _statusMessage = AppStrings.of(context).dictationPassageLoaded;
     }
-  }
-
-  /// Runs the AI passage selection for text handed over by the Learning Hub.
-  Future<void> _refineInitialPassage() async {
-    final strings = AppStrings.of(context);
-    if (_sourceText.trim().isEmpty) return;
-
-    setState(() {
-      _isRefiningInitial = true;
-      _statusMessage = strings.dictationChoosingPassage;
-    });
-
-    try {
-      final passage = await AIService.chooseDictationPassage(
-        _sourceText,
-        language: _languageCode(),
-      );
-      if (!mounted) return;
-
-      final choice = await _showPassagePreview(passage);
-      if (!mounted) return;
-
-      if (choice == _PassageChoice.edit) {
-        setState(() {
-          _replaceAllSources(passage.passage);
-          _manualTextController.text = passage.passage;
-        });
-        if (_blocks.isNotEmpty) {
-          await _editBlock(_blocks.first);
-        }
-        return;
-      }
-
-      if (choice == _PassageChoice.proceed) {
-        setState(() {
-          _replaceAllSources(passage.passage);
-          _statusMessage = strings.dictationPassageLoaded;
-        });
-      } else {
-        setState(() => _statusMessage = strings.dictationPassageLoaded);
-      }
-    } catch (_) {
-      if (!mounted) return;
-      setState(() => _statusMessage = strings.dictationPassageLoaded);
-    } finally {
-      if (mounted) {
-        setState(() => _isRefiningInitial = false);
-      }
-    }
-  }
-
-  /// Replaces every source with a single typed block. Used by the Learning Hub
-  /// hand-off, which always contributes one passage.
-  void _replaceAllSources(String text) {
-    _blocks
-      ..clear()
-      ..add(
-        _SourceBlock(
-          id: _newBlockId(),
-          kind: _SourceKind.manual,
-          text: text,
-        ),
-      );
   }
 
   @override
@@ -339,10 +269,10 @@ class _DictationScreenState extends State<DictationScreen> {
     await _processBlock(block);
   }
 
-  /// Extracts text from one source, cleans it with the AI (fixing OCR errors
-  /// and dropping noise like page numbers and headers), and stores the result
-  /// on the block. There is no preview dialog: the cleaned text is applied
-  /// directly.
+  /// Extracts the text of one source and stores it on the block. OCR output is
+  /// kept as faithful as possible; only obvious layout noise (page numbers,
+  /// URLs, e-mails) is removed deterministically. AI correction lives in the
+  /// Learning Hub, not here.
   Future<void> _processBlock(_SourceBlock block) async {
     final strings = AppStrings.of(context);
 
@@ -374,17 +304,8 @@ class _DictationScreenState extends State<DictationScreen> {
         return;
       }
 
-      setState(() => _statusMessage = strings.dictationCleaningText);
-      final cleaned = await AIService.cleanDictationText(
-        extracted,
-        language: _languageCode(),
-      );
-
-      if (!mounted || block.cancelled || !_blocks.contains(block)) return;
-
       setState(() {
-        block.text =
-            cleaned.trim().isEmpty ? extracted.trim() : cleaned.trim();
+        block.text = AIService.stripOcrNoise(extracted).trim();
         _statusMessage = strings.dictationPassageLoaded;
       });
     } on UnsupportedError {
@@ -412,178 +333,6 @@ class _DictationScreenState extends State<DictationScreen> {
       case AppLanguage.english:
         return 'en';
     }
-  }
-
-  /// Shows the AI-chosen passage and asks the user to proceed or edit it.
-  Future<_PassageChoice?> _showPassagePreview(DictationPassage passage) {
-    final strings = AppStrings.of(context);
-
-    return showDialog<_PassageChoice>(
-      context: context,
-      barrierDismissible: true,
-      builder: (dialogContext) {
-        final theme = Theme.of(dialogContext);
-        final scheme = theme.colorScheme;
-
-        return AlertDialog(
-          insetPadding:
-              const EdgeInsets.symmetric(horizontal: 20, vertical: 24),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-          titlePadding: const EdgeInsets.fromLTRB(24, 22, 24, 0),
-          contentPadding: const EdgeInsets.fromLTRB(24, 16, 24, 8),
-          actionsPadding: const EdgeInsets.fromLTRB(20, 4, 20, 18),
-          title: Row(
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Container(
-                width: 42,
-                height: 42,
-                decoration: BoxDecoration(
-                  gradient: LinearGradient(
-                    colors: [
-                      scheme.primary,
-                      scheme.primary.withValues(alpha: 0.72),
-                    ],
-                  ),
-                  borderRadius: BorderRadius.circular(13),
-                ),
-                child: Icon(
-                  passage.chosenByAi
-                      ? Icons.auto_awesome_rounded
-                      : Icons.article_outlined,
-                  color: scheme.onPrimary,
-                  size: 22,
-                ),
-              ),
-              const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      strings.dictationPreviewTitle,
-                      style: theme.textTheme.titleLarge?.copyWith(
-                        fontWeight: FontWeight.w800,
-                      ),
-                    ),
-                    const SizedBox(height: 4),
-                    Text(
-                      passage.chosenByAi
-                          ? strings.dictationChosenByAi
-                          : strings.dictationChosenFromText,
-                      style: theme.textTheme.bodySmall?.copyWith(
-                        color: scheme.onSurfaceVariant,
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ],
-          ),
-          content: SizedBox(
-            width: 560,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  strings.dictationPreviewSubtitle,
-                  style: theme.textTheme.bodyMedium?.copyWith(
-                    color: scheme.onSurfaceVariant,
-                    height: 1.45,
-                  ),
-                ),
-                const SizedBox(height: 14),
-                Container(
-                  width: double.infinity,
-                  padding: const EdgeInsets.all(16),
-                  decoration: BoxDecoration(
-                    color: scheme.surfaceContainerHighest
-                        .withValues(alpha: 0.35),
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: scheme.outline.withValues(alpha: 0.16),
-                    ),
-                  ),
-                  child: ConstrainedBox(
-                    constraints: const BoxConstraints(maxHeight: 300),
-                    child: SingleChildScrollView(
-                      child: SelectableText(
-                        passage.passage,
-                        style: theme.textTheme.bodyLarge?.copyWith(
-                          height: 1.65,
-                          fontSize: 15.5,
-                        ),
-                      ),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 12),
-                Wrap(
-                  spacing: 10,
-                  runSpacing: 8,
-                  crossAxisAlignment: WrapCrossAlignment.center,
-                  children: [
-                    Container(
-                      padding: const EdgeInsets.symmetric(
-                        horizontal: 10,
-                        vertical: 5,
-                      ),
-                      decoration: BoxDecoration(
-                        color: scheme.primary.withValues(alpha: 0.09),
-                        borderRadius: BorderRadius.circular(20),
-                      ),
-                      child: Row(
-                        mainAxisSize: MainAxisSize.min,
-                        children: [
-                          Icon(Icons.text_fields_rounded,
-                              size: 14, color: scheme.primary),
-                          const SizedBox(width: 5),
-                          Text(
-                            '${passage.characterCount} ${strings.dictationCharacters}',
-                            style: TextStyle(
-                              fontSize: 11.5,
-                              fontWeight: FontWeight.w700,
-                              color: scheme.primary,
-                            ),
-                          ),
-                        ],
-                      ),
-                    ),
-                    if (passage.title.isNotEmpty)
-                      ConstrainedBox(
-                        constraints: const BoxConstraints(maxWidth: 320),
-                        child: Text(
-                          passage.title,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: scheme.onSurfaceVariant,
-                            fontStyle: FontStyle.italic,
-                          ),
-                        ),
-                      ),
-                  ],
-                ),
-              ],
-            ),
-          ),
-          actions: [
-            TextButton.icon(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(_PassageChoice.edit),
-              icon: const Icon(Icons.edit_outlined, size: 18),
-              label: Text(strings.dictationEdit),
-            ),
-            FilledButton.icon(
-              onPressed: () =>
-                  Navigator.of(dialogContext).pop(_PassageChoice.proceed),
-              icon: const Icon(Icons.play_arrow_rounded, size: 20),
-              label: Text(strings.dictationProceed),
-            ),
-          ],
-        );
-      },
-    );
   }
 
   void _cancelOCRProcessing() {
@@ -1031,7 +780,7 @@ class _DictationScreenState extends State<DictationScreen> {
                       color: theme.colorScheme.onSurfaceVariant,
                     ),
                   ),
-                  if (_isProcessingImage || _isRecording || _isRefiningInitial) ...[
+                  if (_isProcessingImage || _isRecording) ...[
                     const SizedBox(height: 16),
                     Row(
                       children: [
@@ -1060,28 +809,28 @@ class _DictationScreenState extends State<DictationScreen> {
                       runSpacing: 10,
                       children: [
                         ElevatedButton.icon(
-                          onPressed: (_isProcessingImage || _isRefiningInitial)
+                          onPressed: _isProcessingImage
                               ? null
                               : _openManualTextEntry,
                           icon: const Icon(Icons.edit_note_rounded),
                           label: Text(strings.dictationManualEntry),
                         ),
                         OutlinedButton.icon(
-                          onPressed: (_isProcessingImage || _isRefiningInitial)
+                          onPressed: _isProcessingImage
                               ? null
                               : _loadTextFromFile,
                           icon: const Icon(Icons.folder_open_rounded),
                           label: Text(strings.dictationFile),
                         ),
                         OutlinedButton.icon(
-                          onPressed: (_isProcessingImage || _isRefiningInitial)
+                          onPressed: _isProcessingImage
                               ? null
                               : () => _loadTextFromImage(ImageSource.camera),
                           icon: const Icon(Icons.photo_camera_outlined),
                           label: Text(strings.dictationCamera),
                         ),
                         OutlinedButton.icon(
-                          onPressed: (_isProcessingImage || _isRefiningInitial)
+                          onPressed: _isProcessingImage
                               ? null
                               : () => _loadTextFromImage(ImageSource.gallery),
                           icon: const Icon(Icons.photo_library_outlined),
@@ -1094,7 +843,7 @@ class _DictationScreenState extends State<DictationScreen> {
                   FilledButton.tonalIcon(
                     onPressed: _isRecording
                         ? _stopRecording
-                        : ((_isProcessingImage || _isRefiningInitial)
+                        : (_isProcessingImage
                               ? null
                               : _recordSpeech),
                     icon: Icon(

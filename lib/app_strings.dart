@@ -616,9 +616,9 @@ class AppStrings {
       _pick(en: 'Edit text', fr: 'Modifier le texte', ar: 'تعديل النص');
 
   String get dictationCleaningText => _pick(
-    en: 'AI is cleaning the text...',
-    fr: 'L IA nettoie le texte...',
-    ar: 'ينظف الذكاء الاصطناعي النص...',
+    en: 'Reading the text...',
+    fr: 'Lecture du texte...',
+    ar: 'جارٍ قراءة النص...',
   );
 
   String get dictationSourceDeleted => _pick(

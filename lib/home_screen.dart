@@ -304,6 +304,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   Future<void> _pickImage(ImageSource source) async {
     final strings = AppStrings.of(context);
+    final language = _languageCode();
     try {
       final image = await _imagePicker
           .pickImage(source: source)
@@ -313,10 +314,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           _isProcessingImage = true;
         });
 
-        final text = await _ocrService.readText(image.path);
+        final raw =
+            await _ocrService.readText(image.path, language: language);
+        // Repair OCR mistakes here, in the Learning Hub: the AI fixes errors
+        // but keeps the text complete instead of summarising it.
+        final corrected =
+            await AIService.correctOcrText(raw, language: language);
         if (!mounted) return;
         setState(() {
-          _inputTextController.text = text;
+          _inputTextController.text = corrected;
           _isProcessingImage = false;
         });
 
@@ -343,6 +349,17 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
           context,
         ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).imageProcessError(e))));
       }
+    }
+  }
+
+  String _languageCode() {
+    switch (AppScope.of(context).language) {
+      case AppLanguage.arabic:
+        return 'ar';
+      case AppLanguage.french:
+        return 'fr';
+      case AppLanguage.english:
+        return 'en';
     }
   }
 

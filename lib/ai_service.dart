@@ -710,17 +710,14 @@ $cleaned
     return result;
   }
 
-  /// Cleans freshly detected OCR text so it can be dictated directly.
+  /// Repairs OCR mistakes in freshly detected text for the Learning Hub.
   ///
-  /// The AI fixes recognition errors and drops layout noise (page numbers,
-  /// headers/footers, URLs, repeated navigation text) while keeping the
-  /// original wording, order and language. Unlike [chooseDictationPassage]
-  /// it does not trim the text to a single excerpt and it never needs a
-  /// preview: the cleaned text is returned for immediate use.
-  ///
-  /// A deterministic cleanup is used when the model is unavailable, so this
-  /// always returns usable, noise-free text (or an empty string).
-  static Future<String> cleanDictationText(
+  /// The AI fixes recognition errors while keeping the text itself: it never
+  /// summarises, shortens, reorders or drops sentences. Only obvious
+  /// non-content lines (page numbers, running headers, URLs, e-mails) may be
+  /// removed. If the model is unavailable or its answer looks unfaithful, a
+  /// deterministic noise strip is returned instead.
+  static Future<String> correctOcrText(
     String text, {
     String language = 'en',
   }) async {
@@ -733,24 +730,28 @@ $cleaned
       _ => 'English',
     };
 
-    const system = 'You clean OCR text for students. '
-        'You fix recognition errors but keep the original wording, language and '
-        'order. You never summarise, translate, paraphrase or add content. '
+    const system = 'You are a careful OCR proof-reader. '
+        'You repair recognition mistakes without changing what the text says. '
+        'You never summarise, shorten, translate, paraphrase or add content. '
         'You output strict JSON and nothing else.';
 
     final prompt = '''
-Clean the SOURCE TEXT below so it can be used as a dictation passage in $langName.
+Repair the OCR mistakes in the SOURCE TEXT below. The text is in $langName.
 
 Rules:
-- Fix obvious OCR errors: broken words, wrong characters, spacing and punctuation.
-- Delete noise: page numbers, headers, footers, URLs, emails, footnote markers,
-  references, repeated navigation text, standalone digits and stray symbols.
-- Keep every real sentence, in the same order and the same language.
-- Do not summarise, translate, paraphrase or add anything.
-- Keep paragraph breaks that separate real paragraphs.
+- Keep the text as complete as possible: keep every sentence, every idea and
+  the original order.
+- Never summarise, shorten, translate, paraphrase, merge or drop sentences.
+- Only fix clear recognition mistakes: misread letters, broken or joined
+  words, wrong spacing and obvious punctuation errors.
+- Keep the original line breaks and paragraphs.
+- Delete only obvious non-content lines such as page numbers, running
+  headers/footers, URLs and e-mail addresses.
+- If a word is unclear, leave it exactly as it is.
+- If nothing needs fixing, return the text unchanged.
 
 Return JSON only, exactly this shape:
-{"text":"the cleaned text"}
+{"text":"the repaired text"}
 
 SOURCE TEXT:
 $tidied
@@ -763,29 +764,30 @@ $tidied
           {'role': 'user', 'content': prompt},
         ],
         maxTokens: 4096,
-        temperature: 0.1,
+        temperature: 0.0,
       );
       if (raw != null) {
         final parsed = _extractJsonObject(raw);
         final cleaned = (parsed?['text'] ?? '').toString().trim();
-        // Guard against a truncated or hallucinated answer: accept only when
-        // the reply keeps a plausible share of the original text.
-        final minLength = (tidied.length * 0.45).round();
-        final maxLength = (tidied.length * 1.6).round() + 200;
-        final plausible = cleaned.length >= minLength &&
+        // A faithful correction keeps almost all of the text. Reject answers
+        // that shortened it noticeably (a summary) or look invented.
+        final minLength = (tidied.length * 0.8).round();
+        final maxLength = (tidied.length * 1.35).round() + 200;
+        final plausible = cleaned.isNotEmpty &&
+            cleaned.length >= minLength &&
             cleaned.length <= maxLength &&
             (tidied.length < 120 || _looksLikeRealText(cleaned));
         if (plausible) return cleaned;
       }
     } catch (e) {
-      debugPrint('AIService: dictation clean failed: $e');
+      debugPrint('AIService: OCR correction failed: $e');
     }
 
-    return _stripOcrNoise(tidied);
+    return stripOcrNoise(tidied);
   }
 
   /// Deterministic fallback that drops the most common OCR layout noise.
-  static String _stripOcrNoise(String text) {
+  static String stripOcrNoise(String text) {
     final noise = <RegExp>[
       RegExp(r'^\s*(page|p|pg)\.?\s*\d+(\s*(of|/)\s*\d+)?\s*$',
           caseSensitive: false, unicode: true),
