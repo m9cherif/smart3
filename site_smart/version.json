@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "d95cb1d835bcf22e281aff2e9339b62bc43f5494fd2608e5c9dbde39edc0524a",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.12%2B13/smart_student_ai-1.0.12%2B13.apk",
-  "build": 13,
-  "notes": "fix(android): stop reminder spam, prune stale alarms, immersive fullscreen",
-  "patch_from_build": 12,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.12%2B13/smart_student_ai-1.0.12%2B13-update.delta",
-  "version": "1.0.12"
+  "apk_sha256": "b6728f198bc7594f8313611b3cae3f3569794f37930abe7c627fa5125030c0cd",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.13%2B14/smart_student_ai-1.0.13%2B14.apk",
+  "build": 14,
+  "notes": "feat: notebook redesign for the app and website (v1.0.13+14)",
+  "patch_from_build": 13,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.13%2B14/smart_student_ai-1.0.13%2B14-update.delta",
+  "version": "1.0.13"
 }
