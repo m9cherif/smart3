@@ -1,8 +1,8 @@
 {
-  "apk_sha256": "984dce1097fb63c074ab7da6decdb0a41a4815df74ff11aa8851c525aba0f5ed",
+  "apk_sha256": "e18fd4e71ea726f83d0edf2fe4af33205026482e5e4d05b7614e293d4835adeb",
   "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.14%2B15/smart_student_ai-1.0.14%2B15.apk",
   "build": 15,
-  "notes": "fix(stt): silence-gate quiet segments before calling any provider fix(stt): treat empty transcription as valid no-speech instead of a provider failure feat: rea",
+  "notes": "chore: remove temporary host capability probe chore: temporary host capability probe fix(stt): silence-gate quiet segments before calling any provider",
   "patch_from_build": 14,
   "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.14%2B15/smart_student_ai-1.0.14%2B15-update.delta",
   "version": "1.0.14"
