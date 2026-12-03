@@ -102,6 +102,14 @@ if (is_file(__DIR__ . '/keys.php')) {
     }
 }
 
+// Public worker endpoints (URL only, no secrets).
+if (is_file(__DIR__ . '/stt_config.php')) {
+    $sc = @include __DIR__ . '/stt_config.php';
+    if (is_array($sc)) {
+        $config['stt'] = array_merge($config['stt'] ?? [], $sc);
+    }
+}
+
 // Mail relay credentials (server-only, never committed).
 if (is_file(__DIR__ . '/mail_secrets.php')) {
     $ms = @include __DIR__ . '/mail_secrets.php';
