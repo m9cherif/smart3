@@ -3,351 +3,164 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Smart Student AI — Study smarter, not longer</title>
-<meta name="description" content="Free AI study companion: summaries, quizzes, flashcards, OCR and planning. Download for Android, Windows and Linux.">
-<meta name="theme-color" content="#06070d">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%238b5cf6'/%3E%3Cstop offset='1' stop-color='%2322d3ee'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 38l14-20 14 20h-7l-7-10-7 10z' fill='white'/%3E%3C/svg%3E">
+<title>Smart Student AI: summaries, quizzes and dictation for students</title>
+<meta name="description" content="A free study app with AI summaries, quizzes, dictation practice, text scanning and a planner, in Arabic, French and English. For Android, Windows and Linux.">
+<meta name="theme-color" content="#14213d">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop offset='0' stop-color='%2314213d'/%3E%3Cstop offset='1' stop-color='%232456c9'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='16' fill='url(%23g)'/%3E%3Cpath d='M18 38l14-20 14 20h-7l-7-10-7 10z' fill='white'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Lalezar&family=Readex+Pro:wght@300;500;600&display=swap" rel="stylesheet">
 <style>
-:root{
-  --bg:#06070d; --bg2:#0b0d17; --panel:#0c0f1a; --card:rgba(255,255,255,.045);
-  --stroke:rgba(255,255,255,.09); --text:#f2f4ff; --muted:#98a1bd;
-  --violet:#8b5cf6; --cyan:#22d3ee; --mint:#34d399; --amber:#fbbf24;
-  --grad:linear-gradient(120deg,#8b5cf6,#5b7cff 55%,#22d3ee);
-  --radius:18px; --max:1160px;
-}
+:root{--paper:#fff;--desk:#eaf1fb;--ink:#14213d;--soft:#4a5878;--rule:#d5e3f6;--blue:#2456c9;--red:#e0493f;--mark:#ffe45c;--green:#177a4c;--code:#14213d}
 *{box-sizing:border-box;margin:0;padding:0}
 html{scroll-behavior:smooth}
-body{background:var(--bg);color:var(--text);font-family:Inter,system-ui,-apple-system,"Segoe UI",sans-serif;-webkit-font-smoothing:antialiased;overflow-x:hidden}
-a{color:inherit;text-decoration:none}
-img{max-width:100%}
-::selection{background:rgba(139,92,246,.4)}
-
-#progress{position:fixed;top:0;left:0;height:2px;width:0;background:var(--grad);z-index:99;transition:width .1s linear}
-.bg{position:fixed;inset:0;z-index:-2;background:
-  radial-gradient(900px 520px at 50% -12%,rgba(139,92,246,.28),transparent 60%),
-  radial-gradient(700px 500px at 92% 18%,rgba(34,211,238,.12),transparent 55%),
-  radial-gradient(700px 500px at 5% 70%,rgba(91,124,255,.10),transparent 55%),
-  linear-gradient(180deg,#06070d,#080a12 60%,#06070d)}
-.bg:after{content:"";position:absolute;inset:0;background-image:linear-gradient(rgba(255,255,255,.025) 1px,transparent 1px),linear-gradient(90deg,rgba(255,255,255,.025) 1px,transparent 1px);background-size:64px 64px;mask-image:radial-gradient(ellipse at 50% 0%,#000 15%,transparent 70%);-webkit-mask-image:radial-gradient(ellipse at 50% 0%,#000 15%,transparent 70%)}
-.wrap{max-width:var(--max);margin:0 auto;padding:0 24px}
-
-nav{position:sticky;top:0;z-index:50;backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);background:rgba(6,7,13,.66);border-bottom:1px solid rgba(255,255,255,.06)}
-.nav-in{display:flex;align-items:center;justify-content:space-between;height:66px}
-.logo{display:flex;align-items:center;gap:11px;font-weight:800;letter-spacing:-.02em;font-size:17px}
-.logo .mark{width:34px;height:34px;border-radius:10px;display:grid;place-items:center;background:var(--grad);box-shadow:0 8px 24px rgba(139,92,246,.35)}
-.logo .mark svg{width:20px;height:20px}
-.nav-links{display:flex;align-items:center;gap:26px;font-size:14px;color:var(--muted);font-weight:500}
-.nav-links a:hover{color:var(--text)}
-.nav-cta{display:flex;align-items:center;gap:12px}
-.btn{display:inline-flex;align-items:center;justify-content:center;gap:9px;font-weight:600;font-size:14px;padding:11px 18px;border-radius:12px;border:1px solid transparent;cursor:pointer;transition:.2s;white-space:nowrap}
-.btn-primary{background:var(--grad);color:#fff;box-shadow:0 10px 30px rgba(105,92,255,.35)}
-.btn-primary:hover{transform:translateY(-1px);box-shadow:0 14px 38px rgba(105,92,255,.5)}
-.btn-ghost{background:rgba(255,255,255,.05);border-color:var(--stroke);color:var(--text)}
-.btn-ghost:hover{background:rgba(255,255,255,.09)}
-.btn-sm{padding:9px 14px;font-size:13px;border-radius:10px}
-.menu-btn{display:none;background:none;border:0;color:var(--text);font-size:22px;cursor:pointer}
-
-/* hero */
-header.hero{padding:84px 0 30px;text-align:center;position:relative}
-.badge{display:inline-flex;align-items:center;gap:8px;font-size:12.5px;font-weight:600;color:#d6dbff;background:rgba(139,92,246,.13);border:1px solid rgba(139,92,246,.35);padding:7px 14px;border-radius:999px;margin-bottom:24px}
-.dot{width:7px;height:7px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px rgba(52,211,153,.15);animation:pulse 2s infinite}
-@keyframes pulse{0%,100%{opacity:1}50%{opacity:.45}}
-h1{font-size:clamp(40px,6vw,68px);line-height:1.04;letter-spacing:-.04em;font-weight:800}
-.grad{background:linear-gradient(100deg,#c4b5fd 0%,#8b5cf6 35%,#22d3ee 100%);-webkit-background-clip:text;background-clip:text;color:transparent}
-.lead{color:var(--muted);font-size:17.5px;line-height:1.65;margin:22px auto 32px;max-width:640px}
-.hero-actions{display:flex;gap:13px;flex-wrap:wrap;justify-content:center}
-.hero-meta{display:flex;gap:34px;margin-top:36px;flex-wrap:wrap;justify-content:center}
-.hero-meta div{font-size:12.5px;color:var(--muted)}
-.hero-meta b{display:block;font-size:22px;color:var(--text);font-weight:700;letter-spacing:-.02em}
-
-/* mock */
-.mock{max-width:880px;margin:56px auto 0;border-radius:24px;border:1px solid var(--stroke);background:linear-gradient(180deg,rgba(255,255,255,.07),rgba(255,255,255,.02));box-shadow:0 50px 110px rgba(0,0,0,.6);padding:14px;position:relative;text-align:left}
-.mock:before{content:"";position:absolute;inset:-1px;border-radius:24px;padding:1px;background:linear-gradient(140deg,rgba(139,92,246,.6),transparent 40%,rgba(34,211,238,.35));-webkit-mask:linear-gradient(#000 0 0) content-box,linear-gradient(#000 0 0);-webkit-mask-composite:xor;mask-composite:exclude;pointer-events:none}
-.mock-bar{display:flex;align-items:center;gap:7px;padding:6px 8px 14px}
-.mock-bar i{width:10px;height:10px;border-radius:50%;background:#ff5f57;display:block}
-.mock-bar i:nth-child(2){background:#febc2e}.mock-bar i:nth-child(3){background:#28c840}
-.mock-bar span{margin-left:8px;font-size:11.5px;color:var(--muted);font-family:"JetBrains Mono",monospace}
-.screen{background:#0b0e1a;border:1px solid rgba(255,255,255,.06);border-radius:16px;padding:20px;min-height:250px;display:flex;flex-direction:column;gap:12px}
-.chat{display:flex;gap:10px;max-width:80%}
-.chat .av{width:28px;height:28px;border-radius:8px;flex:0 0 28px;display:grid;place-items:center;font-size:12px;font-weight:700}
-.chat.bot .av{background:var(--grad);color:#fff}
-.chat.me{margin-left:auto;flex-direction:row-reverse}
-.chat.me .av{background:rgba(255,255,255,.1);color:#cfd4ff}
-.bubble{background:rgba(255,255,255,.055);border:1px solid rgba(255,255,255,.06);padding:11px 13px;border-radius:12px;font-size:12.5px;line-height:1.6;color:#dfe3f5}
-.chat.me .bubble{background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.3)}
-.screen .chips{display:flex;gap:7px;margin-top:auto;flex-wrap:wrap}
-.chip{font-size:10.5px;color:#c9cfff;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.3);padding:6px 9px;border-radius:999px}
-.typing{display:inline-flex;gap:4px;align-items:center;height:14px}
-.typing i{width:5px;height:5px;border-radius:50%;background:#98a1bd;animation:ty 1.2s infinite}
-.typing i:nth-child(2){animation-delay:.15s}.typing i:nth-child(3){animation-delay:.3s}
-@keyframes ty{0%,60%,100%{transform:translateY(0);opacity:.4}30%{transform:translateY(-4px);opacity:1}}
-
-section{padding:76px 0;position:relative}
-.sec-head{max-width:680px;margin:0 auto 44px;text-align:center}
-.kicker{display:inline-flex;align-items:center;gap:10px;font-size:12px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;color:#c4b5fd;margin-bottom:12px}
-.kicker:before,.kicker:after{content:"";width:26px;height:1px;background:linear-gradient(90deg,transparent,rgba(196,181,253,.7))}
-.kicker:after{background:linear-gradient(90deg,rgba(196,181,253,.7),transparent)}
-h2{font-size:clamp(28px,3.6vw,40px);letter-spacing:-.03em;line-height:1.15;font-weight:800}
-.sec-head p{color:var(--muted);font-size:16px;line-height:1.65;margin-top:14px}
-
-/* bento features */
-.bento{display:grid;grid-template-columns:repeat(6,1fr);gap:18px}
-.card{background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius);padding:26px;transition:.25s;position:relative;overflow:hidden}
-.card:hover{border-color:rgba(139,92,246,.45);transform:translateY(-3px);background:rgba(255,255,255,.06)}
-.card.w3{grid-column:span 3}
-.card.w2{grid-column:span 2}
-.card.wide{grid-column:span 6;display:flex;gap:22px;align-items:center}
-.card.wide .txt{flex:1}
-.ico{width:44px;height:44px;border-radius:12px;display:grid;place-items:center;margin-bottom:16px;background:linear-gradient(135deg,rgba(139,92,246,.25),rgba(34,211,238,.12));border:1px solid rgba(139,92,246,.3)}
-.ico svg{width:22px;height:22px;stroke:#c4b5fd}
-.card h3{font-size:16.5px;margin-bottom:8px;letter-spacing:-.01em}
-.card p{font-size:13.5px;line-height:1.65;color:var(--muted)}
-
-/* demo */
-.demo{display:grid;grid-template-columns:.9fr 1.1fr;gap:22px;align-items:stretch}
-.demo-side{background:linear-gradient(160deg,rgba(139,92,246,.15),rgba(34,211,238,.05));border:1px solid var(--stroke);border-radius:var(--radius);padding:28px;display:flex;flex-direction:column}
-.demo-side h3{font-size:20px;margin-bottom:10px}
-.demo-side p{color:var(--muted);font-size:14px;line-height:1.7}
-.steps{list-style:none;margin-top:22px;display:flex;flex-direction:column;gap:13px}
-.steps li{display:flex;gap:11px;font-size:13.5px;color:#d7dbef;line-height:1.5}
-.steps b{flex:0 0 22px;height:22px;border-radius:7px;background:rgba(139,92,246,.2);border:1px solid rgba(139,92,246,.35);display:grid;place-items:center;font-size:11px;color:#c4b5fd}
-.demo-box{background:#0a0c16;border:1px solid var(--stroke);border-radius:var(--radius);display:flex;flex-direction:column;overflow:hidden;min-height:420px}
-.demo-head{display:flex;align-items:center;justify-content:space-between;padding:14px 18px;border-bottom:1px solid rgba(255,255,255,.06);font-size:12.5px;color:var(--muted)}
-.demo-head .status{display:flex;align-items:center;gap:7px}
-.chatlog{flex:1;padding:18px;display:flex;flex-direction:column;gap:14px;overflow-y:auto;max-height:340px}
-.msg{display:flex;gap:10px;max-width:95%}
-.msg .av{width:30px;height:30px;flex:0 0 30px;border-radius:9px;display:grid;place-items:center;font-size:11px;font-weight:700;background:rgba(255,255,255,.08)}
-.msg.bot .av{background:var(--grad)}
-.msg .txt{background:rgba(255,255,255,.05);border:1px solid rgba(255,255,255,.07);padding:11px 13px;border-radius:12px;font-size:13.5px;line-height:1.65;white-space:pre-wrap;word-break:break-word}
-.msg.me{margin-left:auto;flex-direction:row-reverse}
-.msg.me .txt{background:rgba(139,92,246,.16);border-color:rgba(139,92,246,.3)}
-.msg .meta{font-size:10.5px;color:#7f89a8;margin-top:6px;font-family:"JetBrains Mono",monospace}
-.demo-form{display:flex;gap:9px;padding:13px;border-top:1px solid rgba(255,255,255,.06);background:rgba(255,255,255,.015)}
-.demo-form input{flex:1;background:rgba(255,255,255,.05);border:1px solid var(--stroke);color:var(--text);border-radius:11px;padding:12px 14px;font-size:13.5px;font-family:inherit;outline:none;transition:.2s}
-.demo-form input:focus{border-color:rgba(139,92,246,.6);box-shadow:0 0 0 3px rgba(139,92,246,.15)}
-.demo-form button{border:0;border-radius:11px;padding:0 18px;background:var(--grad);color:#fff;font-weight:600;font-size:13.5px;cursor:pointer;transition:.2s}
-.demo-form button:hover{filter:brightness(1.1)}
-.demo-form button:disabled{opacity:.5;cursor:not-allowed}
-
-/* api */
-.code-wrap{display:grid;grid-template-columns:.85fr 1.15fr;gap:22px;align-items:start}
-.code-card{background:#080a12;border:1px solid var(--stroke);border-radius:var(--radius);overflow:hidden}
-.tabs{display:flex;gap:2px;padding:10px 10px 0;border-bottom:1px solid rgba(255,255,255,.06);flex-wrap:wrap}
-.tab{background:none;border:0;color:var(--muted);font-family:inherit;font-size:12px;font-weight:600;padding:9px 13px;border-radius:9px 9px 0 0;cursor:pointer;border-bottom:2px solid transparent}
-.tab.active{color:var(--text);background:rgba(255,255,255,.04);border-bottom-color:var(--violet)}
-pre{padding:18px;overflow-x:auto;font-family:"JetBrains Mono",ui-monospace,monospace;font-size:12.2px;line-height:1.75;color:#c8d0ee}
-pre .k{color:#c4b5fd}pre .s{color:#7ee2b8}pre .c{color:#5f6b8f}pre .n{color:#fbbf24}pre .f{color:#7dd3fc}
-.panel{background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius);padding:24px}
-.panel h3{font-size:17px;margin-bottom:10px}
-.panel p{font-size:13.5px;color:var(--muted);line-height:1.7}
-.endpoint{display:flex;align-items:center;gap:10px;background:rgba(0,0,0,.3);border:1px solid var(--stroke);border-radius:11px;padding:11px 13px;margin-top:16px;font-family:"JetBrains Mono",monospace;font-size:12px;overflow:hidden}
-.method{font-size:10px;font-weight:700;color:#06070d;background:var(--mint);padding:3px 7px;border-radius:5px;flex:0 0 auto}
-.endpoint code{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;color:#d7dcf5}
-
-/* providers */
-.table-card{background:var(--card);border:1px solid var(--stroke);border-radius:var(--radius);overflow:hidden}
-.table-top{display:flex;align-items:center;justify-content:space-between;padding:16px 20px;border-bottom:1px solid rgba(255,255,255,.06);font-size:13px;color:var(--muted);flex-wrap:wrap;gap:10px}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-size:11px;text-transform:uppercase;letter-spacing:.1em;color:#7f89a8;padding:12px 20px;background:rgba(255,255,255,.02);font-weight:700}
-td{padding:13px 20px;border-top:1px solid rgba(255,255,255,.045);color:#dfe3f5}
-.pill{display:inline-flex;align-items:center;gap:6px;font-size:11px;font-weight:600;padding:4px 9px;border-radius:999px}
-.pill.ok{color:#8ff0c4;background:rgba(52,211,153,.12);border:1px solid rgba(52,211,153,.3)}
-.pill.ready{color:#a9e9ff;background:rgba(34,211,238,.1);border:1px solid rgba(34,211,238,.25)}
-.pill.cool{color:#ffd28a;background:rgba(251,191,36,.1);border:1px solid rgba(251,191,36,.28)}
-.mono{font-family:"JetBrains Mono",monospace;font-size:11.5px;color:#98a1bd}
-
-/* download */
-.rel-strip{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap;background:rgba(139,92,246,.1);border:1px solid rgba(139,92,246,.3);border-radius:999px;padding:9px 18px;font-size:13px;color:#d6dbff;margin:0 auto 30px;width:fit-content}
-.rel-strip a{color:#22d3ee;font-weight:600}
-.rel-strip a:hover{text-decoration:underline}
-.dl-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:18px}
-.dl-card{background:linear-gradient(170deg,rgba(255,255,255,.06),rgba(255,255,255,.02));border:1px solid var(--stroke);border-radius:22px;padding:28px;display:flex;flex-direction:column;gap:14px;transition:.25s;position:relative;overflow:hidden}
-.dl-card:hover{border-color:rgba(139,92,246,.5);transform:translateY(-4px);box-shadow:0 24px 60px rgba(0,0,0,.45)}
-.dl-card .os{width:52px;height:52px;border-radius:14px;display:grid;place-items:center;background:linear-gradient(135deg,rgba(139,92,246,.3),rgba(34,211,238,.15));border:1px solid rgba(139,92,246,.35)}
-.dl-card .os svg{width:26px;height:26px;stroke:#e6e9ff;fill:none}
-.dl-card h3{font-size:19px;letter-spacing:-.02em}
-.dl-card .desc{font-size:13.5px;color:var(--muted);line-height:1.6;flex:1}
-.dl-meta{display:flex;gap:8px;flex-wrap:wrap}
-.dl-meta span{font-size:11px;font-weight:600;color:#c4b5fd;background:rgba(139,92,246,.12);border:1px solid rgba(139,92,246,.28);padding:4px 9px;border-radius:999px}
-.dl-card .btn{width:100%;padding:13px 18px;font-size:14.5px}
-.dl-note{text-align:center;font-size:12.5px;color:var(--muted);margin-top:22px}
-.dl-note a{color:#c4b5fd;font-weight:600}
-.dl-note a:hover{text-decoration:underline}
-
-footer{border-top:1px solid rgba(255,255,255,.07);padding:40px 0;margin-top:30px}
-.foot{display:flex;justify-content:space-between;gap:20px;flex-wrap:wrap;align-items:center;font-size:13px;color:var(--muted)}
-.foot-links{display:flex;gap:22px;flex-wrap:wrap}
-.foot-links a:hover{color:var(--text)}
-
-.reveal{opacity:0;transform:translateY(18px);transition:opacity .6s ease,transform .6s ease}
-.reveal.in{opacity:1;transform:none}
-
-@media(max-width:960px){
-  .demo,.code-wrap{grid-template-columns:1fr}
-  .bento{grid-template-columns:1fr}
-  .card.w3,.card.w2,.card.wide{grid-column:span 1}
-  .card.wide{flex-direction:column;align-items:flex-start}
-  .dl-grid{grid-template-columns:1fr}
-  .nav-links{display:none}
-  .menu-btn{display:block}
-  .mock{margin-top:36px}
+body{background:var(--paper);color:var(--ink);font:16px/1.65 "Readex Pro",system-ui,sans-serif;font-weight:300}
+a{color:inherit}
+[hidden]{display:none!important}
+:focus-visible{outline:3px solid var(--blue);outline-offset:3px}
+.wrap{max-width:1120px;margin:0 auto;padding:0 22px}
+h1,h2,.brand{font-family:Lalezar,"Readex Pro",sans-serif;font-weight:400;line-height:1.08}
+h1{font-size:clamp(46px,7vw,88px)}
+h2{font-size:clamp(34px,4.4vw,52px);margin-bottom:12px}
+h3{font-size:19px;font-weight:600;line-height:1.35}
+b,strong,th{font-weight:600}
+.sub{color:var(--soft);max-width:62ch}
+nav{border-bottom:2px solid var(--ink);background:var(--paper);position:sticky;top:0;z-index:20}
+.bar{display:flex;align-items:center;gap:22px;height:68px}
+.brand{font-size:26px;text-decoration:none;margin-right:auto}
+.links{display:flex;gap:22px;font-size:14px}
+.links a,.quiet{text-decoration:none}
+.links a:hover{text-decoration:underline;text-underline-offset:5px}
+#menuBtn{display:none}
+.btn,button{font:500 15px "Readex Pro",sans-serif;cursor:pointer}
+.btn{display:inline-block;text-decoration:none;text-align:center;background:var(--ink);color:#fff;border:2px solid var(--ink);border-radius:8px;padding:11px 20px;box-shadow:4px 4px 0 var(--mark)}
+.btn:active,button:active{transform:translate(1px,1px)}
+.btn.line{background:#fff;color:var(--ink);box-shadow:none}
+.hero{background:var(--desk);padding:62px 0 74px}
+.split{display:grid;grid-template-columns:1fr 1.05fr;gap:52px;align-items:center}
+.split>*{min-width:0}
+.hero .sub{font-size:18px;margin:20px 0 30px}
+.actions{display:flex;flex-wrap:wrap;gap:14px}
+.facts{margin-top:26px;font-size:14px;color:var(--soft)}
+.tabsrow{display:flex;gap:4px;padding-left:58px}
+.tabsrow button{background:#c9daf3;border:2px solid var(--ink);border-bottom:0;border-radius:10px 10px 0 0;padding:8px 16px;color:var(--ink)}
+.tabsrow button[aria-selected=true]{background:#fff;padding-top:12px;margin-top:-4px}
+.book{background:linear-gradient(90deg,transparent 46px,var(--red) 46px 48px,transparent 48px),repeating-linear-gradient(#fff 0 31px,var(--rule) 31px 32px);border:2px solid var(--ink);border-radius:4px 14px 14px 4px;box-shadow:10px 10px 0 var(--ink);min-height:384px;padding:32px 24px 32px 66px}
+.page{line-height:32px}
+.page h3{line-height:32px;margin-bottom:32px}
+mark{background:linear-gradient(transparent 18%,var(--mark) 18% 88%,transparent 88%);color:inherit;padding:0 3px}
+.page ul{list-style-position:inside}
+.choice{display:block;width:100%;text-align:left;background:transparent;border:0;line-height:32px;font-weight:300;color:var(--ink)}
+.choice:before{content:"\25CB";margin-right:12px}
+.choice.right{color:var(--green);font-weight:600}.choice.right:before{content:"\2714"}
+.choice.wrong{color:var(--red);text-decoration:line-through}
+.sample{font-size:13px;color:var(--soft);margin-top:32px}
+section{padding:82px 0}
+.alt{background:var(--desk)}
+.feat{margin-top:34px;display:grid;grid-template-columns:1fr 1fr;column-gap:54px}
+.feat>div{border-top:2px solid var(--ink);padding:20px 0 30px}
+.feat p{color:var(--soft);margin-top:6px}
+.dls{list-style:none;margin-top:30px;border:2px solid var(--ink);border-radius:14px;background:#fff}
+.dl{display:flex;justify-content:space-between;align-items:center;gap:22px;padding:24px 26px}
+.dl+.dl{border-top:2px solid var(--rule)}
+.dl p{color:var(--soft)}.fine{font-size:13px}
+.dl .btn{min-width:220px}
+.release{margin-top:22px;font-size:14px;color:var(--soft)}
+.chatbox{border:2px solid var(--ink);border-radius:14px;overflow:hidden;background:#fff;display:flex;flex-direction:column}
+.chathead{display:flex;justify-content:space-between;gap:12px;padding:12px 18px;background:var(--ink);color:#fff;font-size:13px}
+.chatlog{height:340px;overflow-y:auto;padding:18px;display:flex;flex-direction:column;gap:14px}
+.msg{display:flex;gap:10px;max-width:94%}.msg.me{margin-left:auto;flex-direction:row-reverse}
+.av{font-size:12px;font-weight:600;color:var(--soft);padding-top:10px}
+.txt{background:var(--desk);padding:10px 14px;border-radius:10px;white-space:pre-wrap;overflow-wrap:anywhere}
+.me .txt{background:#fff4b8}
+.meta{font-size:12px;color:var(--soft);margin-top:4px}
+#demoForm{display:flex;gap:10px;padding:14px;border-top:2px solid var(--ink)}
+#demoInput{flex:1;min-width:0;font:inherit;padding:10px 14px;border:2px solid var(--rule);border-radius:8px}
+#demoSend:disabled{opacity:.5;cursor:wait}
+.endpoints{list-style:none;margin:24px 0;display:grid;gap:8px;font-size:14px;overflow-wrap:anywhere}
+.endpoints b{display:inline-block;width:52px;color:var(--blue)}
+.code{background:var(--code);color:#e5ecfb;border-radius:14px;overflow:hidden}
+.tabs{display:flex;flex-wrap:wrap;gap:4px;padding:10px;border-bottom:1px solid #33436b}
+.tab{background:none;border:0;color:#aebbdb;padding:6px 14px;border-radius:6px}
+.tab.active{background:var(--mark);color:var(--ink)}
+pre{padding:20px;overflow-x:auto;font:13px/1.75 ui-monospace,Consolas,monospace}
+pre .k{color:#ffe45c}pre .s{color:#8fe3b8}pre .c{color:#8d9cc2}pre .n{color:#ffab9f}
+.tablewrap{margin-top:28px;border:2px solid var(--ink);border-radius:14px;overflow-x:auto;background:#fff}
+.tabletop{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:14px 18px;border-bottom:2px solid var(--ink)}
+table{width:100%;border-collapse:collapse;font-size:14px;min-width:620px}
+th,td{text-align:left;padding:12px 18px;border-top:1px solid var(--rule)}
+.mono{font-family:ui-monospace,Consolas,monospace;font-size:.9em}
+.pill{font-size:12px;font-weight:500;padding:3px 10px;border-radius:99px;background:var(--desk)}
+.pill.ok{background:#d8f3e5;color:#0f5c38}.pill.cool{background:#fff0b3}
+footer{background:var(--ink);color:#fff;padding:38px 0;font-size:14px}
+.foot{display:flex;flex-wrap:wrap;gap:18px;justify-content:space-between}
+.foot nav2,.flinks{display:flex;flex-wrap:wrap;gap:20px}
+@media(max-width:860px){
+.split{grid-template-columns:minmax(0,1fr);gap:40px}
+.feat{grid-template-columns:1fr}
+.dl{flex-direction:column;align-items:stretch}
+#menuBtn{display:block;background:none;border:2px solid var(--ink);border-radius:8px;padding:6px 12px;color:var(--ink)}
+.bar{gap:10px}.bar>.btn{display:none}
+.links{display:none;position:absolute;top:68px;left:0;right:0;background:#fff;border-bottom:2px solid var(--ink);padding:18px 22px;flex-direction:column}
+.links.open{display:flex}
+.tabsrow{padding-left:12px}.book{padding-left:60px;padding-right:16px;box-shadow:6px 6px 0 var(--ink)}
 }
-@media(max-width:640px){
-  header.hero{padding-top:52px}
-  section{padding:56px 0}
-  .nav-cta .btn-ghost{display:none}
-  .hero-meta{gap:22px}
-  th,td{padding:11px 14px}
-  .table-card{overflow-x:auto}
-}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
 </style>
 </head>
 <body>
-<div class="bg"></div>
-<div id="progress"></div>
-
-<nav>
-  <div class="wrap nav-in">
-    <a class="logo" href="#top">
-      <span class="mark"><svg viewBox="0 0 24 24" fill="none"><path d="M4 18L12 4l8 14h-4l-4-7-4 7z" fill="#fff"/></svg></span>
-      Smart Student AI
-    </a>
-    <div class="nav-links" id="navLinks">
-      <a href="#features">Features</a>
-      <a href="#demo">Live demo</a>
-      <a href="#api">AI Router</a>
-      <a href="#providers">Providers</a>
-      <a href="#download">Download</a>
-    </div>
-    <div class="nav-cta">
-      <a class="btn btn-ghost btn-sm" href="https://github.com/m9cherif/smart3" target="_blank" rel="noopener">GitHub</a>
-      <a class="btn btn-primary btn-sm" href="#download">Get the app</a>
-      <button class="menu-btn" id="menuBtn" aria-label="Menu">☰</button>
-    </div>
-  </div>
-</nav>
-
-<header class="hero" id="top">
-  <div class="wrap">
-    <div class="badge"><span class="dot"></span> Free · Open source · No account needed</div>
-    <h1>Study smarter,<br><span class="grad">not longer.</span></h1>
-    <p class="lead">Turn notes, PDFs and courses into summaries, quizzes and flashcards — and get every question answered by the best free AI model available, automatically. On Android, Windows and Linux.</p>
-    <div class="hero-actions">
-      <a class="btn btn-primary" href="#download">
-        <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 3v12m0 0l-4-4m4 4l4-4M5 21h14"/></svg>
-        Download the app
-      </a>
-      <a class="btn btn-ghost" href="#demo">Try the AI demo →</a>
-    </div>
-    <div class="hero-meta">
-      <div><b id="statProviders">—</b>AI providers</div>
-      <div><b>1</b>endpoint</div>
-      <div><b>0 €</b>forever free</div>
-      <div><b>3</b>platforms</div>
-      <div><b>3</b>languages</div>
-    </div>
-
-    <div class="mock" aria-hidden="true">
-      <div class="mock-bar"><i></i><i></i><i></i><span>smart_student_ai — AI Tutor</span></div>
-      <div class="screen">
-        <div class="chat me"><div class="av">You</div><div class="bubble">Explain photosynthesis in 3 simple points 🌱</div></div>
-        <div class="chat bot"><div class="av">AI</div><div class="bubble">
-          <b>1.</b> Plants absorb sunlight with chlorophyll.<br>
-          <b>2.</b> They combine CO₂ + water into glucose.<br>
-          <b>3.</b> Oxygen is released as a bonus. ✨
-        </div></div>
-        <div class="chat me"><div class="av">You</div><div class="bubble">Now make me a 5-question quiz.</div></div>
-        <div class="chat bot"><div class="av">AI</div><div class="bubble"><span class="typing"><i></i><i></i><i></i></span></div></div>
-        <div class="chips"><span class="chip">Summarize PDF</span><span class="chip">Quiz generator</span><span class="chip">Flashcards</span><span class="chip">Study planner</span></div>
-      </div>
-    </div>
-  </div>
-</header>
-
-<section id="features">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="kicker">Everything you need</div>
-      <h2>One app for the whole semester</h2>
-      <p>Built for students who want results, not another distraction. All features work offline-first and use the free AI router.</p>
-    </div>
-    <div class="bento">
-      <div class="card w3 reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M4 5h16v14H4z"/><path d="M8 9h8M8 13h5"/></svg></div><h3>Smart summaries</h3><p>Drop a PDF, DOCX or photo of your notes. Get a clean summary with the key ideas and definitions in seconds.</p></div>
-      <div class="card w3 reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M9 11l2 2 4-4"/><circle cx="12" cy="12" r="9"/></svg></div><h3>Instant quizzes</h3><p>Generate multiple-choice quizzes from any chapter, with explanations for every answer. Practice until it sticks.</p></div>
-      <div class="card w2 reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M3 7h18M3 12h18M3 17h12"/></svg></div><h3>Flashcards</h3><p>Spaced-repetition cards created automatically from your course material. Review on the bus, remember in the exam.</p></div>
-      <div class="card w2 reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><rect x="3" y="5" width="18" height="14" rx="2"/><path d="M8 10l2 2-2 2M13 14h3"/></svg></div><h3>OCR &amp; dictation</h3><p>Scan a page, speak a question, or dictate an essay. Text is extracted and cleaned before the AI sees it.</p></div>
-      <div class="card w2 reveal"><div class="ico"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><rect x="3" y="4" width="18" height="17" rx="2"/><path d="M8 2v4M16 2v4M3 10h18M8 15h3"/></svg></div><h3>Study planner</h3><p>Tell it your exam dates. Get a realistic day-by-day plan that adapts when you fall behind.</p></div>
-      <div class="card wide reveal">
-        <div class="ico" style="margin:0"><svg viewBox="0 0 24 24" fill="none" stroke-width="1.7"><path d="M12 3l8 4v5c0 5-3.5 8-8 9-4.5-1-8-4-8-9V7z"/><path d="M9 12l2 2 4-4"/></svg></div>
-        <div class="txt"><h3>Private by design</h3><p>Your files stay on your device. Only the text you choose is sent to the AI, and nothing is stored on our servers.</p></div>
-        <a class="btn btn-ghost" href="#download" style="flex:0 0 auto">Get the app →</a>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="demo">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="kicker">Live demo</div>
-      <h2>Ask anything. The router does the rest.</h2>
-      <p>This box calls <span class="mono">smart.chrif.net</span> with <span class="mono">model: "auto"</span>. If a provider fails, the router retries the next best free model automatically.</p>
-    </div>
-    <div class="demo">
-      <div class="demo-side reveal">
-        <h3>Why an auto router?</h3>
-        <p>Free AI APIs go down, rate-limit you, or retire models without warning. Instead of hardcoding one provider, the app asks for the best available model and the router handles the failover.</p>
-        <ul class="steps">
-          <li><b>1</b><span>Request arrives with <span class="mono">model: "auto"</span>.</span></li>
-          <li><b>2</b><span>Healthy providers are tried in priority order.</span></li>
-          <li><b>3</b><span>On timeout or error, the next model is tried instantly.</span></li>
-          <li><b>4</b><span>The first good answer is returned, with the provider name attached.</span></li>
-        </ul>
-      </div>
-      <div class="demo-box reveal">
-        <div class="demo-head">
-          <div class="status"><span class="dot"></span> <span id="demoStatus">Router online</span></div>
-          <span class="mono" id="demoProvider">model: auto</span>
-        </div>
-        <div class="chatlog" id="chatlog">
-          <div class="msg bot"><div class="av">AI</div><div class="txt">Hi! I'm the Smart Student AI router. Ask me a question — I'll pick the best free model for you. 🎓</div></div>
-        </div>
-        <form class="demo-form" id="demoForm">
-          <input id="demoInput" placeholder="e.g. Explain Newton's second law with an example" autocomplete="off" maxlength="2000">
-          <button id="demoSend" type="submit">Send</button>
-        </form>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="api">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="kicker">Developer API</div>
-      <h2>OpenAI-compatible. Zero setup.</h2>
-      <p>Point any OpenAI client at the router, set the model to <span class="mono">auto</span>, and you're done. No key required for keyless providers.</p>
-    </div>
-    <div class="code-wrap">
-      <div class="panel reveal">
-        <h3>Endpoint</h3>
-        <p>Standard chat-completions schema. Streaming, system prompts, temperature and JSON mode are supported.</p>
-        <div class="endpoint"><span class="method">POST</span><code>https://smart.chrif.net/v1/chat/completions</code></div>
-        <div class="endpoint"><span class="method" style="background:#7dd3fc">GET</span><code>https://smart.chrif.net/v1/models</code></div>
-        <div class="endpoint"><span class="method" style="background:#7dd3fc">GET</span><code>https://smart.chrif.net/health</code></div>
-        <p style="margin-top:16px">Every response includes an <span class="mono">x_router</span> object with the chosen provider, attempt count and latency, plus the headers <span class="mono">X-Router-Provider</span> and <span class="mono">X-Router-Attempts</span>.</p>
-      </div>
-      <div class="code-card reveal">
-        <div class="tabs">
-          <button class="tab active" data-tab="curl">cURL</button>
-          <button class="tab" data-tab="dart">Dart</button>
-          <button class="tab" data-tab="python">Python</button>
-          <button class="tab" data-tab="js">JavaScript</button>
-        </div>
-        <pre id="codeCurl"><span class="c"># Ask for the best available model</span>
+<nav><div class="wrap bar">
+<a class="brand" href="#top">Smart Student AI</a>
+<div class="links" id="navLinks"><a href="#features">Features</a><a href="#download">Download</a><a href="#demo">Ask the AI</a><a href="#api">Developers</a><a href="#providers">Status</a></div>
+<a class="btn" href="#download">Get the app</a>
+<button id="menuBtn" aria-controls="navLinks" aria-expanded="false">Menu</button>
+</div></nav>
+<header class="hero" id="top"><div class="wrap split">
+<div><h1>Your lesson, ready to practise</h1>
+<p class="sub">Paste a lesson, open a file or photograph a page. Smart Student AI turns it into a summary, a quiz or a dictation exercise.</p>
+<div class="actions"><a class="btn" href="#download">Download the app</a><a class="btn line" href="#demo">Ask the AI a question</a></div>
+<p class="facts">Free. Works on Android, Windows and Linux, in Arabic, French and English.</p></div>
+<div>
+<div class="tabsrow" role="tablist" aria-label="Example activities">
+<button role="tab" aria-selected="true" data-page="pSum">Summary</button><button role="tab" aria-selected="false" data-page="pQuiz">Quiz</button><button role="tab" aria-selected="false" data-page="pDict">Dictation</button></div>
+<div class="book">
+<div class="page" id="pSum"><h3>Photosynthesis</h3><ul><li>Leaves <mark>absorb sunlight</mark>.</li><li>Plants take in water and CO₂.</li><li>They make <mark>glucose</mark> for food.</li><li>They release oxygen.</li></ul></div>
+<div class="page" id="pQuiz" hidden><h3>Which gas do plants release?</h3><button class="choice">Carbon dioxide</button><button class="choice" data-right>Oxygen</button><button class="choice">Nitrogen</button><p id="quizSay" aria-live="polite">Pick an answer.</p></div>
+<div class="page" id="pDict" hidden><h3>Read this aloud</h3><p><mark>Green leaves use light from the sun to make food for the plant.</mark></p><p>In the app, you record yourself and get an accuracy score.</p></div>
+<p class="sample">Example lesson</p>
+</div></div>
+</div></header>
+<section id="features"><div class="wrap"><h2>What you can do with it</h2>
+<div class="feat">
+<div><h3>Summarise a lesson</h3><p>Get the main ideas from text you paste, a file you upload or a page you scan.</p></div>
+<div><h3>Take a quiz</h3><p>Answer five multiple-choice questions made from your text, and earn XP.</p></div>
+<div><h3>Practise dictation</h3><p>Read a passage aloud and see how accurately you read it.</p></div>
+<div><h3>Scan printed pages</h3><p>Photograph a page and the text is read for you. The image is sent to our server for recognition.</p></div>
+<div><h3>Plan your revision</h3><p>Add tasks with a priority and a deadline, and get reminders.</p></div>
+<div><h3>Follow your progress</h3><p>Your level, streak and rank are saved to your account. Sign-in uses a code sent by email.</p></div>
+</div></div></section>
+<section id="download" class="alt"><div class="wrap"><h2>Download</h2><p class="sub">Choose your device.</p>
+<ul class="dls">
+<li class="dl dl-android"><div><h3>Android</h3><p>Open the APK and allow installation from this source.</p><p class="fine">APK for arm64, <span data-size>size loading</span></p></div>
+<a class="btn" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Android</a></li>
+<li class="dl dl-windows"><div><h3>Windows</h3><p>Unzip, then run smart_student_ai.exe.</p><p class="fine">Windows 10 or 11, 64-bit, <span data-size>size loading</span></p></div>
+<a class="btn" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Windows</a></li>
+<li class="dl dl-linux"><div><h3>Linux</h3><p>Unzip, make the file executable, then run it.</p><p class="fine">64-bit, <span data-size>size loading</span></p></div>
+<a class="btn" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Linux</a></li>
+</ul>
+<p class="release">Latest release: <b id="relVersion">loading</b>. <a href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">See all releases</a></p>
+</div></section>
+<section id="demo"><div class="wrap split">
+<div><h2>Ask the AI</h2><p class="sub">Try a question here. It is answered by the same service the app uses. If one AI model fails, the next one is tried.</p></div>
+<div class="chatbox"><div class="chathead"><span id="demoStatus">Router online</span><span id="demoProvider">model: auto</span></div>
+<div class="chatlog" id="chatlog" aria-live="polite"><div class="msg bot"><div class="av">AI</div><div><div class="txt">Hello. What are you studying today?</div></div></div></div>
+<form id="demoForm"><input id="demoInput" aria-label="Your question" placeholder="Explain the water cycle" autocomplete="off" maxlength="2000"><button class="btn" id="demoSend" type="submit">Send</button></form></div>
+</div></section>
+<section id="api" class="alt"><div class="wrap split">
+<div><h2>For developers</h2><p class="sub">The router accepts OpenAI-style chat requests. Set the model to <span class="mono">auto</span>. The reply names the provider in <span class="mono">x_router</span>.</p>
+<ul class="endpoints"><li><b>POST</b><span class="mono">https://smart.chrif.net/v1/chat/completions</span></li><li><b>GET</b><span class="mono">https://smart.chrif.net/v1/models</span></li><li><b>GET</b><span class="mono">https://smart.chrif.net/health</span></li></ul></div>
+<div class="code"><div class="tabs"><button class="tab active" data-tab="curl">cURL</button><button class="tab" data-tab="dart">Dart</button><button class="tab" data-tab="python">Python</button><button class="tab" data-tab="js">JavaScript</button></div>
+<pre id="codeCurl"><span class="c"># Ask for the best available model</span>
 curl -X POST <span class="s">https://smart.chrif.net/v1/chat/completions</span> \
   -H <span class="s">"Content-Type: application/json"</span> \
   -d <span class="s">'{
@@ -356,7 +169,7 @@ curl -X POST <span class="s">https://smart.chrif.net/v1/chat/completions</span> 
       {"role": "user", "content": "Explain photosynthesis simply"}
     ]
   }'</span></pre>
-        <pre id="codeDart" hidden><span class="k">final</span> res = <span class="k">await</span> http.post(
+<pre id="codeDart" hidden><span class="k">final</span> res = <span class="k">await</span> http.post(
   Uri.parse(<span class="s">'https://smart.chrif.net/v1/chat/completions'</span>),
   headers: {<span class="s">'Content-Type'</span>: <span class="s">'application/json'</span>},
   body: jsonEncode({
@@ -370,7 +183,7 @@ curl -X POST <span class="s">https://smart.chrif.net/v1/chat/completions</span> 
 <span class="k">final</span> data = jsonDecode(res.body);
 <span class="k">final</span> answer = data[<span class="s">'choices'</span>][<span class="n">0</span>][<span class="s">'message'</span>][<span class="s">'content'</span>];
 <span class="k">final</span> provider = data[<span class="s">'x_router'</span>][<span class="s">'provider_name'</span>];</pre>
-        <pre id="codePython" hidden><span class="k">from</span> openai <span class="k">import</span> OpenAI
+<pre id="codePython" hidden><span class="k">from</span> openai <span class="k">import</span> OpenAI
 
 client = OpenAI(
     base_url=<span class="s">"https://smart.chrif.net/v1"</span>,
@@ -382,7 +195,7 @@ r = client.chat.completions.create(
     messages=[{<span class="s">"role"</span>: <span class="s">"user"</span>, <span class="s">"content"</span>: <span class="s">"Explain photosynthesis simply"</span>}],
 )
 <span class="k">print</span>(r.choices[<span class="n">0</span>].message.content)</pre>
-        <pre id="codeJs" hidden><span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'https://smart.chrif.net/v1/chat/completions'</span>, {
+<pre id="codeJs" hidden><span class="k">const</span> res = <span class="k">await</span> fetch(<span class="s">'https://smart.chrif.net/v1/chat/completions'</span>, {
   method: <span class="s">'POST'</span>,
   headers: { <span class="s">'Content-Type'</span>: <span class="s">'application/json'</span> },
   body: JSON.stringify({
@@ -394,113 +207,36 @@ r = client.chat.completions.create(
 <span class="k">const</span> data = <span class="k">await</span> res.json();
 console.log(data.choices[<span class="n">0</span>].message.content);
 console.log(<span class="s">'served by:'</span>, data.x_router.provider_name);</pre>
-      </div>
-    </div>
-  </div>
-</section>
-
-<section id="providers">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="kicker">Live status</div>
-      <h2>Provider pool</h2>
-      <p>Keyless providers are always active. Free-tier providers activate automatically when an API key is configured in the router.</p>
-    </div>
-    <div class="table-card reveal">
-      <div class="table-top">
-        <span id="provSummary">Loading providers…</span>
-        <button class="btn btn-ghost btn-sm" id="refreshProviders">Refresh</button>
-      </div>
-      <table>
-        <thead><tr><th>Provider</th><th>Model</th><th>Tier</th><th>Latency</th><th>Status</th></tr></thead>
-        <tbody id="provBody"><tr><td colspan="5" style="color:#98a1bd">Loading…</td></tr></tbody>
-      </table>
-    </div>
-  </div>
-</section>
-
-<section id="download">
-  <div class="wrap">
-    <div class="sec-head reveal">
-      <div class="kicker">Get the app</div>
-      <h2>Download. Install. Study.</h2>
-      <p>Every green build is published automatically as a GitHub Release. Pick your platform — it's free, forever.</p>
-    </div>
-
-    <div class="rel-strip reveal">
-      <span class="dot"></span>
-      <span>Latest release: <b id="relVersion">…</b></span>
-      <a href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">View all releases →</a>
-    </div>
-
-    <div class="dl-grid">
-      <div class="dl-card reveal dl-android">
-        <div class="os"><svg viewBox="0 0 24 24" stroke-width="1.6"><rect x="6" y="2" width="12" height="20" rx="3"/><path d="M11 18h2"/></svg></div>
-        <h3>Android</h3>
-        <p class="desc">Install the APK on your phone or tablet. Same features as desktop, with camera OCR and voice dictation.</p>
-        <div class="dl-meta"><span>APK · arm64</span><span data-size>—</span></div>
-        <a class="btn btn-primary" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download APK</a>
-      </div>
-
-      <div class="dl-card reveal dl-windows">
-        <div class="os"><svg viewBox="0 0 24 24" stroke-width="1.6"><path d="M3 5.5l7.5-1v7H3zM12 4.2L21 3v8.5h-9zM3 12.5h7.5v7L3 18.5zM12 12.5h9V21l-9-1.2z"/></svg></div>
-        <h3>Windows</h3>
-        <p class="desc">Native Flutter build for Windows 10/11. Unzip and run — no runtime, Python or installer needed.</p>
-        <div class="dl-meta"><span>Windows 10/11 · x64</span><span data-size>—</span></div>
-        <a class="btn btn-primary" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Windows</a>
-      </div>
-
-      <div class="dl-card reveal dl-linux">
-        <div class="os"><svg viewBox="0 0 24 24" stroke-width="1.6"><path d="M12 3c-3 0-4 2.5-4 6 0 2.5-1.5 4-2 6-.6 2.4.5 4 2 4 1 0 1.5-1 2-2.5.7-2 1.2-3.5 2-3.5s1.3 1.5 2 3.5c.5 1.5 1 2.5 2 2.5 1.5 0 2.6-1.6 2-4-.5-2-2-3.5-2-6 0-3.5-1-6-4-6z"/><path d="M9.5 9.5h.01M14.5 9.5h.01"/></svg></div>
-        <h3>Linux</h3>
-        <p class="desc">x64 bundle for desktop Linux. Unzip, make the binary executable, and launch.</p>
-        <div class="dl-meta"><span>Linux · x64</span><span data-size>—</span></div>
-        <a class="btn btn-primary" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Linux</a>
-      </div>
-    </div>
-
-    <p class="dl-note">Windows: unzip, then run <span class="mono">smart_student_ai.exe</span> · Linux: <span class="mono">chmod +x smart_student_ai &amp;&amp; ./smart_student_ai</span> · Android: enable “install from unknown sources” · <a href="https://github.com/m9cherif/smart3" target="_blank" rel="noopener">Source code on GitHub</a></p>
-  </div>
-</section>
-
-<footer>
-  <div class="wrap foot">
-    <div>© <span id="year"></span> Smart Student AI · Built by <a href="https://github.com/m9cherif" target="_blank" rel="noopener" style="color:#c4b5fd">m9cherif</a></div>
-    <div class="foot-links">
-      <a href="#features">Features</a>
-      <a href="#download">Download</a>
-      <a href="#api">API</a>
-      <a href="/health">Health</a>
-      <a href="https://github.com/m9cherif/smart3" target="_blank" rel="noopener">GitHub</a>
-    </div>
-  </div>
-</footer>
-
+</div>
+</div></section>
+<section id="providers"><div class="wrap"><h2>AI service status</h2><p class="sub"><span id="statProviders">The</span> providers in the pool, checked live.</p>
+<div class="tablewrap"><div class="tabletop"><span id="provSummary">Loading providers</span><button class="btn line" id="refreshProviders">Refresh</button></div>
+<table><thead><tr><th>Provider</th><th>Model</th><th>Tier</th><th>Latency</th><th>Status</th></tr></thead><tbody id="provBody"><tr><td colspan="5">Loading</td></tr></tbody></table></div>
+</div></section>
+<footer><div class="wrap foot"><div>© <span id="year"></span> Smart Student AI, built by <a href="https://github.com/m9cherif" target="_blank" rel="noopener">m9cherif</a></div>
+<div class="flinks"><a href="#features">Features</a><a href="#download">Download</a><a href="/health">Health</a><a href="https://github.com/m9cherif/smart3" target="_blank" rel="noopener">GitHub</a></div></div></footer>
 <script>
 const $ = (s, el = document) => el.querySelector(s);
 const RELEASES_URL = 'https://github.com/m9cherif/smart3/releases/latest';
 $('#year').textContent = new Date().getFullYear();
 
-/* scroll progress */
-addEventListener('scroll', () => {
-  const h = document.documentElement;
-  const p = h.scrollTop / (h.scrollHeight - h.clientHeight) * 100;
-  $('#progress').style.width = p + '%';
-}, {passive:true});
-
 /* mobile menu */
-$('#menuBtn').addEventListener('click', () => {
-  const links = $('#navLinks');
-  const open = links.style.display === 'flex';
-  Object.assign(links.style, open ? {display:''} : {
-    display:'flex', position:'absolute', top:'66px', left:'0', right:'0',
-    flexDirection:'column', background:'rgba(6,7,13,.98)', padding:'18px 24px',
-    borderBottom:'1px solid rgba(255,255,255,.08)', gap:'16px'
-  });
-});
-$('#navLinks').addEventListener('click', e => {
-  if (e.target.tagName === 'A') $('#navLinks').style.display = '';
-});
+const menuBtn = $('#menuBtn'), navLinks = $('#navLinks');
+const setMenu = open => { navLinks.classList.toggle('open', open); menuBtn.setAttribute('aria-expanded', open); };
+menuBtn.addEventListener('click', () => setMenu(!navLinks.classList.contains('open')));
+navLinks.addEventListener('click', e => { if (e.target.tagName === 'A') setMenu(false); });
+
+/* notebook: same lesson, three activities */
+document.querySelectorAll('[data-page]').forEach(btn => btn.addEventListener('click', () => {
+  document.querySelectorAll('[data-page]').forEach(x => x.setAttribute('aria-selected', x === btn));
+  document.querySelectorAll('.page').forEach(x => x.hidden = x.id !== btn.dataset.page);
+}));
+document.querySelectorAll('.choice').forEach(c => c.addEventListener('click', () => {
+  document.querySelectorAll('.choice').forEach(x => x.classList.remove('right','wrong'));
+  const ok = c.hasAttribute('data-right');
+  c.classList.add(ok ? 'right' : 'wrong');
+  $('#quizSay').textContent = ok ? 'Correct. Plants release oxygen.' : 'Not that one. Try again.';
+}));
 
 /* code tabs */
 document.querySelectorAll('.tab').forEach(tab => {
@@ -513,12 +249,6 @@ document.querySelectorAll('.tab').forEach(tab => {
     });
   });
 });
-
-/* reveal on scroll */
-const io = new IntersectionObserver(entries => {
-  entries.forEach(e => { if (e.isIntersecting) { e.target.classList.add('in'); io.unobserve(e.target); } });
-}, { threshold: .12 });
-document.querySelectorAll('.reveal').forEach(el => io.observe(el));
 
 /* latest release → download buttons (GitHub Releases, works for everyone) */
 const relFallback = () => {

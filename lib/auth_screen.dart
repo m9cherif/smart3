@@ -258,22 +258,6 @@ class _AuthScreenState extends State<AuthScreen>
               ),
             ),
           ),
-          Positioned(
-            top: -140,
-            right: -90,
-            child: _Glow(
-              color: themeSpec.primary.withValues(alpha: dark ? 0.35 : 0.16),
-              size: 380,
-            ),
-          ),
-          Positioned(
-            bottom: -160,
-            left: -110,
-            child: _Glow(
-              color: themeSpec.secondary.withValues(alpha: dark ? 0.24 : 0.14),
-              size: 420,
-            ),
-          ),
           SafeArea(
             child: LayoutBuilder(
               builder: (context, constraints) {
@@ -374,7 +358,7 @@ class _AuthScreenState extends State<AuthScreen>
     return Padding(
       padding: const EdgeInsets.fromLTRB(22, 22, 0, 22),
       child: ClipRRect(
-        borderRadius: BorderRadius.circular(34),
+        borderRadius: BorderRadius.circular(16),
         child: Container(
           decoration: BoxDecoration(
             gradient: LinearGradient(
@@ -385,22 +369,6 @@ class _AuthScreenState extends State<AuthScreen>
           ),
           child: Stack(
             children: [
-              Positioned(
-                top: -70,
-                right: -60,
-                child: _Glow(
-                  color: Colors.white.withValues(alpha: 0.12),
-                  size: 300,
-                ),
-              ),
-              Positioned(
-                bottom: -90,
-                left: -70,
-                child: _Glow(
-                  color: themeSpec.secondary.withValues(alpha: 0.22),
-                  size: 320,
-                ),
-              ),
               Padding(
                 padding: const EdgeInsets.fromLTRB(46, 46, 46, 38),
                 child: Column(
@@ -549,7 +517,7 @@ class _AuthScreenState extends State<AuthScreen>
             color: dark
                 ? colorScheme.surface.withValues(alpha: 0.72)
                 : Colors.white.withValues(alpha: 0.86),
-            borderRadius: BorderRadius.circular(28),
+            borderRadius: BorderRadius.circular(14),
             border: Border.all(
               color: colorScheme.outline.withValues(alpha: dark ? 0.18 : 0.10),
             ),
@@ -1102,7 +1070,7 @@ class _LogoMark extends StatelessWidget {
         color: onHero
             ? Colors.white.withValues(alpha: 0.14)
             : scheme.primaryContainer.withValues(alpha: dark ? 0.35 : 0.55),
-        borderRadius: BorderRadius.circular(size * 0.3),
+        borderRadius: BorderRadius.circular(size * 0.18),
         border: Border.all(
           color: onHero
               ? Colors.white.withValues(alpha: 0.25)
@@ -1116,27 +1084,6 @@ class _LogoMark extends StatelessWidget {
           Icons.school_rounded,
           size: size * 0.5,
           color: scheme.primary,
-        ),
-      ),
-    );
-  }
-}
-
-class _Glow extends StatelessWidget {
-  const _Glow({required this.color, required this.size});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
         ),
       ),
     );
@@ -1170,7 +1117,7 @@ class _BrandFeature extends StatelessWidget {
             height: 42,
             decoration: BoxDecoration(
               color: Colors.white.withValues(alpha: 0.14),
-              borderRadius: BorderRadius.circular(13),
+              borderRadius: BorderRadius.circular(10),
             ),
             child: Icon(icon, color: accent, size: 21),
           ),
@@ -1233,7 +1180,7 @@ class _ModeBadge extends StatelessWidget {
         padding: const EdgeInsets.symmetric(horizontal: 11, vertical: 6),
         decoration: BoxDecoration(
           color: scheme.primary.withValues(alpha: 0.09),
-          borderRadius: BorderRadius.circular(20),
+          borderRadius: BorderRadius.circular(14),
         ),
         child: Row(
           mainAxisSize: MainAxisSize.min,

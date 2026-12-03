@@ -104,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       builder: (dialogContext) => AlertDialog(
         title: Text(strings.signOutDialogTitle),
         content: Text(strings.signOutDialogMessage),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(dialogContext, false),
@@ -476,16 +476,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
     ];
 
+    final heroColor =
+        themeSpec.heroGradientFor(controller.brightnessMode).first;
+
     return Scaffold(
-      body: DecoratedBox(
-        decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topCenter,
-            end: Alignment.bottomCenter,
-            colors: themeSpec.pageGradient,
-          ),
-        ),
-        child: SafeArea(
+      body: SafeArea(
           child: ListView(
             padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
             children: <Widget>[
@@ -502,17 +497,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                       child: Container(
                         padding: const EdgeInsets.all(24),
                         decoration: BoxDecoration(
-                          borderRadius: BorderRadius.circular(32),
-                          gradient: LinearGradient(
-                            begin: Alignment.topLeft,
-                            end: Alignment.bottomRight,
-                            colors: themeSpec.heroGradient,
-                          ),
-                          boxShadow: <BoxShadow>[
+                          color: heroColor,
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(color: colorScheme.outline, width: 1.5),
+                          boxShadow: const <BoxShadow>[
                             BoxShadow(
-                              color: themeSpec.primary.withValues(alpha: 0.22),
-                              blurRadius: 24,
-                              offset: const Offset(0, 14),
+                              color: Color(0xFFFFE45C),
+                              offset: Offset(0, 6),
                             ),
                           ],
                         ),
@@ -538,7 +529,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 // Settings button
                                 DecoratedBox(
                                   decoration: BoxDecoration(
-                                    color: colorScheme.onPrimary.withValues(
+                                    color: themeSpec.heroForeground.withValues(
                                       alpha: 0.14,
                                     ),
                                     shape: BoxShape.circle,
@@ -579,7 +570,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                 ? strings.helloUser(_userData!.name) 
                                 : strings.heroSubtitle,
                               style: theme.textTheme.bodyLarge?.copyWith(
-                                color: colorScheme.onPrimary.withValues(
+                                color: themeSpec.heroForeground.withValues(
                                   alpha: 0.92,
                                 ),
                               ),
@@ -681,7 +672,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                             color: colorScheme.onPrimary,
                                             fontSize: 14,
                                             fontWeight: FontWeight.w800,
-                                            letterSpacing: 1.2,
+                                            letterSpacing: 0,
                                           ),
                                         ),
                                       ),
@@ -1011,7 +1002,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                    color: colorScheme.onPrimary,
                                    fontSize: 14,
                                    fontWeight: FontWeight.w800,
-                                   letterSpacing: 1.2,
+                                   letterSpacing: 0,
                                  ),
                                ),
                             ),
@@ -1069,10 +1060,10 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                         const SizedBox(height: 24),
 
                         // Three inline sections
-                        Row(
-                          children: <Widget>[
-                            Expanded(
-                                child: _GenerationButtonSection(
+                        LayoutBuilder(
+                          builder: (BuildContext context, BoxConstraints box) {
+                            final actions = <Widget>[
+                              _GenerationButtonSection(
                                   title: strings.hubSummaryTitle,
                                   subtitle: strings.hubSummarySubtitle,
                                   icon: Icons.summarize_rounded,
@@ -1081,10 +1072,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   onGenerate: _generateSummary,
                                   actionLabel: strings.hubGenerateSummaryAction,
                                 ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                                child: _GenerationButtonSection(
+                              _GenerationButtonSection(
                                   title: strings.hubQuizTitle,
                                   subtitle: strings.hubQuizSubtitle,
                                   icon: Icons.quiz_rounded,
@@ -1093,10 +1081,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   onGenerate: _generateQuiz,
                                   actionLabel: strings.hubGenerateQuizAction,
                                 ),
-                            ),
-                            const SizedBox(width: 12),
-                            Expanded(
-                                child: _GenerationButtonSection(
+                              _GenerationButtonSection(
                                   title: strings.hubDictationTitle,
                                   subtitle: strings.hubDictationSubtitle,
                                    icon: Icons.record_voice_over_rounded,
@@ -1104,8 +1089,29 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                   onGenerate: _handleDictationModuleClick,
                                   actionLabel: strings.hubPracticeDictationAction,
                                 ),
-                            ),
-                          ],
+                            ];
+                            if (box.maxWidth < 720) {
+                              return Column(
+                                crossAxisAlignment: CrossAxisAlignment.stretch,
+                                children: <Widget>[
+                                  actions[0],
+                                  const SizedBox(height: 12),
+                                  actions[1],
+                                  const SizedBox(height: 12),
+                                  actions[2],
+                                ],
+                              );
+                            }
+                            return Row(
+                              children: <Widget>[
+                                Expanded(child: actions[0]),
+                                const SizedBox(width: 12),
+                                Expanded(child: actions[1]),
+                                const SizedBox(width: 12),
+                                Expanded(child: actions[2]),
+                              ],
+                            );
+                          },
                         ),
                       ],
                     ),
@@ -1179,7 +1185,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
               ),
             ],
           ),
-        ),
       ),
     );
   }
@@ -1274,7 +1279,7 @@ class _FeatureCardState extends State<_FeatureCard>
             scale: _scaleAnimation.value,
             child: Card(
               child: InkWell(
-                borderRadius: BorderRadius.circular(28),
+                borderRadius: BorderRadius.circular(14),
                 onTap: widget.onTap,
                 onTapDown: _handleTapDown,
                 onTapUp: _handleTapUp,
@@ -1294,7 +1299,7 @@ class _FeatureCardState extends State<_FeatureCard>
                               color: widget.entry.accent.withValues(
                                 alpha: 0.12,
                               ),
-                              borderRadius: BorderRadius.circular(18),
+                              borderRadius: BorderRadius.circular(14),
                             ),
                             child: Icon(
                               widget.entry.icon,
@@ -1345,7 +1350,7 @@ class _FeatureCardState extends State<_FeatureCard>
                                 borderRadius: BorderRadius.circular(999),
                               ),
                               child: Text(
-                                widget.entry.badge.toUpperCase(),
+                                widget.entry.badge,
                                 overflow: TextOverflow.ellipsis,
                                 style: TextStyle(
                                   color: widget.entry.accent,
@@ -1423,7 +1428,10 @@ class _GenerationButtonSection extends StatelessWidget {
       decoration: BoxDecoration(
         color: colorScheme.surface,
         borderRadius: BorderRadius.circular(12),
-        border: Border.all(color: color.withValues(alpha: 0.3), width: 2),
+        border: Border.all(color: colorScheme.outline, width: 1.5),
+        boxShadow: <BoxShadow>[
+          BoxShadow(color: color, offset: const Offset(0, 5)),
+        ],
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.start,
@@ -1481,7 +1489,10 @@ class _GenerationButtonSection extends StatelessWidget {
                   label: Text(actionLabel),
                   style: FilledButton.styleFrom(
                     backgroundColor: color,
-                    foregroundColor: colorScheme.onPrimary,
+                    foregroundColor: ThemeData.estimateBrightnessForColor(color) ==
+                            Brightness.dark
+                        ? Colors.white
+                        : const Color(0xFF14213D),
                     padding: const EdgeInsets.symmetric(vertical: 16),
                   ),
                 ),
