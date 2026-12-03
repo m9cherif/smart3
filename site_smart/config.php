@@ -72,6 +72,10 @@ $config = [
         'fireworks'         => '',
         'hyperbolic'        => '',
         'novita'            => '',
+        'deepgram'          => '',
+        'elevenlabs'        => '',
+        'siliconflow'       => '',
+        'cloudflare_token'  => '',
     ],
 ];
 

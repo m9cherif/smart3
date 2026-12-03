@@ -172,6 +172,121 @@ function stt_providers(array $config): array
         ];
     }
 
+    /* ---- Google Gemini (free tier, native audio) ------------------- */
+    if ($has('gemini')) {
+        $p[] = [
+            'id' => 'gemini-flash',
+            'name' => 'Google · Gemini Flash (audio)',
+            'tier' => 'free-tier',
+            'kind' => 'gemini',
+            'url' => 'https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent',
+            'model' => 'gemini-2.5-flash',
+            'key' => $k['gemini'],
+            'priority' => 10,
+            'timeout' => (int) ($stt['provider_timeout'] ?? 18),
+            'languages' => ['ar', 'en', 'fr'],
+        ];
+    }
+
+    /* ---- Mistral Voxtral (OpenAI-compatible) ----------------------- */
+    if ($has('mistral')) {
+        $p[] = [
+            'id' => 'mistral-voxtral',
+            'name' => 'Mistral · Voxtral Mini',
+            'tier' => 'free-tier',
+            'kind' => 'openai',
+            'url' => 'https://api.mistral.ai/v1/audio/transcriptions',
+            'model' => 'voxtral-mini-latest',
+            'key' => $k['mistral'],
+            'priority' => 22,
+            'timeout' => (int) ($stt['provider_timeout'] ?? 20),
+            'languages' => ['ar', 'en', 'fr'],
+        ];
+    }
+
+    /* ---- Cloudflare Workers AI (free daily quota) ------------------ */
+    $cfToken = trim((string) ($k['cloudflare_token'] ?? $k['cloudflare'] ?? ''));
+    $cfAccount = trim((string) ($k['cloudflare_account'] ?? $stt['cf_account'] ?? ''));
+    if ($cfToken !== '' && $cfAccount !== '') {
+        $p[] = [
+            'id' => 'cloudflare-whisper',
+            'name' => 'Cloudflare · Whisper large-v3-turbo',
+            'tier' => 'free-tier',
+            'kind' => 'cf',
+            'url' => 'https://api.cloudflare.com/client/v4/accounts/' . rawurlencode($cfAccount)
+                . '/ai/run/@cf/openai/whisper-large-v3-turbo',
+            'model' => '@cf/openai/whisper-large-v3-turbo',
+            'key' => $cfToken,
+            'priority' => 24,
+            'timeout' => (int) ($stt['provider_timeout'] ?? 20),
+            'languages' => ['ar', 'en', 'fr'],
+        ];
+    }
+
+    /* ---- Deepgram Nova (large free credit) ------------------------- */
+    if ($has('deepgram')) {
+        $p[] = [
+            'id' => 'deepgram-nova',
+            'name' => 'Deepgram · Nova',
+            'tier' => 'free-tier',
+            'kind' => 'deepgram',
+            'url' => 'https://api.deepgram.com/v1/listen?smart_format=true&punctuate=true',
+            'model' => 'nova-2/nova-3',
+            'key' => $k['deepgram'],
+            'priority' => 25,
+            'timeout' => (int) ($stt['provider_timeout'] ?? 20),
+            'languages' => ['ar', 'en', 'fr'],
+        ];
+    }
+
+    /* ---- NVIDIA NIM Whisper (free credits) ------------------------- */
+    if ($has('nvidia')) {
+        $p[] = [
+            'id' => 'nvidia-whisper',
+            'name' => 'NVIDIA · Whisper large-v3',
+            'tier' => 'free-tier',
+            'kind' => 'openai',
+            'url' => 'https://integrate.api.nvidia.com/v1/audio/transcriptions',
+            'model' => 'nvidia/whisper-large-v3',
+            'key' => $k['nvidia'],
+            'priority' => 26,
+            'timeout' => (int) ($stt['provider_timeout'] ?? 22),
+            'languages' => ['ar', 'en', 'fr'],
+        ];
+    }
+
+    /* ---- ElevenLabs Scribe (free monthly credits) ------------------ */
+    if ($has('elevenlabs')) {
+        $p[] = [
+            'id' => 'elevenlabs-scribe',
+            'name' => 'ElevenLabs · Scribe',
+            'tier' => 'free-tier',
+            'kind' => 'elevenlabs',
+            'url' => 'https://api.elevenlabs.io/v1/speech-to-text',
+            'model' => 'scribe_v1',
+            'key' => $k['elevenlabs'],
+            'priority' => 27,
+            'timeout' => (int) ($stt['provider_timeout'] ?? 20),
+            'languages' => ['ar', 'en', 'fr'],
+        ];
+    }
+
+    /* ---- SiliconFlow SenseVoice (free credits) --------------------- */
+    if ($has('siliconflow')) {
+        $p[] = [
+            'id' => 'siliconflow-sensevoice',
+            'name' => 'SiliconFlow · SenseVoice',
+            'tier' => 'free-tier',
+            'kind' => 'openai',
+            'url' => 'https://api.siliconflow.cn/v1/audio/transcriptions',
+            'model' => 'FunAudioLLM/SenseVoiceSmall',
+            'key' => $k['siliconflow'],
+            'priority' => 35,
+            'timeout' => (int) ($stt['provider_timeout'] ?? 20),
+            'languages' => ['ar', 'en'],
+        ];
+    }
+
     usort($p, static fn($a, $b) => $a['priority'] <=> $b['priority']);
     return $p;
 }

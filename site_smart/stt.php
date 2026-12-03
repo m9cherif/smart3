@@ -436,6 +436,46 @@ foreach ($providers as $p) {
     } elseif ($p['kind'] === 'hf') {
         $headers = ['Content-Type: audio/wav', 'Authorization: Bearer ' . $p['key']];
         [$code, $resp, $err] = stt_post($url, $headers, $wav, $timeout);
+    } elseif ($p['kind'] === 'gemini') {
+        $prompt = $language === 'ar'
+            ? 'اكتب النص المنطوق في هذا المقطع بالعربية كما هو، دون تعليق أو ترجمة أو شرح.'
+            : 'Transcribe the speech in this audio exactly as spoken. Return only the transcript.';
+        $payload = [
+            'contents' => [[
+                'parts' => [
+                    ['text' => $prompt],
+                    ['inline_data' => ['mime_type' => 'audio/wav', 'data' => base64_encode($wav)]],
+                ],
+            ]],
+            'generationConfig' => [
+                'temperature' => 0,
+                'thinkingConfig' => ['thinkingBudget' => 0],
+            ],
+        ];
+        $headers = [
+            'Content-Type: application/json',
+            'x-goog-api-key: ' . $p['key'],
+        ];
+        [$code, $resp, $err] = stt_post($url, $headers, (string) json_encode($payload), $timeout);
+    } elseif ($p['kind'] === 'cf') {
+        $headers = ['Content-Type: audio/wav', 'Authorization: Bearer ' . $p['key']];
+        [$code, $resp, $err] = stt_post($url, $headers, $wav, $timeout);
+    } elseif ($p['kind'] === 'deepgram') {
+        $dgModel = $language === 'ar' ? 'nova-2' : 'nova-3';
+        $dgUrl = $url . (str_contains($url, '?') ? '&' : '?')
+            . 'model=' . $dgModel . '&language=' . rawurlencode($language);
+        $headers = ['Content-Type: audio/wav', 'Authorization: Token ' . $p['key']];
+        [$code, $resp, $err] = stt_post($dgUrl, $headers, $wav, $timeout);
+    } elseif ($p['kind'] === 'elevenlabs') {
+        [$body, $ctype] = stt_multipart(
+            ['model_id' => $p['model'], 'language_code' => $language],
+            'file',
+            'audio.wav',
+            'audio/wav',
+            $wav
+        );
+        $headers = ['Content-Type: ' . $ctype, 'xi-api-key: ' . $p['key']];
+        [$code, $resp, $err] = stt_post($url, $headers, $body, $timeout);
     } else {
         $fields = [
             'model' => $p['model'],
@@ -460,11 +500,37 @@ foreach ($providers as $p) {
     if ($err === '' && $code >= 200 && $code < 300) {
         $json = json_decode($resp, true);
         if (is_array($json)) {
-            $validJson = array_key_exists('text', $json)
-                || (isset($json[0]) && is_array($json[0]) && array_key_exists('text', $json[0]));
-            $parsedText = (string) ($json['text'] ?? '');
-            if ($parsedText === '' && isset($json[0]['text'])) {
-                $parsedText = (string) $json[0]['text'];
+            switch ($p['kind']) {
+                case 'gemini':
+                    $validJson = isset($json['candidates']);
+                    foreach (($json['candidates'][0]['content']['parts'] ?? []) as $part) {
+                        if (isset($part['text'])) {
+                            $parsedText .= (string) $part['text'];
+                        }
+                    }
+                    break;
+                case 'cf':
+                    $validJson = isset($json['result']);
+                    $parsedText = (string) ($json['result']['text'] ?? '');
+                    if (($json['success'] ?? true) === false) {
+                        $err = 'cloudflare: ' . (string) ($json['errors'][0]['message'] ?? 'failed');
+                    }
+                    break;
+                case 'deepgram':
+                    $validJson = isset($json['results']);
+                    $parsedText = (string) ($json['results']['channels'][0]['alternatives'][0]['transcript'] ?? '');
+                    break;
+                case 'elevenlabs':
+                    $validJson = array_key_exists('text', $json);
+                    $parsedText = (string) ($json['text'] ?? '');
+                    break;
+                default:
+                    $validJson = array_key_exists('text', $json)
+                        || (isset($json[0]) && is_array($json[0]) && array_key_exists('text', $json[0]));
+                    $parsedText = (string) ($json['text'] ?? '');
+                    if ($parsedText === '' && isset($json[0]['text'])) {
+                        $parsedText = (string) $json[0]['text'];
+                    }
             }
         }
     }
@@ -483,7 +549,23 @@ foreach ($providers as $p) {
         break;
     }
 
-    $reason = $err !== '' ? ('curl: ' . $err) : ('http ' . $code . ': ' . substr($resp, 0, 160));
+    if ($err === '') {
+        $jerr = json_decode($resp, true);
+        $detail = '';
+        if (is_array($jerr)) {
+            $detail = (string) (
+                $jerr['error']['message']
+                ?? $jerr['error']
+                ?? $jerr['err_msg']
+                ?? $jerr['description']
+                ?? $jerr['detail']['message']
+                ?? $jerr['errors'][0]['message']
+                ?? ''
+            );
+        }
+        $err = 'http ' . $code . ($detail !== '' ? ': ' . $detail : ': ' . substr($resp, 0, 160));
+    }
+    $reason = $err;
     $state[$p['id']] = [
         'last_success' => $s['last_success'] ?? null,
         'last_latency_ms' => $ms,
