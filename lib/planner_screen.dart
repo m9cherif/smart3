@@ -44,11 +44,13 @@ class _PlannerScreenState extends State<PlannerScreen> {
         return;
       }
 
+      final tasks = taskMaps.map(PlannerTask.fromMap).toList();
       setState(() {
-        _tasks = taskMaps.map(PlannerTask.fromMap).toList();
+        _tasks = tasks;
         _isLoading = false;
         _errorMessage = null;
       });
+      _syncReminders(tasks);
     } catch (error) {
       if (!mounted) {
         return;
@@ -58,6 +60,44 @@ class _PlannerScreenState extends State<PlannerScreen> {
         _isLoading = false;
         _errorMessage = _plannerErrorDetails(error);
       });
+    }
+  }
+
+  /// Keeps OS alarms in sync with the task board: re-schedules reminders for
+  /// active future tasks and cancels any pending notification that no longer
+  /// belongs to one (deleted/completed tasks, stale debug alarms, past times).
+  Future<void> _syncReminders(List<PlannerTask> tasks) async {
+    try {
+      final notifications = NotificationService.instance;
+      final pendingIds = await notifications.pendingReminderIds();
+      final activeIds = <int>{};
+
+      for (final task in tasks) {
+        final dueDate = task.dueDate;
+        final reminderMinutes = task.reminderMinutes;
+        if (task.completed || dueDate == null || reminderMinutes == null) {
+          continue;
+        }
+        final remindAt = dueDate.subtract(Duration(minutes: reminderMinutes));
+        if (remindAt.isBefore(DateTime.now())) {
+          continue;
+        }
+        activeIds.add(task.id);
+        await notifications.scheduleTaskReminder(
+          id: task.id,
+          title: task.title,
+          dueDate: dueDate,
+          reminderMinutes: reminderMinutes,
+        );
+      }
+
+      for (final id in pendingIds) {
+        if (!activeIds.contains(id)) {
+          await notifications.cancelReminder(id);
+        }
+      }
+    } catch (error) {
+      debugPrint('PlannerScreen: reminder sync failed: $error');
     }
   }
 
@@ -446,48 +486,6 @@ class _PlannerScreenState extends State<PlannerScreen> {
                               : strings.plannerAddTask,
                         ),
                       ),
-                    ),
-                    const SizedBox(height: 8),
-                    TextButton.icon(
-                      onPressed: () async {
-                        final notifications = NotificationService.instance;
-                        final allowed = await notifications.requestPermissions();
-                        if (!context.mounted) {
-                          return;
-                        }
-                        if (!allowed) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(strings.testReminderPermissionDenied),
-                            ),
-                          );
-                          return;
-                        }
-                        final now = DateTime.now();
-                        final testTime = now.add(const Duration(seconds: 10));
-                        await notifications.showNow(
-                          title: strings.testReminderTitle,
-                          body: strings.testReminderBody,
-                          id: 9999,
-                        );
-                        final success = await notifications.scheduleTaskReminder(
-                          id: 9998,
-                          title: strings.testReminderTitle,
-                          dueDate: testTime.add(const Duration(seconds: 5)), // Just after
-                          reminderMinutes: 0, // Remind exactly at testTime
-                        );
-                        if (context.mounted) {
-                          ScaffoldMessenger.of(context).showSnackBar(
-                            SnackBar(
-                              content: Text(success 
-                                ? strings.testReminderScheduled 
-                                : strings.testReminderFailed),
-                            ),
-                          );
-                        }
-                      },
-                      icon: const Icon(Icons.bug_report_rounded, size: 16),
-                      label: Text(strings.testReminderButton),
                     ),
                   ],
                 ),

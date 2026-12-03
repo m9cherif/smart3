@@ -129,6 +129,13 @@ class NotificationService {
           } catch (e) {
             debugPrint('NotificationService: Error requesting exact alarm permission: $e');
           }
+          // Remove the legacy debug "test reminder" alarms (ids 9998/9999)
+          // that older builds could leave behind and replay on app updates.
+          for (final legacyTestId in const <int>[9998, 9999]) {
+            try {
+              await _notifications.cancel(legacyTestId);
+            } catch (_) {}
+          }
         }
       }
 
@@ -465,6 +472,24 @@ class NotificationService {
           ),
         ),
       );
+  }
+
+  /// IDs of notifications the OS currently has pending. Used to prune stale
+  /// reminders that no longer belong to an active planner task.
+  Future<List<int>> pendingReminderIds() async {
+    if (_isDesktop) {
+      return _desktopReminders.map((r) => r.id).toList(growable: false);
+    }
+    if (!_isInitialized) {
+      await initialize();
+    }
+    try {
+      final pending = await _notifications.pendingNotificationRequests();
+      return pending.map((p) => p.id).toList(growable: false);
+    } catch (e) {
+      debugPrint('NotificationService: could not read pending reminders: $e');
+      return const <int>[];
+    }
   }
 
   Future<void> cancelReminder(int id) async {

@@ -20,6 +20,11 @@ void main() async {
       DeviceOrientation.landscapeRight,
     ]);
 
+    // Fullscreen: hide the Android status (notification) bar and the
+    // navigation (home/back/recents) bar. Sticky mode reveals them briefly on
+    // a swipe and then hides them again.
+    await SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+
     runApp(const SmartStudentApp());
   } catch (e, stack) {
     debugPrint('Main: FATAL ERROR during startup: $e');
@@ -67,14 +72,26 @@ class SmartStudentApp extends StatefulWidget {
   State<SmartStudentApp> createState() => _SmartStudentAppState();
 }
 
-class _SmartStudentAppState extends State<SmartStudentApp> {
+class _SmartStudentAppState extends State<SmartStudentApp>
+    with WidgetsBindingObserver {
   late final Future<void> _initFuture;
   final AppController _controller = AppController();
 
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _initFuture = _fullInitialization();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    super.didChangeAppLifecycleState(state);
+    if (state == AppLifecycleState.resumed) {
+      // Re-apply immersive mode; some devices restore the system bars after
+      // the keyboard, permission dialogs, or returning from the background.
+      SystemChrome.setEnabledSystemUIMode(SystemUiMode.immersiveSticky);
+    }
   }
 
   Future<void> _fullInitialization() async {
@@ -100,6 +117,7 @@ class _SmartStudentAppState extends State<SmartStudentApp> {
 
   @override
   void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
     _controller.dispose();
     super.dispose();
   }
