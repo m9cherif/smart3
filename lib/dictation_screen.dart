@@ -17,6 +17,31 @@ import 'package:smart_student_ai/auth_service.dart';
 
 enum _PassageChoice { proceed, edit }
 
+enum _SourceKind { photo, file, manual }
+
+/// One input source (a photo, an imported file, or typed text). Every source
+/// owns its own text, so removing the source removes its text as well.
+class _SourceBlock {
+  _SourceBlock({
+    required this.id,
+    required this.kind,
+    this.path,
+    this.label,
+    this.text = '',
+  });
+
+  final String id;
+  final _SourceKind kind;
+  final String? path;
+  final String? label;
+  String text;
+  bool processing = false;
+  bool cancelled = false;
+  String? error;
+
+  bool get isPhoto => kind == _SourceKind.photo;
+}
+
 class DictationScreen extends StatefulWidget {
   final String? initialText;
   const DictationScreen({super.key, this.initialText});
@@ -31,22 +56,38 @@ class _DictationScreenState extends State<DictationScreen> {
   final SpeechService _speechService = SpeechService();
   final TextEditingController _manualTextController = TextEditingController();
 
-  String _sourceText = '';
+  final List<_SourceBlock> _blocks = <_SourceBlock>[];
+  int _blockSeq = 0;
+
   String _spokenText = '';
   String _statusMessage = '';
-  bool _isProcessingImage = false;
   bool _isRecording = false;
   bool _isFromHub = false;
   bool _isRefiningInitial = false;
   DictationAnalysis? _analysis;
-  Future<String>? _currentOCRTask;
+
+  /// Combined text of every source, in order.
+  String get _sourceText => _blocks
+      .map((block) => block.text.trim())
+      .where((text) => text.isNotEmpty)
+      .join('\n\n');
+
+  bool get _isProcessingImage => _blocks.any((block) => block.processing);
+
+  String _newBlockId() => 'src_${_blockSeq++}';
 
   @override
   void initState() {
     super.initState();
     final initial = widget.initialText;
     if (initial != null && initial.isNotEmpty) {
-      _sourceText = initial;
+      _blocks.add(
+        _SourceBlock(
+          id: _newBlockId(),
+          kind: _SourceKind.manual,
+          text: initial,
+        ),
+      );
       _manualTextController.text = initial;
       WidgetsBinding.instance.addPostFrameCallback((_) {
         _refineInitialPassage();
@@ -87,17 +128,18 @@ class _DictationScreenState extends State<DictationScreen> {
 
       if (choice == _PassageChoice.edit) {
         setState(() {
-          _sourceText = passage.passage;
+          _replaceAllSources(passage.passage);
           _manualTextController.text = passage.passage;
         });
-        await _openManualTextEntry();
+        if (_blocks.isNotEmpty) {
+          await _editBlock(_blocks.first);
+        }
         return;
       }
 
       if (choice == _PassageChoice.proceed) {
         setState(() {
-          _sourceText = passage.passage;
-          _manualTextController.text = passage.passage;
+          _replaceAllSources(passage.passage);
           _statusMessage = strings.dictationPassageLoaded;
         });
       } else {
@@ -113,6 +155,20 @@ class _DictationScreenState extends State<DictationScreen> {
     }
   }
 
+  /// Replaces every source with a single typed block. Used by the Learning Hub
+  /// hand-off, which always contributes one passage.
+  void _replaceAllSources(String text) {
+    _blocks
+      ..clear()
+      ..add(
+        _SourceBlock(
+          id: _newBlockId(),
+          kind: _SourceKind.manual,
+          text: text,
+        ),
+      );
+  }
+
   @override
   void dispose() {
     _manualTextController.dispose();
@@ -121,52 +177,48 @@ class _DictationScreenState extends State<DictationScreen> {
 
   Future<void> _loadTextFromImage(ImageSource source) async {
     final strings = AppStrings.of(context);
+    final messenger = ScaffoldMessenger.of(context);
 
+    List<XFile> files = <XFile>[];
     try {
-      final file = await _imagePicker
-          .pickImage(source: source)
-          .timeout(const Duration(seconds: 30), onTimeout: () => null);
-
-      if (file == null || file.path.isEmpty) {
-        if (!mounted) return;
-        setState(() {
-          _statusMessage = strings.dictationImagePickerFailed;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(strings.dictationImagePickerFailed)),
-        );
-        return;
+      if (source == ImageSource.gallery) {
+        files = await _imagePicker
+            .pickMultiImage()
+            .timeout(const Duration(seconds: 90), onTimeout: () => <XFile>[]);
+      } else {
+        final file = await _imagePicker
+            .pickImage(source: source)
+            .timeout(const Duration(seconds: 30), onTimeout: () => null);
+        if (file != null) files = <XFile>[file];
       }
+    } catch (_) {
+      files = <XFile>[];
+    }
 
-      // Verify the file exists and is readable
-      final fileObj = File(file.path);
-      if (!await fileObj.exists()) {
-        if (!mounted) return;
-        setState(() {
-          _statusMessage = strings.dictationFileNotFound;
-        });
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(strings.dictationFileNotFound)));
-        return;
-      }
+    if (!mounted) return;
 
-      await _importTextFromPath(
-        file.path,
-        readingMessage: strings.dictationReadingImage,
+    // Empty means the user cancelled the picker; do not report an error.
+    if (files.isEmpty) return;
+
+    final paths = <String>[];
+    for (final file in files) {
+      if (file.path.isEmpty) continue;
+      if (!await File(file.path).exists()) continue;
+      paths.add(file.path);
+    }
+
+    if (paths.isEmpty) {
+      setState(() => _statusMessage = strings.dictationFileNotFound);
+      messenger.showSnackBar(
+        SnackBar(content: Text(strings.dictationFileNotFound)),
       );
-    } catch (error) {
-      if (!mounted) {
-        return;
-      }
+      return;
+    }
 
-      setState(() {
-        _statusMessage = strings.dictationImagePickerFailed;
-      });
-
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.dictationImagePickerFailed)),
-      );
+    // Process sequentially so OCR and the AI cleanup are not overwhelmed;
+    // each photo appears right away and fills in as it finishes.
+    for (final path in paths) {
+      await _addSource(_SourceKind.photo, path: path);
     }
   }
 
@@ -249,10 +301,7 @@ class _DictationScreenState extends State<DictationScreen> {
         return;
       }
 
-      await _importTextFromPath(
-        path,
-        readingMessage: strings.dictationReadingFile,
-      );
+      await _addSource(_SourceKind.file, path: path, label: file.name);
     } catch (error) {
       if (!mounted) {
         return;
@@ -268,122 +317,88 @@ class _DictationScreenState extends State<DictationScreen> {
     }
   }
 
-  Future<void> _importTextFromPath(
-    String path, {
-    required String readingMessage,
+  /// Adds a source to the list and immediately starts extracting its text.
+  Future<void> _addSource(
+    _SourceKind kind, {
+    required String path,
+    String? label,
   }) async {
+    final strings = AppStrings.of(context);
+    final block = _SourceBlock(
+      id: _newBlockId(),
+      kind: kind,
+      path: path,
+      label: label,
+    );
+    setState(() {
+      _blocks.add(block);
+      _statusMessage = kind == _SourceKind.photo
+          ? strings.dictationReadingImage
+          : strings.dictationReadingFile;
+    });
+    await _processBlock(block);
+  }
+
+  /// Extracts text from one source, cleans it with the AI (fixing OCR errors
+  /// and dropping noise like page numbers and headers), and stores the result
+  /// on the block. There is no preview dialog: the cleaned text is applied
+  /// directly.
+  Future<void> _processBlock(_SourceBlock block) async {
     final strings = AppStrings.of(context);
 
     setState(() {
-      _isProcessingImage = true;
-      _statusMessage = readingMessage;
+      block.processing = true;
+      block.error = null;
     });
 
     try {
-      final String text;
+      final path = block.path!;
       final ext = path.split('.').last.toLowerCase();
-      final isImage = ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'heic'].contains(ext);
-      
+      final isImage =
+          ['jpg', 'jpeg', 'png', 'bmp', 'webp', 'heic'].contains(ext);
+
+      final String extracted;
       if (isImage) {
         debugPrint('Starting OCR for image: $path');
-        _currentOCRTask = _ocrService.readText(path, language: _languageCode());
-        text = await _currentOCRTask!;
+        extracted =
+            await _ocrService.readText(path, language: _languageCode());
       } else {
         debugPrint('Extracting text from document: $path');
-        text = await AIService.extractTextFromFile(File(path));
+        extracted = await AIService.extractTextFromFile(File(path));
       }
-      
-      debugPrint('Text extracted: "$text"');
-      debugPrint('Text length: ${text.length}');
-      if (!mounted) {
+
+      if (!mounted || block.cancelled || !_blocks.contains(block)) return;
+
+      if (extracted.trim().isEmpty) {
+        setState(() => block.error = strings.dictationNoTextDetected);
         return;
       }
 
-      if (text.trim().isEmpty) {
-        setState(() {
-          _sourceText = '';
-          _isFromHub = false;
-          _spokenText = '';
-          _analysis = null;
-          _statusMessage = strings.dictationNoTextDetected;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(strings.dictationNoTextDetected)),
-        );
-        return;
-      }
-
-      // Let the AI reduce the detected text to the best dictatable passage,
-      // then show it to the user before anything is loaded.
-      setState(() => _statusMessage = strings.dictationChoosingPassage);
-
-      final passage = await AIService.chooseDictationPassage(
-        text,
+      setState(() => _statusMessage = strings.dictationCleaningText);
+      final cleaned = await AIService.cleanDictationText(
+        extracted,
         language: _languageCode(),
       );
-      if (!mounted) {
-        return;
-      }
 
-      final choice = await _showPassagePreview(passage);
-      if (!mounted) {
-        return;
-      }
-
-      if (choice == null) {
-        setState(() => _statusMessage = strings.dictationPreviewCancelled);
-        return;
-      }
-
-      if (choice == _PassageChoice.edit) {
-        setState(() {
-          _sourceText = passage.passage;
-          _isFromHub = false;
-          _spokenText = '';
-          _analysis = null;
-          _statusMessage = '';
-        });
-        await _openManualTextEntry();
-        return;
-      }
+      if (!mounted || block.cancelled || !_blocks.contains(block)) return;
 
       setState(() {
-        _sourceText = passage.passage;
-        _isFromHub = false;
-        _spokenText = '';
-        _analysis = null;
+        block.text =
+            cleaned.trim().isEmpty ? extracted.trim() : cleaned.trim();
         _statusMessage = strings.dictationPassageLoaded;
       });
     } on UnsupportedError {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _statusMessage = strings.dictationUnsupportedFile;
-      });
+      if (!mounted || !_blocks.contains(block)) return;
+      setState(() => block.error = strings.dictationUnsupportedFile);
     } on AiException catch (e) {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _statusMessage = e.message;
-      });
+      if (!mounted || !_blocks.contains(block)) return;
+      setState(() => block.error = e.message);
     } catch (_) {
-      if (!mounted) {
-        return;
-      }
-
-      setState(() {
-        _statusMessage = strings.dictationRecognitionFailed;
-      });
+      if (!mounted || !_blocks.contains(block)) return;
+      setState(() => block.error = strings.dictationRecognitionFailed);
     } finally {
-      if (mounted) {
-        setState(() {
-          _isProcessingImage = false;
-          _currentOCRTask = null;
-        });
+      if (mounted && _blocks.contains(block)) {
+        setState(() => block.processing = false);
       }
     }
   }
@@ -572,9 +587,20 @@ class _DictationScreenState extends State<DictationScreen> {
   }
 
   void _cancelOCRProcessing() {
-    _currentOCRTask = null;
+    final toRemove = <_SourceBlock>[];
     setState(() {
-      _isProcessingImage = false;
+      for (final block in _blocks) {
+        if (!block.processing) continue;
+        block
+          ..cancelled = true
+          ..processing = false;
+        if (block.text.trim().isEmpty) {
+          toRemove.add(block);
+        }
+      }
+      for (final block in toRemove) {
+        _blocks.remove(block);
+      }
       _statusMessage = AppStrings.of(context).dictationProcessingCancelled;
     });
   }
@@ -645,7 +671,10 @@ class _DictationScreenState extends State<DictationScreen> {
 
   void _resetSession() {
     setState(() {
-      _sourceText = '';
+      for (final block in _blocks) {
+        block.cancelled = true;
+      }
+      _blocks.clear();
       _isFromHub = false;
       _spokenText = '';
       _analysis = null;
@@ -654,9 +683,83 @@ class _DictationScreenState extends State<DictationScreen> {
     _manualTextController.clear();
   }
 
+  /// Removes a source and its text together. Offers an undo that restores the
+  /// block in its original position.
+  void _deleteBlock(_SourceBlock block) {
+    final index = _blocks.indexOf(block);
+    if (index < 0) return;
+    final strings = AppStrings.of(context);
+
+    setState(() {
+      block.cancelled = true;
+      _blocks.removeAt(index);
+      _spokenText = '';
+      _analysis = null;
+      _statusMessage = '';
+    });
+
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(
+        SnackBar(
+          content: Text(strings.dictationSourceDeleted),
+          action: SnackBarAction(
+            label: strings.dictationUndo,
+            onPressed: () {
+              if (!mounted) return;
+              setState(() {
+                block.cancelled = false;
+                final at = index <= _blocks.length ? index : _blocks.length;
+                _blocks.insert(at, block);
+              });
+            },
+          ),
+        ),
+      );
+  }
+
   Future<void> _openManualTextEntry() async {
     final strings = AppStrings.of(context);
-    _manualTextController.text = _sourceText;
+    final text = await _promptForText();
+    if (!mounted || text == null) return;
+
+    setState(() {
+      _isFromHub = false;
+      _spokenText = '';
+      _analysis = null;
+      if (text.isEmpty) {
+        _statusMessage = strings.dictationNoTextDetected;
+      } else {
+        _blocks.add(
+          _SourceBlock(
+            id: _newBlockId(),
+            kind: _SourceKind.manual,
+            text: text,
+          ),
+        );
+        _statusMessage = strings.dictationPassageLoaded;
+      }
+    });
+  }
+
+  Future<void> _editBlock(_SourceBlock block) async {
+    final strings = AppStrings.of(context);
+    final text = await _promptForText(initial: block.text);
+    if (!mounted || text == null) return;
+
+    setState(() {
+      block.text = text;
+      _spokenText = '';
+      _analysis = null;
+      _statusMessage = text.isEmpty
+          ? strings.dictationNoTextDetected
+          : strings.dictationPassageLoaded;
+    });
+  }
+
+  Future<String?> _promptForText({String initial = ''}) async {
+    final strings = AppStrings.of(context);
+    _manualTextController.text = initial;
 
     final submittedText = await showDialog<String>(
       context: context,
@@ -689,20 +792,166 @@ class _DictationScreenState extends State<DictationScreen> {
       },
     );
 
-    if (!mounted || submittedText == null) {
-      return;
-    }
+    return submittedText?.trim();
+  }
 
-    final normalizedText = submittedText.trim();
-    setState(() {
-      _sourceText = normalizedText;
-      _isFromHub = false;
-      _spokenText = '';
-      _analysis = null;
-      _statusMessage = normalizedText.isEmpty
-          ? strings.dictationNoTextDetected
-          : strings.dictationPassageLoaded;
-    });
+  String _sourceLabel(_SourceBlock block, AppStrings strings) {
+    switch (block.kind) {
+      case _SourceKind.photo:
+        return strings.dictationPhotoLabel;
+      case _SourceKind.file:
+        return block.label ?? strings.dictationFileLabel;
+      case _SourceKind.manual:
+        return strings.dictationManualLabel;
+    }
+  }
+
+  Widget _buildSourcesCard(AppStrings strings, ThemeData theme) {
+    return Card(
+      elevation: 0,
+      color: theme.colorScheme.surfaceContainerHighest.withValues(alpha: 0.4),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+      child: Padding(
+        padding: const EdgeInsets.fromLTRB(16, 16, 16, 18),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            Text(
+              strings.dictationSourcesTitle,
+              style: theme.textTheme.titleMedium?.copyWith(
+                fontWeight: FontWeight.w700,
+              ),
+            ),
+            const SizedBox(height: 12),
+            if (_blocks.isEmpty)
+              Text(
+                strings.dictationNoSources,
+                style: theme.textTheme.bodyMedium?.copyWith(
+                  color: theme.colorScheme.onSurfaceVariant,
+                ),
+              )
+            else
+              for (final block in _blocks)
+                Padding(
+                  padding: const EdgeInsets.only(bottom: 12),
+                  child: _buildSourceTile(block, strings, theme),
+                ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _buildSourceTile(
+    _SourceBlock block,
+    AppStrings strings,
+    ThemeData theme,
+  ) {
+    return Container(
+      padding: const EdgeInsets.all(12),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        borderRadius: BorderRadius.circular(14),
+        border: Border.all(color: theme.colorScheme.outlineVariant),
+      ),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.start,
+        children: [
+          Row(
+            children: [
+              if (block.isPhoto && block.path != null)
+                ClipRRect(
+                  borderRadius: BorderRadius.circular(8),
+                  child: Image.file(
+                    File(block.path!),
+                    width: 40,
+                    height: 40,
+                    fit: BoxFit.cover,
+                    errorBuilder: (_, _, _) => Icon(
+                      Icons.image_not_supported_outlined,
+                      size: 40,
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                )
+              else
+                Icon(
+                  block.kind == _SourceKind.file
+                      ? Icons.description_outlined
+                      : Icons.edit_note_rounded,
+                  size: 32,
+                  color: theme.colorScheme.primary,
+                ),
+              const SizedBox(width: 10),
+              Expanded(
+                child: Text(
+                  _sourceLabel(block, strings),
+                  style: theme.textTheme.titleSmall?.copyWith(
+                    fontWeight: FontWeight.w600,
+                  ),
+                  maxLines: 1,
+                  overflow: TextOverflow.ellipsis,
+                ),
+              ),
+              IconButton(
+                tooltip: strings.dictationEditSource,
+                onPressed: block.processing ? null : () => _editBlock(block),
+                icon: const Icon(Icons.edit_outlined),
+              ),
+              IconButton(
+                tooltip: strings.dictationDeleteSource,
+                onPressed: () => _deleteBlock(block),
+                icon: const Icon(Icons.delete_outline_rounded),
+              ),
+            ],
+          ),
+          const SizedBox(height: 10),
+          if (block.processing)
+            Row(
+              children: [
+                const SizedBox(
+                  width: 16,
+                  height: 16,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: 10),
+                Expanded(
+                  child: Text(
+                    strings.dictationCleaningText,
+                    style: theme.textTheme.bodySmall?.copyWith(
+                      color: theme.colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ],
+            )
+          else if (block.error != null)
+            Text(
+              block.error!,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.error,
+              ),
+            )
+          else if (block.text.trim().isEmpty)
+            Text(
+              strings.dictationEmptyPassage,
+              style: theme.textTheme.bodySmall?.copyWith(
+                color: theme.colorScheme.onSurfaceVariant,
+              ),
+            )
+          else
+            ConstrainedBox(
+              constraints: const BoxConstraints(maxHeight: 180),
+              child: SingleChildScrollView(
+                child: SelectableText(
+                  block.text,
+                  style: theme.textTheme.bodyMedium?.copyWith(height: 1.5),
+                ),
+              ),
+            ),
+        ],
+      ),
+    );
   }
 
   Future<void> _saveDictationSession(DictationAnalysis analysis) async {
@@ -895,13 +1144,9 @@ class _DictationScreenState extends State<DictationScreen> {
               ),
             ),
           ),
-          if (_sourceText.isNotEmpty && !_isFromHub) ...[
+          if (!_isFromHub) ...[
             const SizedBox(height: 18),
-            _TextPanel(
-              title: strings.dictationExpectedPassage,
-              text: _sourceText,
-              emptyState: strings.dictationEmptyPassage,
-            ),
+            _buildSourcesCard(strings, theme),
           ],
           const SizedBox(height: 18),
           _TextPanel(

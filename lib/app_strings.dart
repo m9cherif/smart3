@@ -588,6 +588,48 @@ class AppStrings {
   String get dictationManualEntryAction =>
       _pick(en: 'Load text', fr: 'Charger le texte', ar: 'حمّل النص');
 
+  String get dictationSourcesTitle => _pick(
+    en: 'Photos and sources',
+    fr: 'Photos et sources',
+    ar: 'الصور والمصادر',
+  );
+
+  String get dictationNoSources => _pick(
+    en: 'No photos yet. Add one or more photos to extract their text.',
+    fr: 'Aucune photo. Ajoute une ou plusieurs photos pour extraire leur texte.',
+    ar: 'لا توجد صور بعد. أضف صورة أو أكثر لاستخراج نصها.',
+  );
+
+  String get dictationPhotoLabel =>
+      _pick(en: 'Photo', fr: 'Photo', ar: 'صورة');
+
+  String get dictationFileLabel =>
+      _pick(en: 'File', fr: 'Fichier', ar: 'ملف');
+
+  String get dictationManualLabel =>
+      _pick(en: 'Typed text', fr: 'Texte saisi', ar: 'نص مكتوب');
+
+  String get dictationDeleteSource =>
+      _pick(en: 'Delete', fr: 'Supprimer', ar: 'حذف');
+
+  String get dictationEditSource =>
+      _pick(en: 'Edit text', fr: 'Modifier le texte', ar: 'تعديل النص');
+
+  String get dictationCleaningText => _pick(
+    en: 'AI is cleaning the text...',
+    fr: 'L IA nettoie le texte...',
+    ar: 'ينظف الذكاء الاصطناعي النص...',
+  );
+
+  String get dictationSourceDeleted => _pick(
+    en: 'Source deleted',
+    fr: 'Source supprimee',
+    ar: 'تم حذف المصدر',
+  );
+
+  String get dictationUndo =>
+      _pick(en: 'Undo', fr: 'Annuler', ar: 'تراجع');
+
   String get dictationRecord =>
       _pick(en: 'Record', fr: 'Enregistrer', ar: 'سجل');
 

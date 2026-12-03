@@ -710,6 +710,109 @@ $cleaned
     return result;
   }
 
+  /// Cleans freshly detected OCR text so it can be dictated directly.
+  ///
+  /// The AI fixes recognition errors and drops layout noise (page numbers,
+  /// headers/footers, URLs, repeated navigation text) while keeping the
+  /// original wording, order and language. Unlike [chooseDictationPassage]
+  /// it does not trim the text to a single excerpt and it never needs a
+  /// preview: the cleaned text is returned for immediate use.
+  ///
+  /// A deterministic cleanup is used when the model is unavailable, so this
+  /// always returns usable, noise-free text (or an empty string).
+  static Future<String> cleanDictationText(
+    String text, {
+    String language = 'en',
+  }) async {
+    final tidied = _tidySourceText(text);
+    if (tidied.isEmpty) return '';
+
+    final langName = switch (language) {
+      'ar' => 'Arabic',
+      'fr' => 'French',
+      _ => 'English',
+    };
+
+    const system = 'You clean OCR text for students. '
+        'You fix recognition errors but keep the original wording, language and '
+        'order. You never summarise, translate, paraphrase or add content. '
+        'You output strict JSON and nothing else.';
+
+    final prompt = '''
+Clean the SOURCE TEXT below so it can be used as a dictation passage in $langName.
+
+Rules:
+- Fix obvious OCR errors: broken words, wrong characters, spacing and punctuation.
+- Delete noise: page numbers, headers, footers, URLs, emails, footnote markers,
+  references, repeated navigation text, standalone digits and stray symbols.
+- Keep every real sentence, in the same order and the same language.
+- Do not summarise, translate, paraphrase or add anything.
+- Keep paragraph breaks that separate real paragraphs.
+
+Return JSON only, exactly this shape:
+{"text":"the cleaned text"}
+
+SOURCE TEXT:
+$tidied
+''';
+
+    try {
+      final raw = await _chatCompletionText(
+        messages: [
+          {'role': 'system', 'content': system},
+          {'role': 'user', 'content': prompt},
+        ],
+        maxTokens: 4096,
+        temperature: 0.1,
+      );
+      if (raw != null) {
+        final parsed = _extractJsonObject(raw);
+        final cleaned = (parsed?['text'] ?? '').toString().trim();
+        // Guard against a truncated or hallucinated answer: accept only when
+        // the reply keeps a plausible share of the original text.
+        final minLength = (tidied.length * 0.45).round();
+        final maxLength = (tidied.length * 1.6).round() + 200;
+        final plausible = cleaned.length >= minLength &&
+            cleaned.length <= maxLength &&
+            (tidied.length < 120 || _looksLikeRealText(cleaned));
+        if (plausible) return cleaned;
+      }
+    } catch (e) {
+      debugPrint('AIService: dictation clean failed: $e');
+    }
+
+    return _stripOcrNoise(tidied);
+  }
+
+  /// Deterministic fallback that drops the most common OCR layout noise.
+  static String _stripOcrNoise(String text) {
+    final noise = <RegExp>[
+      RegExp(r'^\s*(page|p|pg)\.?\s*\d+(\s*(of|/)\s*\d+)?\s*$',
+          caseSensitive: false, unicode: true),
+      RegExp(r'^\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*$', unicode: true),
+      RegExp(r'^\s*https?://\S+\s*$', caseSensitive: false, unicode: true),
+      RegExp(r'^\s*\S+@\S+\.\S+\s*$', unicode: true),
+    ];
+
+    final kept = <String>[];
+    for (final line in text.split('\n')) {
+      final trimmed = line.trim();
+      if (trimmed.isEmpty) {
+        kept.add('');
+        continue;
+      }
+      if (noise.any((pattern) => pattern.hasMatch(trimmed))) continue;
+      // Drop lines with no letters at all (number tables, rules, markers).
+      final letters =
+          RegExp(r'\p{L}', unicode: true).allMatches(trimmed).length;
+      if (letters == 0) continue;
+      kept.add(trimmed);
+    }
+
+    final out = kept.join('\n').replaceAll(RegExp(r'\n{3,}'), '\n\n');
+    return out.trim();
+  }
+
   /// Normalises OCR output before it is shown or sent to a model.
   static String _tidySourceText(String text) {
     var out = text.replaceAll('\r\n', '\n').replaceAll('\r', '\n');
