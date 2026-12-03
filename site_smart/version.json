@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "59889176035f512fb1ad297a1a582fffa27046c348a091565a368d896dd10cbf",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.7%2B8/smart_student_ai-1.0.7%2B8.apk",
-  "build": 8,
-  "notes": "fix: resolve release asset URLs by tag, not from the releases list feat: let any installed version update; phone login card on top",
-  "patch_from_build": 7,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.7%2B8/smart_student_ai-1.0.7%2B8-update.delta",
-  "version": "1.0.7"
+  "apk_sha256": "7bc35b51309bd1562a5e1e9a62bc55fa09bba5bf779525bdcd430c3d73203ccb",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.8%2B9/smart_student_ai-1.0.8%2B9.apk",
+  "build": 9,
+  "notes": "feat: dictation supports many photos with per-photo AI cleanup fix: resolve release asset URLs by tag, not from the releases list",
+  "patch_from_build": 8,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.8%2B9/smart_student_ai-1.0.8%2B9-update.delta",
+  "version": "1.0.8"
 }
