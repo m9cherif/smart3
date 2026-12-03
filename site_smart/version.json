@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "8709a2f122aa818ae43b870adbf6011e74e2503812c5344b4330dc2d3a4054a4",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.10%2B11/smart_student_ai-1.0.10%2B11.apk",
-  "build": 11,
-  "notes": "feat: move photo sources into the Learning Hub",
-  "patch_from_build": 10,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.10%2B11/smart_student_ai-1.0.10%2B11-update.delta",
-  "version": "1.0.10"
+  "apk_sha256": "ae8d0020310182a157f0ee9f7d1d0d99d6e27d5e098bfcc49f904238f1534721",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.11%2B12/smart_student_ai-1.0.11%2B12.apk",
+  "build": 12,
+  "notes": "fix(android): make task reminders actually appear",
+  "patch_from_build": 11,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.11%2B12/smart_student_ai-1.0.11%2B12-update.delta",
+  "version": "1.0.11"
 }
