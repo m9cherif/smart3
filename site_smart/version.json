@@ -1,5 +1,5 @@
 {
-  "apk_sha256": "b6728f198bc7594f8313611b3cae3f3569794f37930abe7c627fa5125030c0cd",
+  "apk_sha256": "fda6f15ce624516ce4d175617cda98256410bf58e07902ff6e261512502b96d6",
   "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.13%2B14/smart_student_ai-1.0.13%2B14.apk",
   "build": 14,
   "notes": "feat: notebook redesign for the app and website (v1.0.13+14)",
