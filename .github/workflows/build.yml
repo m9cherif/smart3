@@ -108,6 +108,101 @@ jobs:
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
         run: ${{ matrix.build_command }}
 
+      - name: Package Linux AppImage (single file)
+        if: matrix.target == 'linux'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '[:space:]')
+          BUNDLE=build/linux/x64/release/bundle
+          APPDIR=AppDir
+          rm -rf "$APPDIR"
+          mkdir -p "$APPDIR/usr/bin" dist
+          cp -a "$BUNDLE"/. "$APPDIR/usr/bin/"
+          cp logo.png "$APPDIR/smart_student_ai.png"
+          printf '%s\n' '#!/bin/sh' 'exec "$APPDIR/usr/bin/smart_student_ai" "$@"' > "$APPDIR/AppRun"
+          chmod +x "$APPDIR/AppRun"
+          cat > "$APPDIR/smart_student_ai.desktop" <<'EOF'
+          [Desktop Entry]
+          Type=Application
+          Name=Smart Student AI
+          Exec=smart_student_ai
+          Icon=smart_student_ai
+          Categories=Education;
+          Terminal=false
+          EOF
+          curl -sSL -o appimagetool \
+            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+          chmod +x appimagetool
+          ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$APPDIR" \
+            "dist/smart_student_ai-${VERSION}-linux-x64.AppImage"
+          ls -la dist
+
+      - name: Package Windows installer (single file)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $version = ((Select-String -Path pubspec.yaml -Pattern '^version:\s*(\S+)').Matches[0].Groups[1].Value).Trim()
+          $name = ($version -split '\+')[0]
+          $iss = @"
+          [Setup]
+          AppId={{6C1F0B7E-3E4B-4A2F-9C1D-5B7A8E2D4F10}
+          AppName=Smart Student AI
+          AppVersion=$name
+          AppVerName=Smart Student AI $name
+          AppPublisher=m9cherif
+          AppPublisherURL=https://smart.chrif.net
+          DefaultDirName={autopf}\Smart Student AI
+          DefaultGroupName=Smart Student AI
+          DisableProgramGroupPage=yes
+          OutputDir=dist
+          OutputBaseFilename=smart_student_ai-$version-windows-x64-setup
+          Compression=lzma2
+          SolidCompression=yes
+          ArchitecturesAllowed=x64
+          ArchitecturesInstallIn64BitMode=x64
+          SetupIconFile=windows\runner\resources\app_icon.ico
+          UninstallDisplayIcon={app}\smart_student_ai.exe
+          WizardStyle=modern
+
+          [Tasks]
+          Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
+
+          [Files]
+          Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
+
+          [Icons]
+          Name: "{group}\Smart Student AI"; Filename: "{app}\smart_student_ai.exe"
+          Name: "{autodesktop}\Smart Student AI"; Filename: "{app}\smart_student_ai.exe"; Tasks: desktopicon
+
+          [Run]
+          Filename: "{app}\smart_student_ai.exe"; Description: "{cm:LaunchProgram,Smart Student AI}"; Flags: nowait postinstall skipifsilent
+          "@
+          Set-Content -Path installer.iss -Value $iss -Encoding ASCII
+          $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"
+          if (-not (Test-Path $iscc)) { choco install innosetup -y --no-progress }
+          if (-not (Test-Path $iscc)) { throw "ISCC.exe not found" }
+          New-Item -ItemType Directory -Force -Path dist | Out-Null
+          & $iscc installer.iss
+          Get-ChildItem dist
+
+      - name: Upload Linux AppImage
+        if: matrix.target == 'linux'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart3-linux-appimage
+          path: dist/*.AppImage
+          if-no-files-found: error
+
+      - name: Upload Windows installer
+        if: matrix.target == 'windows'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart3-windows-installer
+          path: dist/*-setup.exe
+          if-no-files-found: error
+
       - name: Enforce Android size budget (< 40 MB)
         if: matrix.target == 'android'
         shell: bash
@@ -117,6 +212,7 @@ jobs:
           test "$SIZE" -lt 41943040
 
       - name: Upload artifact
+        if: matrix.target == 'android'
         uses: actions/upload-artifact@v4
         with:
           name: ${{ matrix.artifact_name }}
@@ -155,26 +251,21 @@ jobs:
           VERSION: ${{ steps.ver.outputs.version }}
         run: |
           set -euo pipefail
+          mkdir -p dist
 
           # Android APK (artifact root holds the file itself)
           APK=$(find dist/smart3-android-arm64 -name '*.apk' -type f | head -1)
           mv "$APK" "dist/smart_student_ai-${VERSION}.apk"
 
-          # Linux bundle -> smart_student_ai-linux-x64/
-          LIN_BIN=$(find dist/smart3-linux-x64 -name 'smart_student_ai' -type f | head -1)
-          LIN_ROOT=$(dirname "$LIN_BIN")
-          mkdir -p pack/smart_student_ai-linux-x64
-          cp -a "$LIN_ROOT"/. pack/smart_student_ai-linux-x64/
-          (cd pack && zip -qr "../dist/smart_student_ai-${VERSION}-linux-x64.zip" smart_student_ai-linux-x64)
+          # Windows: single-file installer (.exe)
+          WIN=$(find dist/smart3-windows-installer -name '*-setup.exe' -type f | head -1)
+          mv "$WIN" "dist/smart_student_ai-${VERSION}-windows-x64-setup.exe"
 
-          # Windows bundle -> smart_student_ai-windows-x64/
-          WIN_BIN=$(find dist/smart3-windows-x64 -name 'smart_student_ai.exe' -type f | head -1)
-          WIN_ROOT=$(dirname "$WIN_BIN")
-          mkdir -p pack/smart_student_ai-windows-x64
-          cp -a "$WIN_ROOT"/. pack/smart_student_ai-windows-x64/
-          (cd pack && zip -qr "../dist/smart_student_ai-${VERSION}-windows-x64.zip" smart_student_ai-windows-x64)
+          # Linux: single-file AppImage
+          LIN=$(find dist/smart3-linux-appimage -name '*.AppImage' -type f | head -1)
+          mv "$LIN" "dist/smart_student_ai-${VERSION}-linux-x64.AppImage"
 
-          ls -la dist/*.apk dist/*.zip
+          ls -la dist
 
       - name: Create or update release
         shell: bash
@@ -187,8 +278,8 @@ jobs:
           set -euo pipefail
           ASSETS=(
             "dist/smart_student_ai-${VERSION}.apk"
-            "dist/smart_student_ai-${VERSION}-linux-x64.zip"
-            "dist/smart_student_ai-${VERSION}-windows-x64.zip"
+            "dist/smart_student_ai-${VERSION}-linux-x64.AppImage"
+            "dist/smart_student_ai-${VERSION}-windows-x64-setup.exe"
           )
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber

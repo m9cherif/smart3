@@ -143,9 +143,9 @@ footer{background:var(--ink);color:#fff;padding:38px 0;font-size:14px}
 <ul class="dls">
 <li class="dl dl-android"><div><h3>Android</h3><p>Open the APK and allow installation from this source.</p><p class="fine">APK for arm64, <span data-size>size loading</span></p></div>
 <a class="btn" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Android</a></li>
-<li class="dl dl-windows"><div><h3>Windows</h3><p>Unzip, then run smart_student_ai.exe.</p><p class="fine">Windows 10 or 11, 64-bit, <span data-size>size loading</span></p></div>
+<li class="dl dl-windows"><div><h3>Windows</h3><p>Run the installer, then open the app from the Start menu.</p><p class="fine">Windows 10 or 11, 64-bit, <span data-size>size loading</span></p></div>
 <a class="btn" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Windows</a></li>
-<li class="dl dl-linux"><div><h3>Linux</h3><p>Unzip, make the file executable, then run it.</p><p class="fine">64-bit, <span data-size>size loading</span></p></div>
+<li class="dl dl-linux"><div><h3>Linux</h3><p>Mark the file executable, then run it. No installation needed.</p><p class="fine">64-bit, <span data-size>size loading</span></p></div>
 <a class="btn" data-dl href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">Download for Linux</a></li>
 </ul>
 <p class="release">Latest release: <b id="relVersion">loading</b>. <a href="https://github.com/m9cherif/smart3/releases/latest" target="_blank" rel="noopener">See all releases</a></p>
@@ -263,8 +263,8 @@ fetch('https://api.github.com/repos/m9cherif/smart3/releases/latest', {headers: 
     const bySuffix = sfx => assets.find(a => a.name.endsWith(sfx));
     const map = [
       ['.dl-android', bySuffix('.apk')],
-      ['.dl-windows', bySuffix('-windows-x64.zip')],
-      ['.dl-linux',   bySuffix('-linux-x64.zip')],
+      ['.dl-windows', bySuffix('-setup.exe')],
+      ['.dl-linux',   bySuffix('.AppImage')],
     ];
     map.forEach(([sel, asset]) => {
       const card = document.querySelector(sel);
