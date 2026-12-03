@@ -23,6 +23,10 @@ DirectoryIndex index.html
   RewriteRule ^ocr/?$ ocr.php [L,QSA]
   RewriteRule ^ocr/providers/?$ ocr.php?action=providers [L,QSA]
 
+  # Realtime speech-to-text router
+  RewriteRule ^stt/?$ stt.php [L,QSA]
+  RewriteRule ^stt/(providers|health|ping)/?$ stt.php?action=$1 [L,QSA]
+
   RewriteRule ^api/?$ api.php [L,QSA]
 </IfModule>
 

@@ -1,0 +1,7 @@
+flask==3.0.3
+gunicorn==22.0.0
+numpy==1.26.4
+torch==2.3.1
+transformers==4.44.2
+soundfile==0.12.1
+librosa==0.10.2.post1

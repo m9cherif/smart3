@@ -16,6 +16,7 @@ ini_set('display_errors', '0');
 ini_set('log_errors', '1');
 
 $CONFIG = require __DIR__ . '/config.php';
+require_once __DIR__ . '/stt_registry.php';
 
 header('Access-Control-Allow-Origin: *');
 header('Access-Control-Allow-Headers: Content-Type, Authorization, X-Requested-With, X-Router-Token');
@@ -447,6 +448,20 @@ if ($method === 'GET' && ($action === 'health' || preg_match('#/(health|api/heal
             'fail_until' => $cooling ? (int) $s['fail_until'] : null,
         ];
     }
+    $sttRows = [];
+    $sttState = stt_state_load($RUNTIME);
+    foreach (stt_providers($CONFIG) as $sp) {
+        $ss = $sttState[$sp['id']] ?? [];
+        $sttCooling = isset($ss['fail_until']) && (int) $ss['fail_until'] > $now;
+        $sttRows[] = stt_provider_public($sp) + [
+            'status' => $sttCooling ? 'cooling' : (isset($ss['last_success']) ? 'ok' : 'ready'),
+            'last_success' => $ss['last_success'] ?? null,
+            'last_error' => $ss['last_error'] ?? null,
+            'last_latency_ms' => $ss['last_latency_ms'] ?? null,
+            'fail_until' => $sttCooling ? (int) $ss['fail_until'] : null,
+        ];
+    }
+
     ss_json([
         'status' => 'ok',
         'router' => 'smart-student-ai',
@@ -455,6 +470,11 @@ if ($method === 'GET' && ($action === 'health' || preg_match('#/(health|api/heal
         'providers' => $rows,
         'active_keyless' => count(array_filter($rows, static fn($r) => $r['tier'] === 'keyless')),
         'active_keyed' => count(array_filter($rows, static fn($r) => $r['tier'] !== 'keyless')),
+        'stt' => [
+            'router' => 'smart-student-stt',
+            'endpoint' => '/stt',
+            'providers' => $sttRows,
+        ],
     ]);
 }
 

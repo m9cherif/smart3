@@ -1,0 +1,14 @@
+services:
+  - type: web
+    name: smart-stt
+    runtime: docker
+    plan: free
+    region: frankfurt
+    dockerfilePath: ./Dockerfile
+    dockerContext: .
+    healthCheckPath: /health
+    envVars:
+      - key: STT_MODEL
+        value: tarteel-ai/whisper-base-ar-quran
+      - key: STT_TOKEN
+        sync: false

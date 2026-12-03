@@ -61,9 +61,16 @@ class _DictationScreenState extends State<DictationScreen> {
 
     try {
       final controller = AppScope.of(context);
-      final speech = await _speechService.record(
-        duration: const Duration(seconds: 60),
+      final speech = await _speechService.recordRealtime(
+        maxDuration: const Duration(seconds: 60),
         locale: controller.locale,
+        onText: (text) {
+          if (!mounted) return;
+          setState(() {
+            _spokenText = text;
+            _statusMessage = strings.dictationListening;
+          });
+        },
       );
       if (!mounted) {
         return;
@@ -90,8 +97,8 @@ class _DictationScreenState extends State<DictationScreen> {
         _statusMessage = error is StateError
             ? error.message
             : error is AiException
-                ? error.message
-                : strings.dictationSpeechFailed;
+            ? error.message
+            : strings.dictationSpeechFailed;
       });
     } finally {
       if (mounted) {
@@ -127,14 +134,14 @@ class _DictationScreenState extends State<DictationScreen> {
         extraWords: analysis.extraWords,
         mismatchedPairs: analysis.mismatchedPairs,
       );
-      
+
       // Sync the award to the cloud account (fire-and-forget).
       AuthService.instance.pushProgress(
         xpDelta: result.xpEarned,
         dictationDelta: 1,
         source: 'dictation',
       );
-      
+
       if (!mounted) {
         return;
       }
@@ -199,7 +206,9 @@ class _DictationScreenState extends State<DictationScreen> {
                   FilledButton.tonalIcon(
                     onPressed: _isRecording ? _stopRecording : _recordSpeech,
                     icon: Icon(
-                      _isRecording ? Icons.stop_rounded : Icons.mic_none_rounded,
+                      _isRecording
+                          ? Icons.stop_rounded
+                          : Icons.mic_none_rounded,
                     ),
                     label: Text(
                       _isRecording
@@ -300,9 +309,6 @@ class _DictationScreenState extends State<DictationScreen> {
       ),
     );
   }
-
-
-
 
   DictationAnalysis _buildAnalysis(String expectedText, String spokenText) {
     final expectedWords = TextNormalizer.tokenize(expectedText);

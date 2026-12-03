@@ -36,9 +36,25 @@ $config = [
         'session_days' => 60,
     ],
 
+    // Realtime speech-to-text router (/stt).
+    'stt' => [
+        // Self-hosted Tarteel Whisper worker (stt_service/). Empty = skip.
+        // Example: 'https://smart-stt.onrender.com'
+        'tarteel_url'   => '',
+        // Optional bearer token for the self-hosted worker.
+        'tarteel_token' => '',
+        'max_bytes'         => 6291456, // 6 MB per segment
+        'max_seconds'       => 30,
+        'max_total_seconds' => 45,
+        'min_samples'       => 3200,   // ignore clips shorter than 0.2 s
+        'provider_timeout'  => 18,
+        'health_ttl'        => 600,
+    ],
+
     // Free-tier API keys. Fill only the ones you own; empty keys are skipped.
     'keys' => [
         'groq'              => '',
+        'openai'            => '',
         'gemini'            => '',
         'openrouter'        => '',
         'cerebras'          => '',
@@ -77,6 +93,9 @@ if (is_file(__DIR__ . '/keys.php')) {
         }
         if (isset($extra['auth']) && is_array($extra['auth'])) {
             $config['auth'] = array_merge($config['auth'], $extra['auth']);
+        }
+        if (isset($extra['stt']) && is_array($extra['stt'])) {
+            $config['stt'] = array_merge($config['stt'], $extra['stt']);
         }
     }
 }
