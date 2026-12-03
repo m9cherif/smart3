@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "fda6f15ce624516ce4d175617cda98256410bf58e07902ff6e261512502b96d6",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.13%2B14/smart_student_ai-1.0.13%2B14.apk",
-  "build": 14,
-  "notes": "feat: notebook redesign for the app and website (v1.0.13+14)",
-  "patch_from_build": 13,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.13%2B14/smart_student_ai-1.0.13%2B14-update.delta",
-  "version": "1.0.13"
+  "apk_sha256": "984dce1097fb63c074ab7da6decdb0a41a4815df74ff11aa8851c525aba0f5ed",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.14%2B15/smart_student_ai-1.0.14%2B15.apk",
+  "build": 15,
+  "notes": "fix(stt): silence-gate quiet segments before calling any provider fix(stt): treat empty transcription as valid no-speech instead of a provider failure feat: rea",
+  "patch_from_build": 14,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.14%2B15/smart_student_ai-1.0.14%2B15-update.delta",
+  "version": "1.0.14"
 }
