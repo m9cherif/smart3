@@ -34,30 +34,10 @@ class LaunchLoadingScreen extends StatelessWidget {
     return Scaffold(
       body: DecoratedBox(
         decoration: BoxDecoration(
-          gradient: LinearGradient(
-            begin: Alignment.topLeft,
-            end: Alignment.bottomRight,
-            colors: themeSpec.pageGradient,
-          ),
+          color: Theme.of(context).scaffoldBackgroundColor,
         ),
         child: Stack(
           children: [
-            Positioned(
-              top: -120,
-              right: -80,
-              child: _LaunchGlow(
-                color: themeSpec.primary.withValues(alpha: 0.18),
-                size: 340,
-              ),
-            ),
-            Positioned(
-              bottom: -140,
-              left: -100,
-              child: _LaunchGlow(
-                color: themeSpec.secondary.withValues(alpha: 0.14),
-                size: 380,
-              ),
-            ),
             Center(
               child: Column(
                 mainAxisSize: MainAxisSize.min,
@@ -66,7 +46,7 @@ class LaunchLoadingScreen extends StatelessWidget {
                     padding: const EdgeInsets.all(22),
                     decoration: BoxDecoration(
                       color: Colors.white.withValues(alpha: 0.55),
-                      borderRadius: BorderRadius.circular(34),
+                      borderRadius: BorderRadius.circular(16),
                       boxShadow: [
                         BoxShadow(
                           color: themeSpec.primary.withValues(alpha: 0.16),
@@ -93,7 +73,7 @@ class LaunchLoadingScreen extends StatelessWidget {
                       fontSize: 22,
                       fontWeight: FontWeight.w900,
                       letterSpacing: -0.5,
-                      color: themeSpec.primary,
+                      color: colorScheme.primary,
                     ),
                   ),
                   const SizedBox(height: 6),
@@ -120,27 +100,6 @@ class LaunchLoadingScreen extends StatelessWidget {
               ),
             ),
           ],
-        ),
-      ),
-    );
-  }
-}
-
-class _LaunchGlow extends StatelessWidget {
-  const _LaunchGlow({required this.color, required this.size});
-
-  final Color color;
-  final double size;
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(
-        shape: BoxShape.circle,
-        gradient: RadialGradient(
-          colors: [color, color.withValues(alpha: 0)],
         ),
       ),
     );

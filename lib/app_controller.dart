@@ -63,45 +63,45 @@ class AppThemeSpec {
   static const List<AppThemeSpec> values = <AppThemeSpec>[
     AppThemeSpec(
       option: AppThemeOption.ocean,
-      primary: Color(0xFF0F4C81),
-      secondary: Color(0xFFE38B29),
-      tertiary: Color(0xFF2A7F62),
-      surface: Color(0xFFF8FBFF),
-      darkSurface: Color(0xFF0F1720),
-      heroForeground: Color(0xFFE8F3FF),
-      darkHeroForeground: Color(0xFFEAF4FF),
-      pageGradient: <Color>[Color(0xFFEAF1FA), Color(0xFFF7F9FC)],
-      darkPageGradient: <Color>[Color(0xFF07111B), Color(0xFF0F1823)],
-      heroGradient: <Color>[Color(0xFF0F4C81), Color(0xFF163B5A)],
-      darkHeroGradient: <Color>[Color(0xFF133A5D), Color(0xFF091827)],
+      primary: Color(0xFF2456C9),
+      secondary: Color(0xFFA85B00),
+      tertiary: Color(0xFF177A4C),
+      surface: Color(0xFFFFFFFF),
+      darkSurface: Color(0xFF17213A),
+      heroForeground: Color(0xFFFFFFFF),
+      darkHeroForeground: Color(0xFFFFFFFF),
+      pageGradient: <Color>[Color(0xFFEAF1FB), Color(0xFFEAF1FB)],
+      darkPageGradient: <Color>[Color(0xFF0D1426), Color(0xFF0D1426)],
+      heroGradient: <Color>[Color(0xFF14213D), Color(0xFF14213D)],
+      darkHeroGradient: <Color>[Color(0xFF22325A), Color(0xFF22325A)],
     ),
     AppThemeSpec(
       option: AppThemeOption.sunrise,
-      primary: Color(0xFF8C3B1A),
-      secondary: Color(0xFFFFB347),
-      tertiary: Color(0xFF7A1E48),
-      surface: Color(0xFFFFFAF4),
-      darkSurface: Color(0xFF1C1611),
-      heroForeground: Color(0xFFFFE9D1),
-      darkHeroForeground: Color(0xFFFFE8D0),
-      pageGradient: <Color>[Color(0xFFFFF1E5), Color(0xFFFDF8F3)],
-      darkPageGradient: <Color>[Color(0xFF16110D), Color(0xFF231913)],
-      heroGradient: <Color>[Color(0xFF8C3B1A), Color(0xFFDC6B2F)],
-      darkHeroGradient: <Color>[Color(0xFF6E3119), Color(0xFF2B120D)],
+      primary: Color(0xFFB23A2E),
+      secondary: Color(0xFF8A5A00),
+      tertiary: Color(0xFF7A2E6B),
+      surface: Color(0xFFFFFFFF),
+      darkSurface: Color(0xFF2A1B1A),
+      heroForeground: Color(0xFFFFFFFF),
+      darkHeroForeground: Color(0xFFFFFFFF),
+      pageGradient: <Color>[Color(0xFFFFF3EC), Color(0xFFFFF3EC)],
+      darkPageGradient: <Color>[Color(0xFF170F0E), Color(0xFF170F0E)],
+      heroGradient: <Color>[Color(0xFF4A1F1A), Color(0xFF4A1F1A)],
+      darkHeroGradient: <Color>[Color(0xFF4F2A24), Color(0xFF4F2A24)],
     ),
     AppThemeSpec(
       option: AppThemeOption.forest,
-      primary: Color(0xFF1F6E53),
-      secondary: Color(0xFFDB7C2F),
-      tertiary: Color(0xFF274C77),
-      surface: Color(0xFFF6FCF8),
-      darkSurface: Color(0xFF101914),
-      heroForeground: Color(0xFFE2F7EC),
-      darkHeroForeground: Color(0xFFE1F6EB),
-      pageGradient: <Color>[Color(0xFFEAF6F0), Color(0xFFF7FBF8)],
-      darkPageGradient: <Color>[Color(0xFF0C1410), Color(0xFF132019)],
-      heroGradient: <Color>[Color(0xFF1F6E53), Color(0xFF153D34)],
-      darkHeroGradient: <Color>[Color(0xFF1A5944), Color(0xFF0B211B)],
+      primary: Color(0xFF177A4C),
+      secondary: Color(0xFF9A5200),
+      tertiary: Color(0xFF2456C9),
+      surface: Color(0xFFFFFFFF),
+      darkSurface: Color(0xFF15261E),
+      heroForeground: Color(0xFFFFFFFF),
+      darkHeroForeground: Color(0xFFFFFFFF),
+      pageGradient: <Color>[Color(0xFFEBF5EF), Color(0xFFEBF5EF)],
+      darkPageGradient: <Color>[Color(0xFF0B1610), Color(0xFF0B1610)],
+      heroGradient: <Color>[Color(0xFF10362A), Color(0xFF10362A)],
+      darkHeroGradient: <Color>[Color(0xFF1D4536), Color(0xFF1D4536)],
     ),
   ];
 
@@ -141,15 +141,11 @@ class AppThemeSpec {
 
     // Page gradients
     final pg1 = HSLColor.fromAHSL(1, h, (s * 0.18).clamp(0.05, 0.25), 0.95).toColor();
-    final pg2 = HSLColor.fromAHSL(1, h, (s * 0.1).clamp(0.02, 0.15), 0.98).toColor();
     final dpg1 = HSLColor.fromAHSL(1, h, (s * 0.2).clamp(0.05, 0.25), 0.05).toColor();
-    final dpg2 = HSLColor.fromAHSL(1, h, (s * 0.15).clamp(0.05, 0.2), 0.08).toColor();
 
     // Hero gradients
-    final hg1 = primary;
     final hg2 = HSLColor.fromAHSL(1, h, (s * 0.9).clamp(0.3, 0.8), (l * 0.7).clamp(0.18, 0.35)).toColor();
     final dhg1 = HSLColor.fromAHSL(1, h, (s * 0.85).clamp(0.3, 0.75), (l * 0.6).clamp(0.15, 0.3)).toColor();
-    final dhg2 = HSLColor.fromAHSL(1, h, (s * 0.6).clamp(0.2, 0.5), 0.08).toColor();
 
     return AppThemeSpec(
       option: AppThemeOption.custom,
@@ -160,10 +156,10 @@ class AppThemeSpec {
       darkSurface: darkSurface,
       heroForeground: heroFg,
       darkHeroForeground: darkHeroFg,
-      pageGradient: <Color>[pg1, pg2],
-      darkPageGradient: <Color>[dpg1, dpg2],
-      heroGradient: <Color>[hg1, hg2],
-      darkHeroGradient: <Color>[dhg1, dhg2],
+      pageGradient: <Color>[pg1, pg1],
+      darkPageGradient: <Color>[dpg1, dpg1],
+      heroGradient: <Color>[hg2, hg2],
+      darkHeroGradient: <Color>[dhg1, dhg1],
     );
   }
 }
@@ -368,18 +364,28 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
   );
   
   final surface = spec.surfaceFor(mode);
-  final onSurface = isDark ? Colors.white.withValues(alpha: 0.95) : Colors.black.withValues(alpha: 0.9);
-  final onPrimary = isDark ? Colors.white : Colors.black;
+  const ink = Color(0xFF14213D);
+  final onSurface = isDark ? const Color(0xFFF1F5FF) : ink;
+  // Dark mode needs lighter accents to stay readable on dark paper.
+  Color accent(Color c) => isDark ? Color.lerp(c, Colors.white, 0.45)! : c;
+  Color textOn(Color c) =>
+      ThemeData.estimateBrightnessForColor(c) == Brightness.dark ? Colors.white : ink;
+  final primary = accent(spec.primary);
+  final onPrimary = textOn(primary);
+  // The strong "pen line" drawn around cards, fields and buttons.
+  final line = isDark ? const Color(0xFF5A6B94) : ink;
 
   final colorScheme = base.colorScheme.copyWith(
-    primary: spec.primary,
-    secondary: spec.secondary,
-    tertiary: spec.tertiary,
+    primary: primary,
+    secondary: accent(spec.secondary),
+    tertiary: accent(spec.tertiary),
     surface: surface,
     onSurface: onSurface,
     onPrimary: onPrimary,
-    onSecondary: onSurface,
-    onError: onSurface,
+    onSecondary: textOn(accent(spec.secondary)),
+    onTertiary: textOn(accent(spec.tertiary)),
+    outline: line,
+    onError: textOn(base.colorScheme.error),
   );
 
   return base.copyWith(
@@ -398,10 +404,8 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
       elevation: 0,
       margin: EdgeInsets.zero,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(28),
-        side: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: isDark ? 0.2 : 0.35),
-        ),
+        borderRadius: BorderRadius.circular(14),
+        side: BorderSide(color: line, width: 1.5),
       ),
     ),
     pageTransitionsTheme: const PageTransitionsTheme(
@@ -417,20 +421,16 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
       filled: true,
       fillColor: surface,
       border: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: line, width: 1.2),
       ),
       enabledBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(
-          color: colorScheme.outlineVariant.withValues(alpha: 0.6),
-        ),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: line, width: 1.2),
       ),
       focusedBorder: OutlineInputBorder(
-        borderRadius: BorderRadius.circular(20),
-        borderSide: BorderSide(color: colorScheme.primary, width: 1.4),
+        borderRadius: BorderRadius.circular(10),
+        borderSide: BorderSide(color: colorScheme.primary, width: 2.5),
       ),
       contentPadding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
       labelStyle: TextStyle(color: onSurface.withValues(alpha: 0.7)),
@@ -442,15 +442,15 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
         backgroundColor: colorScheme.primary,
         foregroundColor: onPrimary,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       ),
     ),
     outlinedButtonTheme: OutlinedButtonThemeData(
       style: OutlinedButton.styleFrom(
         foregroundColor: colorScheme.primary,
         padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(18)),
-        side: BorderSide(color: colorScheme.primary, width: 1.2),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
+        side: BorderSide(color: line, width: 1.5),
       ),
     ),
     snackBarTheme: SnackBarThemeData(
@@ -462,7 +462,7 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
     filledButtonTheme: FilledButtonThemeData(
       style: FilledButton.styleFrom(
         padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
         textStyle: const TextStyle(fontWeight: FontWeight.w700, fontSize: 14.5),
       ),
     ),
@@ -482,7 +482,10 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
     dialogTheme: DialogThemeData(
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: line, width: 1.5),
+      ),
       titleTextStyle: TextStyle(
         color: onSurface,
         fontWeight: FontWeight.w800,
@@ -522,7 +525,7 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
       shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
     ),
     listTileTheme: ListTileThemeData(
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
       iconColor: colorScheme.primary,
       titleTextStyle: TextStyle(
         color: onSurface,
@@ -543,7 +546,7 @@ ThemeData buildAppTheme(AppThemeSpec spec, AppBrightnessMode mode) {
       backgroundColor: surface,
       surfaceTintColor: Colors.transparent,
       shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(26)),
+        borderRadius: BorderRadius.vertical(top: Radius.circular(16)),
       ),
     ),
     textTheme: base.textTheme

@@ -277,7 +277,7 @@ class _HueSliderPicker extends StatelessWidget {
         Container(
           height: 40,
           decoration: BoxDecoration(
-            borderRadius: BorderRadius.circular(20),
+            borderRadius: BorderRadius.circular(14),
             gradient: LinearGradient(
               colors: List<Color>.generate(
                 360 ~/ 10,
@@ -465,7 +465,7 @@ class _ThemePreviewCard extends StatelessWidget {
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          borderRadius: BorderRadius.circular(24),
+          borderRadius: BorderRadius.circular(14),
           onTap: onTap,
           child: Ink(
             decoration: BoxDecoration(
@@ -474,7 +474,7 @@ class _ThemePreviewCard extends StatelessWidget {
                 end: Alignment.bottomRight,
                 colors: spec.heroGradient,
               ),
-              borderRadius: BorderRadius.circular(24),
+              borderRadius: BorderRadius.circular(14),
               border: Border.all(
                 color: selected
                     ? foreground.withValues(alpha: 0.95)
