@@ -347,6 +347,30 @@ if ($seconds > $MAX_SECONDS + 1) {
     stt_error('Audio too long (max ' . $MAX_SECONDS . 's).', 413);
 }
 
+/* Silence gate: never spend a provider call (or risk a Whisper
+   "subscribe to the channel" hallucination) on a quiet segment. */
+$sumSq = 0.0;
+$limit = min($samples, (int) ($STT['silence_probe_samples'] ?? 24000));
+for ($i = 0; $i < $limit; $i++) {
+    $v = unpack('v', $pcm16, $i * 2)[1];
+    if ($v >= 32768) {
+        $v -= 65536;
+    }
+    $f = $v / 32768.0;
+    $sumSq += $f * $f;
+}
+$rms = $limit > 0 ? sqrt($sumSq / $limit) : 0.0;
+if ($rms < (float) ($STT['silence_rms'] ?? 0.006)) {
+    stt_json([
+        'ok' => true,
+        'text' => '',
+        'no_speech' => true,
+        'reason' => 'silence',
+        'provider' => null,
+        'rms' => round($rms, 4),
+    ]);
+}
+
 if (!empty($CONFIG['router_token'])) {
     $sent = (string) ($_SERVER['HTTP_X_ROUTER_TOKEN'] ?? '');
     if (!hash_equals((string) $CONFIG['router_token'], $sent)) {

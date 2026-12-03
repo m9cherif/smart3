@@ -47,6 +47,8 @@ $config = [
         'max_seconds'       => 30,
         'max_total_seconds' => 45,
         'min_samples'       => 3200,   // ignore clips shorter than 0.2 s
+        'silence_rms'       => 0.006,  // quieter segments skip providers
+        'silence_probe_samples' => 24000,
         'provider_timeout'  => 18,
         'health_ttl'        => 600,
     ],
