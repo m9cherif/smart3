@@ -5,7 +5,8 @@
 
 $root = '/home/u170282392/domains/smart.chrif.net/public_html';
 $base = 'https://raw.githubusercontent.com/m9cherif/smart3/master/site_smart/';
-$files = ['index.html', 'api.php', 'auth.php', 'db.php', 'config.php', 'ocr.php', 'stt.php', 'stt_registry.php', '.htaccess', 'runtime/.htaccess', 'version.json'];
+$files = ['index.html', 'api.php', 'auth.php', 'db.php', 'config.php', 'ocr.php',
+    'probe_host.php', 'stt.php', 'stt_registry.php', '.htaccess', 'runtime/.htaccess', 'version.json'];
 
 // APK artifacts: add the filename here when publishing a release, e.g.
 // 'downloads/smart_student_ai-1.0.1+2.apk' (keep version.json in sync).
