@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "7e65a492c2d39732eeb3752dddfcfcd022d17da5449a6d6caa8a9883047e1769",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.9%2B10/smart_student_ai-1.0.9%2B10.apk",
-  "build": 10,
-  "notes": "fix: keep dictation text faithful and move AI OCR repair to Learning Hub",
-  "patch_from_build": 9,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.9%2B10/smart_student_ai-1.0.9%2B10-update.delta",
-  "version": "1.0.9"
+  "apk_sha256": "8709a2f122aa818ae43b870adbf6011e74e2503812c5344b4330dc2d3a4054a4",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.10%2B11/smart_student_ai-1.0.10%2B11.apk",
+  "build": 11,
+  "notes": "feat: move photo sources into the Learning Hub",
+  "patch_from_build": 10,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.10%2B11/smart_student_ai-1.0.10%2B11-update.delta",
+  "version": "1.0.10"
 }
