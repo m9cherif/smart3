@@ -432,9 +432,12 @@ foreach ($providers as $p) {
 
     $ms = (int) round((microtime(true) - $t0) * 1000);
     $parsedText = '';
+    $validJson = false;
     if ($err === '' && $code >= 200 && $code < 300) {
         $json = json_decode($resp, true);
         if (is_array($json)) {
+            $validJson = array_key_exists('text', $json)
+                || (isset($json[0]) && is_array($json[0]) && array_key_exists('text', $json[0]));
             $parsedText = (string) ($json['text'] ?? '');
             if ($parsedText === '' && isset($json[0]['text'])) {
                 $parsedText = (string) $json[0]['text'];
@@ -443,14 +446,14 @@ foreach ($providers as $p) {
     }
     $parsedText = trim(preg_replace('/\s+/u', ' ', $parsedText) ?? '');
 
-    if ($err === '' && $code >= 200 && $code < 300 && $parsedText !== '') {
+    if ($err === '' && $code >= 200 && $code < 300 && ($validJson || $parsedText !== '')) {
         $state[$p['id']] = [
             'last_success' => gmdate('c'),
             'last_latency_ms' => $ms,
             'last_error' => null,
             'fail_until' => null,
         ];
-        $attempts[] = ['id' => $p['id'], 'ok' => true, 'ms' => $ms];
+        $attempts[] = ['id' => $p['id'], 'ok' => true, 'ms' => $ms, 'no_speech' => $parsedText === ''];
         $winner = $p;
         $text = $parsedText;
         break;
@@ -497,7 +500,7 @@ stt_json([
     'model' => $winner['model'],
     'language' => $language,
     'duration_s' => round($seconds, 2),
-    'no_speech' => false,
+    'no_speech' => $text === '',
     'attempts' => $attempts,
     'x_router' => [
         'router' => 'smart-student-stt',
