@@ -594,6 +594,12 @@ class AppStrings {
     ar: 'الصور والمصادر',
   );
 
+  String get dictationSourcesInHub => _pick(
+    en: 'Add text or photos in the Learning Hub, then start dictation.',
+    fr: 'Ajoute du texte ou des photos dans le Hub d apprentissage, puis lance la dictee.',
+    ar: 'أضف نصاً أو صوراً في مركز التعلم ثم ابدأ الإملاء.',
+  );
+
   String get dictationNoSources => _pick(
     en: 'No photos yet. Add one or more photos to extract their text.',
     fr: 'Aucune photo. Ajoute une ou plusieurs photos pour extraire leur texte.',

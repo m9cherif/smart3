@@ -1,19 +1,15 @@
-import 'dart:io';
-
 import 'package:flutter/material.dart';
-import 'package:file_picker/file_picker.dart';
-import 'package:image_picker/image_picker.dart';
 
 import 'package:smart_student_ai/app_controller.dart';
 import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/database_service.dart';
 import 'package:smart_student_ai/app_customization_panel.dart';
 import 'package:smart_student_ai/student_progress_card.dart';
-import 'package:smart_student_ai/google_ocr_service.dart';
 import 'package:smart_student_ai/ai_service.dart';
 import 'package:smart_student_ai/speech_service.dart';
 import 'package:smart_student_ai/interactive_quiz_dialog.dart';
 import 'dictation_screen.dart';
+import 'source_text_panel.dart';
 import 'planner_screen.dart';
 import 'package:smart_student_ai/auth_service.dart';
 import 'package:smart_student_ai/profile_screen.dart';
@@ -36,13 +32,11 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
 
   // Learning Hub controllers and services
   final TextEditingController _inputTextController = TextEditingController();
-  final ImagePicker _imagePicker = ImagePicker();
-  final GoogleOCRService _ocrService = GoogleOCRService();
+  final GlobalKey<SourceTextPanelState> _sourcesKey =
+      GlobalKey<SourceTextPanelState>();
   final SpeechService _speechService = SpeechService();
-  bool _isProcessingImage = false;
   bool _isGeneratingSummary = false;
   bool _isGeneratingQuiz = false;
-  bool _isProcessingPDF = false;
   bool _isListening = false;
 
   late AnimationController _heroAnimationController;
@@ -158,200 +152,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   }
 
   // Learning Hub functionality
-  Future<void> _openTextDialog() async {
-    final strings = AppStrings.of(context);
-    final result = await showDialog<String>(
-      context: context,
-      builder: (BuildContext context) {
-        final controller = TextEditingController()
-          ..text = _inputTextController.text;
-        return AlertDialog(
-          title: Text(strings.hubTypeYourText),
-          content: SizedBox(
-            width: 400,
-            child: TextField(
-              controller: controller,
-              minLines: 6,
-              maxLines: 12,
-              decoration: InputDecoration(
-                hintText: strings.hubEnterHint,
-                border: const OutlineInputBorder(),
-              ),
-            ),
-          ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.of(context).pop(),
-              child: Text(strings.hubCancel),
-            ),
-            FilledButton(
-              onPressed: () => Navigator.of(context).pop(controller.text),
-              child: Text(strings.hubDone),
-            ),
-          ],
-        );
-      },
-    );
-
-    if (result != null) {
-      setState(() {
-        _inputTextController.text = result;
-      });
-    }
-  }
-
-  Future<void> _pickFile() async {
-    final strings = AppStrings.of(context);
-    try {
-      final result = await FilePicker.platform
-          .pickFiles(
-            type: FileType.custom,
-            allowedExtensions: ['txt', 'pdf', 'doc', 'docx'],
-            withData: true,
-          )
-          .timeout(const Duration(seconds: 30), onTimeout: () => null);
-
-      final picked = (result == null || result.files.isEmpty)
-          ? null
-          : result.files.single;
-
-      if (picked == null) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).noFileSelected)),
-        );
-        return;
-      }
-
-      var path = picked.path ?? '';
-      if (path.isEmpty && picked.bytes != null) {
-        final safeName = picked.name.isEmpty
-            ? 'picked_${DateTime.now().millisecondsSinceEpoch}'
-            : picked.name;
-        final tempPath =
-            '${Directory.systemTemp.path}${Platform.pathSeparator}$safeName';
-        await File(tempPath).writeAsBytes(picked.bytes!, flush: true);
-        path = tempPath;
-      }
-
-      if (path.isEmpty) {
-        if (!mounted) return;
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).fileReadFailed)),
-        );
-        return;
-      }
-
-      final file = File(path);
-
-      setState(() {
-        _isProcessingPDF = true;
-        _inputTextController.clear();
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(strings.hubProcessingProgress(file.path.split('/').last)),
-            duration: const Duration(seconds: 2),
-          ),
-        );
-      }
-
-      try {
-        // Extract text from the file (PDF or text)
-        final text = await AIService.extractTextFromFile(file);
-
-        if (!mounted) return;
-        setState(() {
-          _inputTextController.text = text;
-          _isProcessingPDF = false;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(
-              content: Text(strings.hubDetectionSuccess),
-              duration: const Duration(seconds: 3),
-            ),
-          );
-        }
-      } catch (e) {
-        if (!mounted) return;
-        setState(() {
-          _isProcessingPDF = false;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(AppStrings.of(context).extractTextError(e))),
-          );
-        }
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isProcessingPDF = false;
-      });
-
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).fileLoadError(e))));
-      }
-    }
-  }
-
-  Future<void> _pickImage(ImageSource source) async {
-    final strings = AppStrings.of(context);
-    final language = _languageCode();
-    try {
-      final image = await _imagePicker
-          .pickImage(source: source)
-          .timeout(const Duration(seconds: 30), onTimeout: () => null);
-      if (image != null) {
-        setState(() {
-          _isProcessingImage = true;
-        });
-
-        final raw =
-            await _ocrService.readText(image.path, language: language);
-        // Repair OCR mistakes here, in the Learning Hub: the AI fixes errors
-        // but keeps the text complete instead of summarising it.
-        final corrected =
-            await AIService.correctOcrText(raw, language: language);
-        if (!mounted) return;
-        setState(() {
-          _inputTextController.text = corrected;
-          _isProcessingImage = false;
-        });
-
-        if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(strings.hubImageSuccess)),
-          );
-        }
-      } else if (mounted) {
-        setState(() {
-          _isProcessingImage = false;
-        });
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(AppStrings.of(context).imagePickCancelled)),
-        );
-      }
-    } catch (e) {
-      if (!mounted) return;
-      setState(() {
-        _isProcessingImage = false;
-      });
-      if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).imageProcessError(e))));
-      }
-    }
-  }
-
   String _languageCode() {
     switch (AppScope.of(context).language) {
       case AppLanguage.arabic:
@@ -360,37 +160,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         return 'fr';
       case AppLanguage.english:
         return 'en';
-    }
-  }
-
-  Future<void> _showImageSourceDialog() async {
-    final strings = AppStrings.of(context);
-    final ImageSource? source = await showDialog<ImageSource>(
-      context: context,
-      builder: (BuildContext context) {
-        return AlertDialog(
-          title: Text(strings.hubSelectSource),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: <Widget>[
-              ListTile(
-                leading: const Icon(Icons.photo_camera),
-                title: Text(strings.hubCamera),
-                onTap: () => Navigator.of(context).pop(ImageSource.camera),
-              ),
-              ListTile(
-                leading: const Icon(Icons.photo_library),
-                title: Text(strings.hubGallery),
-                onTap: () => Navigator.of(context).pop(ImageSource.gallery),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-
-    if (source != null) {
-      await _pickImage(source);
     }
   }
 
@@ -415,9 +184,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       );
 
       if (text.isNotEmpty && !text.startsWith('Error')) {
-        setState(() {
-          _inputTextController.text = text;
-        });
+        _sourcesKey.currentState?.addText(text);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
             SnackBar(content: Text(strings.hubSpeakSuccess)),
@@ -646,38 +413,15 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> _handleDictationModuleClick() async {
     final strings = AppStrings.of(context);
     final hubText = _inputTextController.text.trim();
-    
+
     if (hubText.isEmpty) {
-      _openModule(const DictationScreen());
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(strings.dictationSourcesInHub)),
+      );
       return;
     }
 
-    final choice = await showDialog<int>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: Text(strings.dictationImportTitle),
-        content: Text(strings.dictationImportMessage),
-        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(dialogContext, 0),
-            child: Text(strings.dictationImportNew),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(dialogContext, 1),
-            child: Text(strings.dictationImportHub),
-          ),
-        ],
-      ),
-    );
-
-    if (!mounted || choice == null) return;
-
-    if (choice == 1) {
-      _openModule(DictationScreen(initialText: hubText));
-    } else {
-      _openModule(const DictationScreen());
-    }
+    await _openModule(DictationScreen(initialText: hubText));
   }
 
   @override
@@ -1301,70 +1045,22 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                  ),
                                ),
                               const SizedBox(height: 12),
-                              TextField(
-                                controller: _inputTextController,
-                                minLines: 4,
-                                maxLines: 6,
-                                enabled: !_isProcessingPDF,
-                                decoration: InputDecoration(
-                                   hintText: _isProcessingPDF
-                                       ? strings.hubProcessingPDF
-                                       : strings.hubEnterHint,
-                                  border: OutlineInputBorder(
-                                    borderRadius: BorderRadius.circular(12),
-                                  ),
-                                  filled: true,
-                                  fillColor: _isProcessingPDF
-                                      ? Theme.of(
-                                          context,
-                                        ).disabledColor.withValues(alpha: 0.1)
-                                      : colorScheme.surface,
-                                ),
+                              SourceTextPanel(
+                                key: _sourcesKey,
+                                languageCode: _languageCode,
+                                onTextChanged: (String text) {
+                                  if (_inputTextController.text != text) {
+                                    _inputTextController.text = text;
+                                  }
+                                },
                               ),
-                              const SizedBox(height: 16),
-                              Wrap(
-                                spacing: 10,
-                                runSpacing: 10,
-                                children: <Widget>[
-                                  ElevatedButton.icon(
-                                    onPressed: _isProcessingImage || _isProcessingPDF
-                                        ? null
-                                        : _openTextDialog,
-                                    icon: const Icon(Icons.edit_note_rounded),
-                                     label: Text(strings.hubTypeTextButton),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: _isProcessingImage || _isProcessingPDF
-                                        ? null
-                                        : _pickFile,
-                                    icon: const Icon(Icons.folder_open_rounded),
-                                     label: Text(strings.hubUploadFileButton),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: _isProcessingImage || _isProcessingPDF
-                                        ? null
-                                        : () => _showImageSourceDialog(),
-                                    icon: _isProcessingPDF
-                                        ? const Icon(Icons.hourglass_empty)
-                                        : const Icon(
-                                            Icons.photo_camera_outlined,
-                                          ),
-                                     label: Text(
-                                       _isProcessingPDF
-                                           ? strings.hubProcessing
-                                           : strings.hubScanImageButton,
-                                     ),
-                                  ),
-                                  OutlinedButton.icon(
-                                    onPressed: _isProcessingImage || _isProcessingPDF || _isListening
-                                        ? null
-                                        : _speakText,
-                                    icon: _isListening
-                                        ? const Icon(Icons.graphic_eq_rounded)
-                                        : const Icon(Icons.mic_none_rounded),
-                                    label: Text(strings.hubSpeakTextButton),
-                                  ),
-                                ],
+                              const SizedBox(height: 12),
+                              OutlinedButton.icon(
+                                onPressed: _isListening ? null : _speakText,
+                                icon: _isListening
+                                    ? const Icon(Icons.graphic_eq_rounded)
+                                    : const Icon(Icons.mic_none_rounded),
+                                label: Text(strings.hubSpeakTextButton),
                               ),
                             ],
                           ),
