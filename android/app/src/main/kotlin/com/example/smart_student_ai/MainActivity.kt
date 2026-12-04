@@ -1,7 +1,9 @@
 package com.example.smart_student_ai
 
 import android.content.Intent
+import android.media.AudioAttributes
 import android.media.AudioManager
+import android.media.RingtoneManager
 import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
@@ -23,14 +25,16 @@ class MainActivity : FlutterActivity() {
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "play" -> {
-                        when (call.argument<String>("cue")) {
-                            "error" -> playTone(ToneGenerator.TONE_PROP_BEEP2, 240)
+                        val played = when (call.argument<String>("cue")) {
+                            "wrong" -> playTone(ToneGenerator.TONE_PROP_BEEP2, 260)
+                            "missed" -> playTone(ToneGenerator.TONE_SUP_ERROR, 320)
                             "added" -> playTone(ToneGenerator.TONE_PROP_BEEP, 140)
                             else -> {
                                 result.error("bad_cue", "unknown cue", null)
                                 return@setMethodCallHandler
                             }
                         }
+                        if (!played) playFallbackTone()
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -93,13 +97,30 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun playTone(type: Int, durationMs: Int) {
-        try {
+    private fun playTone(type: Int, durationMs: Int): Boolean {
+        return try {
             val generator = toneGenerator
-                ?: ToneGenerator(AudioManager.STREAM_MUSIC, 90).also { toneGenerator = it }
+                ?: ToneGenerator(
+                    AudioAttributes.Builder()
+                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                        .build(),
+                    100
+                ).also { toneGenerator = it }
             generator.startTone(type, durationMs)
         } catch (_: Exception) {
-            // Some devices have no tone generator; feedback is best-effort.
+            false
+        }
+    }
+
+    // Some devices mute the tone generator while the microphone is open, so
+    // fall back to the notification stream, which has its own volume.
+    private fun playFallbackTone() {
+        try {
+            val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
+            RingtoneManager.getRingtone(applicationContext, uri)?.play()
+        } catch (_: Exception) {
+            // Feedback stays best-effort.
         }
     }
 

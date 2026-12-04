@@ -7,8 +7,8 @@ import 'package:flutter/services.dart';
 import 'package:smart_student_ai/dictation_monitor.dart';
 
 /// Plays the short sound and vibration that tell the reader to correct
-/// themselves: a double buzz for a wrong or skipped word, a single buzz for an
-/// added word.
+/// themselves: a distinct cue for a wrong word, a skipped word and an added
+/// word.
 class DictationFeedback {
   DictationFeedback._();
 
@@ -37,11 +37,16 @@ class DictationFeedback {
 
     if (Platform.isIOS || Platform.isMacOS) {
       try {
-        await SystemSound.play(
-          cue == DictationCue.error
-              ? SystemSoundType.alert
-              : SystemSoundType.click,
-        );
+        switch (cue) {
+          case DictationCue.wrong:
+            await SystemSound.play(SystemSoundType.alert);
+          case DictationCue.missed:
+            await SystemSound.play(SystemSoundType.alert);
+            await Future<void>.delayed(const Duration(milliseconds: 160));
+            await SystemSound.play(SystemSoundType.alert);
+          case DictationCue.added:
+            await SystemSound.play(SystemSoundType.click);
+        }
       } catch (error) {
         debugPrint('DictationFeedback: sound failed: $error');
       }
@@ -51,12 +56,15 @@ class DictationFeedback {
   static Future<void> _haptics(DictationCue cue) async {
     if (!(Platform.isAndroid || Platform.isIOS)) return;
     try {
-      if (cue == DictationCue.error) {
-        await HapticFeedback.heavyImpact();
-        await Future<void>.delayed(const Duration(milliseconds: 130));
-        await HapticFeedback.heavyImpact();
-      } else {
-        await HapticFeedback.mediumImpact();
+      switch (cue) {
+        case DictationCue.wrong:
+          await HapticFeedback.heavyImpact();
+          await Future<void>.delayed(const Duration(milliseconds: 130));
+          await HapticFeedback.heavyImpact();
+        case DictationCue.missed:
+          await HapticFeedback.heavyImpact();
+        case DictationCue.added:
+          await HapticFeedback.mediumImpact();
       }
     } catch (error) {
       debugPrint('DictationFeedback: haptics failed: $error');

@@ -14,13 +14,13 @@ void main() {
     test('flags a wrong word once it is final', () {
       final monitor = DictationMonitor(expectedText: 'the cat sat');
       expect(monitor.update('the hat'), isNull);
-      expect(monitor.update('the hat sat'), DictationCue.error);
+      expect(monitor.update('the hat sat'), DictationCue.wrong);
     });
 
     test('does not judge the provisional last word', () {
       final monitor = DictationMonitor(expectedText: 'a b c');
       expect(monitor.update('a x'), isNull);
-      expect(monitor.update('a x c'), DictationCue.error);
+      expect(monitor.update('a x c'), DictationCue.wrong);
     });
 
     test('distinguishes added words from errors', () {
@@ -29,16 +29,32 @@ void main() {
       expect(monitor.update('the big cat sat'), DictationCue.added);
     });
 
-    test('flags a skipped word as an error', () {
+    test('flags a skipped word as missed', () {
       final monitor = DictationMonitor(expectedText: 'the big cat sat');
       expect(monitor.update('the cat'), isNull);
-      expect(monitor.update('the cat sat'), DictationCue.error);
+      expect(monitor.update('the cat sat'), DictationCue.missed);
+    });
+
+    test('flags a wrong word as wrong, not missed', () {
+      final monitor = DictationMonitor(expectedText: 'the cat sat');
+      expect(monitor.update('the hat'), isNull);
+      expect(monitor.update('the hat sat'), DictationCue.wrong);
+    });
+
+    test('reports a skipped word before a later added word', () {
+      final monitor = DictationMonitor(
+        expectedText: 'one two three four',
+        minCueGap: Duration.zero,
+      );
+      expect(monitor.update('one three'), isNull);
+      expect(monitor.update('one three four extra'), DictationCue.missed);
+      expect(monitor.flush('one three four extra'), DictationCue.added);
     });
 
     test('reports each mistake only once', () {
       final monitor = DictationMonitor(expectedText: 'the cat sat');
       monitor.update('the hat');
-      expect(monitor.update('the hat sat'), DictationCue.error);
+      expect(monitor.update('the hat sat'), DictationCue.wrong);
       expect(monitor.update('the hat sat down'), isNull);
     });
 
@@ -49,17 +65,17 @@ void main() {
         clock: () => now,
       );
       expect(monitor.update('one xx'), isNull);
-      expect(monitor.update('one xx three'), DictationCue.error);
+      expect(monitor.update('one xx three'), DictationCue.wrong);
       now = now.add(const Duration(milliseconds: 150));
       expect(monitor.update('one xx three yy'), isNull);
       now = now.add(const Duration(seconds: 1));
-      expect(monitor.update('one xx three yy five'), DictationCue.error);
+      expect(monitor.update('one xx three yy five'), DictationCue.wrong);
     });
 
     test('flush evaluates the last word', () {
       final monitor = DictationMonitor(expectedText: 'hello world');
       expect(monitor.update('hello'), isNull);
-      expect(monitor.flush('hello word'), DictationCue.error);
+      expect(monitor.flush('hello word'), DictationCue.wrong);
     });
 
     test('ignores an empty passage', () {
@@ -80,7 +96,7 @@ void main() {
       spoken[150] = 'wrong';
       expect(
         monitor.update(spoken.sublist(0, 152).join(' ')),
-        DictationCue.error,
+        DictationCue.wrong,
       );
     });
   });

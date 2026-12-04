@@ -88,53 +88,138 @@ class SpeechService {
 
   /// Streams the platform recognizer's partial results. Throws when the
   /// device has no recognizer, so callers can fall back to the router.
+  ///
+  /// In [continuous] mode the platform session is restarted after every
+  /// pause/final result instead of ending the dictation, and the new
+  /// hypothesis is merged with the text already captured. This keeps a
+  /// session alive when the reader pauses to think.
   Future<String> _recordWithDevice(
     Duration maxDuration,
     String language,
-    ValueChanged<String> onText,
-  ) async {
-    final completer = Completer<String>();
-    _deviceCompleter = completer;
+    ValueChanged<String> onText, {
+    bool continuous = false,
+  }) async {
     _rtActive = true;
     _deviceActive = true;
     _rtText = '';
     _rtOnText = onText;
 
-    await _device.listen(
-      onResult: (SpeechRecognitionResult result) {
-        final text = result.recognizedWords.trim();
-        if (text.isNotEmpty) {
-          _rtText = text;
-          _rtOnText?.call(text);
-        }
-        if (result.finalResult && !completer.isCompleted) {
-          completer.complete(text);
-        }
-      },
-      listenOptions: SpeechListenOptions(
-        localeId: _localeId(language),
-        listenFor: maxDuration,
-        pauseFor: const Duration(seconds: 3),
-        partialResults: true,
-        cancelOnError: true,
-        listenMode: ListenMode.dictation,
-      ),
-    );
-
+    final deadline = DateTime.now().add(maxDuration);
     try {
-      return await completer.future.timeout(
-        maxDuration + const Duration(seconds: 2),
-        onTimeout: () {
-          _device.stop();
-          return _rtText.trim();
-        },
-      );
+      while (_deviceActive) {
+        final remaining = deadline.difference(DateTime.now());
+        if (remaining <= Duration.zero) break;
+
+        final segment = await _listenDeviceSegment(remaining, language, onText);
+        if (!_deviceActive || !continuous) break;
+
+        if (segment.trim().isEmpty) {
+          // The recognizer timed out without speech; wait briefly so a silent
+          // stretch does not spin the platform recognizer.
+          await Future<void>.delayed(const Duration(milliseconds: 400));
+        }
+      }
     } finally {
       _deviceActive = false;
       _rtActive = false;
       _deviceCompleter = null;
+      try {
+        await _device.stop();
+      } catch (_) {
+        // Recognizer may already be idle.
+      }
     }
+    return _rtText.trim();
   }
+
+  Future<String> _listenDeviceSegment(
+    Duration listenFor,
+    String language,
+    ValueChanged<String> onText,
+  ) async {
+    final before = _rtText;
+    final completer = Completer<String>();
+    _deviceCompleter = completer;
+
+    void finish(String value) {
+      if (!completer.isCompleted) completer.complete(value);
+    }
+
+    try {
+      await _device.listen(
+        onResult: (SpeechRecognitionResult result) {
+          final text = result.recognizedWords.trim();
+          if (text.isNotEmpty) {
+            _rtText = _mergeTranscript(before, text);
+            _rtOnText?.call(_rtText);
+          }
+          if (result.finalResult) finish(text);
+        },
+        listenOptions: SpeechListenOptions(
+          localeId: _localeId(language),
+          listenFor: listenFor,
+          // A longer silence window means a short pause no longer ends the
+          // session on Android.
+          pauseFor: const Duration(seconds: 8),
+          partialResults: true,
+          cancelOnError: false,
+          listenMode: ListenMode.dictation,
+        ),
+      );
+    } catch (error) {
+      debugPrint('Device STT listen failed: $error');
+      finish('');
+      return '';
+    }
+
+    final text = await completer.future.timeout(
+      listenFor + const Duration(seconds: 2),
+      onTimeout: () {
+        _device.stop();
+        return '';
+      },
+    );
+
+    if (_deviceActive) {
+      try {
+        await _device.stop();
+      } catch (_) {
+        // Recognizer may already be idle.
+      }
+    }
+    return text;
+  }
+
+  /// Joins a new hypothesis to the text captured so far, removing the words
+  /// the recognizer repeats when it restarts.
+  static String _mergeTranscript(String base, String addition) {
+    final b = base.trim();
+    final a = addition.trim();
+    if (b.isEmpty) return a;
+    if (a.isEmpty) return b;
+
+    final baseWords = b.split(RegExp(r'\s+'));
+    final addWords = a.split(RegExp(r'\s+'));
+    final limit = math.min(math.min(baseWords.length, addWords.length), 12);
+    for (var overlap = limit; overlap > 0; overlap--) {
+      var same = true;
+      for (var i = 0; i < overlap; i++) {
+        if (_normalizeWord(baseWords[baseWords.length - overlap + i]) !=
+            _normalizeWord(addWords[i])) {
+          same = false;
+          break;
+        }
+      }
+      if (same) {
+        return <String>[...baseWords, ...addWords.sublist(overlap)].join(' ');
+      }
+    }
+    return '$b $a';
+  }
+
+  static String _normalizeWord(String word) => word
+      .toLowerCase()
+      .replaceAll(RegExp(r'[^\p{L}\p{N}]', unicode: true), '');
 
   static String _currentLangCode() {
     switch (AppController.currentLanguage) {
@@ -205,7 +290,12 @@ class SpeechService {
     final language = _currentLangCode();
     if (await _initDevice()) {
       try {
-        return await _recordWithDevice(maxDuration, language, onText);
+        return await _recordWithDevice(
+          maxDuration,
+          language,
+          onText,
+          continuous: true,
+        );
       } catch (error) {
         debugPrint('Device STT failed ($error); using server router.');
         if (_rtText.trim().isNotEmpty) return _rtText.trim();
