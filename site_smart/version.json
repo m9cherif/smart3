@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "da6d386a81c6f1aa9f4d380b709a635a7be5467e3493b9a054a517b5246a6b88",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.15%2B16/smart_student_ai-1.0.15%2B16.apk",
-  "build": 16,
-  "notes": "feat(ios): add iOS platform target and CI archive build feat(stt): keyless on-device recognizer as default, server router as fallback feat(stt): add Gemini, Mis",
-  "patch_from_build": 15,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.15%2B16/smart_student_ai-1.0.15%2B16-update.delta",
-  "version": "1.0.15"
+  "apk_sha256": "02291043d3f6aa0ee4e4baea70a24a89374fee0a10222dc9cf8b7ea942eeeb45",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.16%2B17/smart_student_ai-1.0.16%2B17.apk",
+  "build": 17,
+  "notes": "feat(dictation): beep and vibrate on wrong or added words while reading feat(ios): add iOS platform target and CI archive build",
+  "patch_from_build": 16,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.16%2B17/smart_student_ai-1.0.16%2B17-update.delta",
+  "version": "1.0.16"
 }
