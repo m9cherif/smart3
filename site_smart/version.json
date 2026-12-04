@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "3b6735cd25029c342758cc764faca69a8aa0697854bdc58932923a56004f4b10",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.14%2B15/smart_student_ai-1.0.14%2B15.apk",
-  "build": 15,
-  "notes": "feat(stt): add Gemini, Mistral, Cloudflare, Deepgram, NVIDIA, ElevenLabs, SiliconFlow providers feat(stt): make worker HF Spaces ready (port 7860, cpu torch, RE",
-  "patch_from_build": 14,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.14%2B15/smart_student_ai-1.0.14%2B15-update.delta",
-  "version": "1.0.14"
+  "apk_sha256": "e0fbb5a46a37eee7e026b4c96b129610ad24ad327a14b780920f9f7878fe0ae2",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.15%2B16/smart_student_ai-1.0.15%2B16.apk",
+  "build": 16,
+  "notes": "feat(stt): keyless on-device recognizer as default, server router as fallback feat(stt): add Gemini, Mistral, Cloudflare, Deepgram, NVIDIA, ElevenLabs, SiliconF",
+  "patch_from_build": 15,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.15%2B16/smart_student_ai-1.0.15%2B16-update.delta",
+  "version": "1.0.15"
 }
