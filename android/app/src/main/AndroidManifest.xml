@@ -63,6 +63,10 @@
             <action android:name="android.intent.action.PROCESS_TEXT"/>
             <data android:mimeType="text/plain"/>
         </intent>
+        <!-- On-device speech recognition (keyless, no account). -->
+        <intent>
+            <action android:name="android.speech.RecognitionService"/>
+        </intent>
     </queries>
     <uses-permission android:name="android.permission.INTERNET"/>
     <!-- Lets the in-app updater hand the rebuilt APK to the system installer. -->

@@ -8,6 +8,7 @@ list(APPEND FLUTTER_PLUGIN_LIST
   local_notifier
   record_windows
   screen_retriever_windows
+  speech_to_text_windows
   tray_manager
   url_launcher_windows
   window_manager

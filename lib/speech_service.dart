@@ -5,6 +5,9 @@ import 'dart:typed_data';
 
 import 'package:flutter/material.dart';
 import 'package:record/record.dart';
+import 'package:speech_to_text/speech_recognition_error.dart';
+import 'package:speech_to_text/speech_recognition_result.dart';
+import 'package:speech_to_text/speech_to_text.dart';
 import 'package:path_provider/path_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:smart_student_ai/ai_service.dart';
@@ -23,6 +26,14 @@ class SpeechService {
   final AudioRecorder _recorder = AudioRecorder();
   bool _isAiRecording = false;
 
+  // Keyless on-device recognizer (Android/iOS/Windows/macOS). No account,
+  // no API key and no server round-trip: realtime partials come straight
+  // from the platform SpeechRecognizer.
+  final SpeechToText _device = SpeechToText();
+  bool _deviceReady = false;
+  bool _deviceActive = false;
+  Completer<String>? _deviceCompleter;
+
   // Realtime capture state.
   StreamSubscription<Uint8List>? _rtSub;
   final List<int> _rtChunk = <int>[];
@@ -40,6 +51,89 @@ class SpeechService {
     if (code.startsWith('ar')) return 'ar';
     if (code.startsWith('fr')) return 'fr';
     return 'en';
+  }
+
+  static String _localeId(String language) {
+    switch (language) {
+      case 'ar':
+        return 'ar_SA';
+      case 'fr':
+        return 'fr_FR';
+      default:
+        return 'en_US';
+    }
+  }
+
+  Future<bool> _initDevice() async {
+    if (_deviceReady) return true;
+    try {
+      _deviceReady = await _device.initialize(
+        onError: (SpeechRecognitionError error) {
+          debugPrint('Device STT error: ${error.errorMsg}');
+          final completer = _deviceCompleter;
+          if (completer != null && !completer.isCompleted) {
+            completer.completeError(
+              AiException('Device STT: ${error.errorMsg}'),
+            );
+          }
+        },
+        onStatus: (String status) => debugPrint('Device STT status: $status'),
+      );
+    } catch (error) {
+      debugPrint('Device STT unavailable: $error');
+      _deviceReady = false;
+    }
+    return _deviceReady;
+  }
+
+  /// Streams the platform recognizer's partial results. Throws when the
+  /// device has no recognizer, so callers can fall back to the router.
+  Future<String> _recordWithDevice(
+    Duration maxDuration,
+    String language,
+    ValueChanged<String> onText,
+  ) async {
+    final completer = Completer<String>();
+    _deviceCompleter = completer;
+    _rtActive = true;
+    _deviceActive = true;
+    _rtText = '';
+    _rtOnText = onText;
+
+    await _device.listen(
+      onResult: (SpeechRecognitionResult result) {
+        final text = result.recognizedWords.trim();
+        if (text.isNotEmpty) {
+          _rtText = text;
+          _rtOnText?.call(text);
+        }
+        if (result.finalResult && !completer.isCompleted) {
+          completer.complete(text);
+        }
+      },
+      listenOptions: SpeechListenOptions(
+        localeId: _localeId(language),
+        listenFor: maxDuration,
+        pauseFor: const Duration(seconds: 3),
+        partialResults: true,
+        cancelOnError: true,
+        listenMode: ListenMode.dictation,
+      ),
+    );
+
+    try {
+      return await completer.future.timeout(
+        maxDuration + const Duration(seconds: 2),
+        onTimeout: () {
+          _device.stop();
+          return _rtText.trim();
+        },
+      );
+    } finally {
+      _deviceActive = false;
+      _rtActive = false;
+      _deviceCompleter = null;
+    }
   }
 
   static String _currentLangCode() {
@@ -72,6 +166,15 @@ class SpeechService {
     Duration duration = const Duration(seconds: 5),
     Locale? locale,
   }) async {
+    final language = _langCode(locale);
+    if (await _initDevice()) {
+      try {
+        final text = await _recordWithDevice(duration, language, (_) {});
+        return text.trim();
+      } catch (error) {
+        debugPrint('Device STT failed ($error); using server router.');
+      }
+    }
     debugPrint('Using router speech recognition...');
     return await _recordWithAiSpeech(duration: duration, locale: locale);
   }
@@ -97,6 +200,16 @@ class SpeechService {
     }
     if (!await _recorder.hasPermission()) {
       throw AppStrings(AppController.currentLanguage).micPermissionDenied;
+    }
+
+    final language = _currentLangCode();
+    if (await _initDevice()) {
+      try {
+        return await _recordWithDevice(maxDuration, language, onText);
+      } catch (error) {
+        debugPrint('Device STT failed ($error); using server router.');
+        if (_rtText.trim().isNotEmpty) return _rtText.trim();
+      }
     }
 
     _rtActive = true;
@@ -198,6 +311,21 @@ class SpeechService {
   }
 
   Future<void> stop() async {
+    if (_deviceActive) {
+      _deviceActive = false;
+      _rtActive = false;
+      try {
+        await _device.stop();
+      } catch (_) {
+        // Recognizer may already be idle.
+      }
+      final completer = _deviceCompleter;
+      if (completer != null && !completer.isCompleted) {
+        completer.complete(_rtText.trim());
+      }
+      return;
+    }
+
     if (_rtActive) {
       _rtActive = false;
       _rtTimer?.cancel();
