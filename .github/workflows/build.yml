@@ -34,6 +34,7 @@ jobs:
     name: ${{ matrix.target }} (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
     timeout-minutes: 45
+    continue-on-error: ${{ matrix.target == 'ios' }}
     strategy:
       fail-fast: false
       matrix:
@@ -53,6 +54,14 @@ jobs:
             build_command: flutter build windows --release
             artifact_path: build/windows/x64/runner/Release
             artifact_name: smart3-windows-x64
+          # Unsigned archive: installable only after signing (needs an Apple
+          # Developer account). Kept non-blocking so a macOS/Xcode hiccup can
+          # never stop the Android/desktop releases.
+          - os: macos-latest
+            target: ios
+            build_command: flutter build ipa --release --no-codesign
+            artifact_path: build/ios/archive/Runner.xcarchive
+            artifact_name: smart3-ios-xcarchive
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -219,6 +228,24 @@ jobs:
           path: ${{ matrix.artifact_path }}
           if-no-files-found: error
 
+      - name: Package iOS archive
+        if: matrix.target == 'ios'
+        shell: bash
+        run: |
+          set -euo pipefail
+          VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '[:space:]')
+          mkdir -p dist
+          ditto -c -k --sequesterRsrc --keepParent             build/ios/archive/Runner.xcarchive             "dist/smart_student_ai-${VERSION}-ios.xcarchive.zip"
+          ls -la dist
+
+      - name: Upload iOS archive
+        if: matrix.target == 'ios'
+        uses: actions/upload-artifact@v4
+        with:
+          name: smart3-ios-xcarchive
+          path: dist/*-ios.xcarchive.zip
+          if-no-files-found: error
+
   # Publishes a GitHub Release for the built version: auto-generated notes
   # (the changes since the previous release) plus the Android APK. Runs only
   # on green master pushes; a rebuilt version just refreshes its asset.
@@ -265,6 +292,13 @@ jobs:
           LIN=$(find dist/smart3-linux-appimage -name '*.AppImage' -type f | head -1)
           mv "$LIN" "dist/smart_student_ai-${VERSION}-linux-x64.AppImage"
 
+          # iOS: unsigned xcarchive (the iOS build leg is best-effort, so the
+          # artifact may be absent when that job failed)
+          IOS=$(find dist/smart3-ios-xcarchive -name '*-ios.xcarchive.zip' -type f 2>/dev/null | head -1 || true)
+          if [ -n "$IOS" ]; then
+            mv "$IOS" "dist/smart_student_ai-${VERSION}-ios.xcarchive.zip"
+          fi
+
           ls -la dist
 
       - name: Create or update release
@@ -281,6 +315,9 @@ jobs:
             "dist/smart_student_ai-${VERSION}-linux-x64.AppImage"
             "dist/smart_student_ai-${VERSION}-windows-x64-setup.exe"
           )
+          if [ -f "dist/smart_student_ai-${VERSION}-ios.xcarchive.zip" ]; then
+            ASSETS+=("dist/smart_student_ai-${VERSION}-ios.xcarchive.zip")
+          fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
           else
