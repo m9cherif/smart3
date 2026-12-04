@@ -120,11 +120,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     if (confirm ?? false) {
       final signedOut = await AuthService.instance.logout();
       if (!signedOut && mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(strings.signOutOffline),
-          ),
-        );
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(strings.signOutOffline)));
       }
     }
   }
@@ -177,18 +175,21 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         );
       }
 
-      // Record for up to 30 seconds (standard for short notes)
-      final text = await _speechService.record(
-        duration: const Duration(seconds: 30),
+      final text = await _speechService.recordRealtime(
+        maxDuration: const Duration(seconds: 30),
         locale: AppScope.of(context).locale,
+        onText: (value) {
+          _sourcesKey.currentState?.updateLiveText(value);
+        },
       );
+      _sourcesKey.currentState?.endLiveText(text);
 
       if (text.isNotEmpty && !text.startsWith('Error')) {
         _sourcesKey.currentState?.addText(text);
         if (mounted) {
-          ScaffoldMessenger.of(context).showSnackBar(
-            SnackBar(content: Text(strings.hubSpeakSuccess)),
-          );
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(strings.hubSpeakSuccess)));
         }
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
@@ -215,9 +216,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> _generateSummary() async {
     final strings = AppStrings.of(context);
     if (_inputTextController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.hubSummarizeHint)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(strings.hubSummarizeHint)));
       return;
     }
 
@@ -259,9 +260,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).errorWithDetail(e))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppStrings.of(context).errorWithDetail(e))),
+        );
       }
     } finally {
       if (mounted) {
@@ -275,11 +276,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> _generateQuiz() async {
     final strings = AppStrings.of(context);
     if (_inputTextController.text.trim().isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(strings.hubQuizHint),
-        ),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(strings.hubQuizHint)));
       return;
     }
 
@@ -306,16 +305,14 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         );
       } else if (mounted) {
         ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppStrings.of(context).quizGenerateFailed),
-          ),
+          SnackBar(content: Text(AppStrings.of(context).quizGenerateFailed)),
         );
       }
     } catch (e) {
       if (mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(AppStrings.of(context).errorWithDetail(e))));
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(content: Text(AppStrings.of(context).errorWithDetail(e))),
+        );
       }
     } finally {
       if (mounted) {
@@ -415,9 +412,9 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     final hubText = _inputTextController.text.trim();
 
     if (hubText.isEmpty) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(strings.dictationSourcesInHub)),
-      );
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(strings.dictationSourcesInHub)));
       return;
     }
 
@@ -476,213 +473,195 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
     ];
 
-    final heroColor =
-        themeSpec.heroGradientFor(controller.brightnessMode).first;
+    final heroColor = themeSpec
+        .heroGradientFor(controller.brightnessMode)
+        .first;
 
     return Scaffold(
       body: SafeArea(
-          child: ListView(
-            padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
-            children: <Widget>[
-              AnimatedBuilder(
-                animation: Listenable.merge(<Animation<dynamic>>[
-                  _heroOpacityAnimation,
-                  _heroSlideAnimation,
-                ]),
-                builder: (BuildContext context, Widget? child) {
-                  return Opacity(
-                    opacity: _heroOpacityAnimation.value,
-                    child: SlideTransition(
-                      position: _heroSlideAnimation,
-                      child: Container(
-                        padding: const EdgeInsets.all(24),
-                        decoration: BoxDecoration(
-                          color: heroColor,
-                          borderRadius: BorderRadius.circular(16),
-                          border: Border.all(color: colorScheme.outline, width: 1.5),
-                          boxShadow: const <BoxShadow>[
-                            BoxShadow(
-                              color: Color(0xFFFFE45C),
-                              offset: Offset(0, 6),
-                            ),
-                          ],
+        child: ListView(
+          padding: const EdgeInsets.fromLTRB(20, 18, 20, 28),
+          children: <Widget>[
+            AnimatedBuilder(
+              animation: Listenable.merge(<Animation<dynamic>>[
+                _heroOpacityAnimation,
+                _heroSlideAnimation,
+              ]),
+              builder: (BuildContext context, Widget? child) {
+                return Opacity(
+                  opacity: _heroOpacityAnimation.value,
+                  child: SlideTransition(
+                    position: _heroSlideAnimation,
+                    child: Container(
+                      padding: const EdgeInsets.all(24),
+                      decoration: BoxDecoration(
+                        color: heroColor,
+                        borderRadius: BorderRadius.circular(16),
+                        border: Border.all(
+                          color: colorScheme.outline,
+                          width: 1.5,
                         ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: <Widget>[
-                            Row(
+                        boxShadow: const <BoxShadow>[
+                          BoxShadow(
+                            color: Color(0xFFFFE45C),
+                            offset: Offset(0, 6),
+                          ),
+                        ],
+                      ),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.start,
+                        children: <Widget>[
+                          Row(
+                            children: <Widget>[
+                              // Logo and title inline
+                              Image.asset('logo.png', height: 32, width: 32),
+                              const SizedBox(width: 8),
+                              Expanded(
+                                child: Text(
+                                  strings.heroTitle,
+                                  style: theme.textTheme.headlineMedium
+                                      ?.copyWith(
+                                        color: themeSpec.heroForeground,
+                                        fontWeight: FontWeight.w700,
+                                      ),
+                                ),
+                              ),
+                              const SizedBox(width: 16),
+                              // Settings button
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: themeSpec.heroForeground.withValues(
+                                    alpha: 0.14,
+                                  ),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: IconButton(
+                                  onPressed: () =>
+                                      showAppCustomizationSheet(context),
+                                  tooltip: strings.settingsTooltip,
+                                  icon: Icon(
+                                    Icons.tune_rounded,
+                                    color: themeSpec.heroForeground,
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 8),
+                              // Logout button
+                              DecoratedBox(
+                                decoration: BoxDecoration(
+                                  color: Colors.red.withValues(alpha: 0.14),
+                                  shape: BoxShape.circle,
+                                ),
+                                child: IconButton(
+                                  onPressed: _logout,
+                                  tooltip: strings.logoutLabel,
+                                  icon: Icon(
+                                    Icons.logout_rounded,
+                                    color: themeSpec.heroForeground,
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                          const SizedBox(height: 12),
+                          Text(
+                            _userData != null
+                                ? strings.helloUser(_userData!.name)
+                                : strings.heroSubtitle,
+                            style: theme.textTheme.bodyLarge?.copyWith(
+                              color: themeSpec.heroForeground.withValues(
+                                alpha: 0.92,
+                              ),
+                            ),
+                          ),
+                          if (_cloudProgress != null) ...[
+                            const SizedBox(height: 14),
+                            Wrap(
+                              spacing: 8,
+                              runSpacing: 8,
                               children: <Widget>[
-                                // Logo and title inline
-                                Image.asset('logo.png', height: 32, width: 32),
-                                const SizedBox(width: 8),
-                                Expanded(
-                                  child: Text(
-                                    strings.heroTitle,
-                                    style: theme.textTheme.headlineMedium
-                                        ?.copyWith(
-                                          color: themeSpec.heroForeground,
-                                          fontWeight: FontWeight.w700,
-                                        ),
+                                _heroChip(
+                                  icon: Icons.local_fire_department_rounded,
+                                  label: strings.dayStreakLabel(
+                                    _cloudProgress!.streak,
                                   ),
+                                  color: themeSpec.heroForeground,
                                 ),
-                                const SizedBox(width: 16),
-                                // Settings button
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: themeSpec.heroForeground.withValues(
-                                      alpha: 0.14,
-                                    ),
-                                    shape: BoxShape.circle,
+                                _heroChip(
+                                  icon: Icons.bolt_rounded,
+                                  label: strings.xpTodayLabel(
+                                    _cloudProgress!.todayXp,
+                                    _cloudProgress!.dailyGoal,
                                   ),
-                                  child: IconButton(
-                                    onPressed: () =>
-                                        showAppCustomizationSheet(context),
-                                    tooltip: strings.settingsTooltip,
-                                    icon: Icon(
-                                      Icons.tune_rounded,
-                                      color: themeSpec.heroForeground,
-                                    ),
-                                  ),
+                                  color: themeSpec.heroForeground,
                                 ),
-                                const SizedBox(width: 8),
-                                // Logout button
-                                DecoratedBox(
-                                  decoration: BoxDecoration(
-                                    color: Colors.red.withValues(
-                                      alpha: 0.14,
-                                    ),
-                                    shape: BoxShape.circle,
+                                _heroChip(
+                                  icon: Icons.military_tech_rounded,
+                                  label: strings.levelChipLabel(
+                                    _cloudProgress!.level,
                                   ),
-                                  child: IconButton(
-                                    onPressed: _logout,
-                                    tooltip: strings.logoutLabel,
-                                    icon: Icon(
-                                      Icons.logout_rounded,
-                                      color: themeSpec.heroForeground,
-                                    ),
-                                  ),
+                                  color: themeSpec.heroForeground,
                                 ),
                               ],
                             ),
-                            const SizedBox(height: 12),
-                            Text(
-                              _userData != null 
-                                ? strings.helloUser(_userData!.name) 
-                                : strings.heroSubtitle,
-                              style: theme.textTheme.bodyLarge?.copyWith(
-                                color: themeSpec.heroForeground.withValues(
-                                  alpha: 0.92,
-                                ),
-                              ),
-                            ),
-                            if (_cloudProgress != null) ...[
-                              const SizedBox(height: 14),
-                              Wrap(
-                                spacing: 8,
-                                runSpacing: 8,
-                                children: <Widget>[
-                                  _heroChip(
-                                    icon: Icons.local_fire_department_rounded,
-                                    label: strings.dayStreakLabel(_cloudProgress!.streak),
-                                    color: themeSpec.heroForeground,
-                                  ),
-                                  _heroChip(
-                                    icon: Icons.bolt_rounded,
-                                    label: strings.xpTodayLabel(
-                                        _cloudProgress!.todayXp, _cloudProgress!.dailyGoal),
-                                    color: themeSpec.heroForeground,
-                                  ),
-                                  _heroChip(
-                                    icon: Icons.military_tech_rounded,
-                                    label: strings.levelChipLabel(_cloudProgress!.level),
-                                    color: themeSpec.heroForeground,
-                                  ),
-                                ],
-                              ),
-                            ],
                           ],
-                        ),
+                        ],
                       ),
                     ),
-                  );
-                },
-              ),
-              const SizedBox(height: 20),
-              // Study Planner and Reminder Section
-              Row(
-                children: <Widget>[
-                  // Study Planner Card
-                  Expanded(
-                    child: _FeatureCard(
-                      entry: features[0], // Planner
-                      onTap: () => _openModule(features[0].page),
-                    ),
                   ),
-                  const SizedBox(width: 12),
-                  // Reminder Card
-                  Expanded(
-                    child: Card(
-                      elevation: 4,
-                      shadowColor: colorScheme.primary.withValues(alpha: 0.2),
-                      child: InkWell(
-                        onTap: () => _openModule(
-                          features[0].page,
-                        ), // Link to Study Planner
-                        borderRadius: BorderRadius.circular(16),
-                        child: Container(
-                          decoration: BoxDecoration(
-                            borderRadius: BorderRadius.circular(16),
-                            border: Border.all(
-                              color: colorScheme.primary.withValues(alpha: 0.3),
-                              width: 2,
-                            ),
+                );
+              },
+            ),
+            const SizedBox(height: 20),
+            // Study Planner and Reminder Section
+            Row(
+              children: <Widget>[
+                // Study Planner Card
+                Expanded(
+                  child: _FeatureCard(
+                    entry: features[0], // Planner
+                    onTap: () => _openModule(features[0].page),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                // Reminder Card
+                Expanded(
+                  child: Card(
+                    elevation: 4,
+                    shadowColor: colorScheme.primary.withValues(alpha: 0.2),
+                    child: InkWell(
+                      onTap: () => _openModule(
+                        features[0].page,
+                      ), // Link to Study Planner
+                      borderRadius: BorderRadius.circular(16),
+                      child: Container(
+                        decoration: BoxDecoration(
+                          borderRadius: BorderRadius.circular(16),
+                          border: Border.all(
+                            color: colorScheme.primary.withValues(alpha: 0.3),
+                            width: 2,
                           ),
-                          child: Padding(
-                            padding: const EdgeInsets.all(24),
-                            child: Column(
-                              crossAxisAlignment: CrossAxisAlignment.start,
-                              children: <Widget>[
-                                Row(
-                                  mainAxisAlignment: MainAxisAlignment.spaceBetween,
-                                  children: <Widget>[
-                                    Flexible(
-                                      child: Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 16,
-                                          vertical: 8,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: colorScheme.primary,
-                                          borderRadius: BorderRadius.circular(
-                                            999,
-                                          ),
-                                          boxShadow: [
-                                            BoxShadow(
-                                              color: colorScheme.primary
-                                                  .withValues(alpha: 0.3),
-                                              blurRadius: 8,
-                                              offset: const Offset(0, 2),
-                                            ),
-                                          ],
-                                        ),
-                                        child: Text(
-                                          strings.hubTasksTitle,
-                                          overflow: TextOverflow.ellipsis,
-                                          style: TextStyle(
-                                            color: colorScheme.onPrimary,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w800,
-                                            letterSpacing: 0,
-                                          ),
-                                        ),
+                        ),
+                        child: Padding(
+                          padding: const EdgeInsets.all(24),
+                          child: Column(
+                            crossAxisAlignment: CrossAxisAlignment.start,
+                            children: <Widget>[
+                              Row(
+                                mainAxisAlignment:
+                                    MainAxisAlignment.spaceBetween,
+                                children: <Widget>[
+                                  Flexible(
+                                    child: Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 16,
+                                        vertical: 8,
                                       ),
-                                    ),
-                                    const SizedBox(width: 8),
-                                    Container(
-                                      padding: const EdgeInsets.all(12),
                                       decoration: BoxDecoration(
                                         color: colorScheme.primary,
-                                        shape: BoxShape.circle,
+                                        borderRadius: BorderRadius.circular(
+                                          999,
+                                        ),
                                         boxShadow: [
                                           BoxShadow(
                                             color: colorScheme.primary
@@ -692,499 +671,519 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
                                           ),
                                         ],
                                       ),
-                                      child: Icon(
-                                        Icons.checklist_rounded,
-                                        color: colorScheme.onPrimary,
-                                        size: 24,
-                                      ),
-                                    ),
-                                  ],
-                                ),
-                                const SizedBox(height: 16),
-                                Text(
-                                  strings.hubStudyTasksTitle,
-                                  style: theme.textTheme.headlineSmall
-                                      ?.copyWith(
-                                        fontWeight: FontWeight.w800,
-                                        color: colorScheme.primary,
-                                        fontSize: 22,
-                                      ),
-                                ),
-                                const SizedBox(height: 12),
-                                if (_isLoadingTasks)
-                                  SizedBox(
-                                    height: 80,
-                                    child: Center(
-                                      child: SizedBox(
-                                        width: 28,
-                                        height: 28,
-                                        child: CircularProgressIndicator(
-                                          strokeWidth: 3,
-                                          valueColor:
-                                              AlwaysStoppedAnimation<Color>(
-                                                colorScheme.primary,
-                                              ),
+                                      child: Text(
+                                        strings.hubTasksTitle,
+                                        overflow: TextOverflow.ellipsis,
+                                        style: TextStyle(
+                                          color: colorScheme.onPrimary,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w800,
+                                          letterSpacing: 0,
                                         ),
                                       ),
                                     ),
-                                  )
-                                else if (_openTasks.isEmpty)
+                                  ),
+                                  const SizedBox(width: 8),
                                   Container(
-                                    padding: const EdgeInsets.all(16),
+                                    padding: const EdgeInsets.all(12),
                                     decoration: BoxDecoration(
-                                      color: colorScheme.primary.withValues(
-                                        alpha: 0.1,
-                                      ),
-                                      borderRadius: BorderRadius.circular(12),
-                                    ),
-                                    child: Row(
-                                      children: [
-                                        Icon(
-                                          Icons.check_circle_outline,
-                                          color: colorScheme.primary,
-                                          size: 24,
-                                        ),
-                                        const SizedBox(width: 12),
-                                          Expanded(
-                                            child: Text(
-                                              strings.hubAllTasksDone,
-                                              overflow: TextOverflow.ellipsis,
-                                              style: theme.textTheme.titleMedium
-                                                  ?.copyWith(
-                                                    color: colorScheme.primary,
-                                                    fontWeight: FontWeight.w600,
-                                                    fontSize: 16,
-                                                  ),
-                                            ),
+                                      color: colorScheme.primary,
+                                      shape: BoxShape.circle,
+                                      boxShadow: [
+                                        BoxShadow(
+                                          color: colorScheme.primary.withValues(
+                                            alpha: 0.3,
                                           ),
+                                          blurRadius: 8,
+                                          offset: const Offset(0, 2),
+                                        ),
                                       ],
                                     ),
-                                  )
-                                else
-                                  Column(
-                                    crossAxisAlignment:
-                                        CrossAxisAlignment.start,
-                                    children: [
-                                      Container(
-                                        padding: const EdgeInsets.symmetric(
-                                          horizontal: 12,
-                                          vertical: 6,
-                                        ),
-                                        decoration: BoxDecoration(
-                                          color: Colors.orange.withValues(
-                                            alpha: 0.15,
-                                          ),
-                                          borderRadius: BorderRadius.circular(
-                                            8,
-                                          ),
-                                          border: Border.all(
-                                            color: Colors.orange.withValues(
-                                              alpha: 0.3,
+                                    child: Icon(
+                                      Icons.checklist_rounded,
+                                      color: colorScheme.onPrimary,
+                                      size: 24,
+                                    ),
+                                  ),
+                                ],
+                              ),
+                              const SizedBox(height: 16),
+                              Text(
+                                strings.hubStudyTasksTitle,
+                                style: theme.textTheme.headlineSmall?.copyWith(
+                                  fontWeight: FontWeight.w800,
+                                  color: colorScheme.primary,
+                                  fontSize: 22,
+                                ),
+                              ),
+                              const SizedBox(height: 12),
+                              if (_isLoadingTasks)
+                                SizedBox(
+                                  height: 80,
+                                  child: Center(
+                                    child: SizedBox(
+                                      width: 28,
+                                      height: 28,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 3,
+                                        valueColor:
+                                            AlwaysStoppedAnimation<Color>(
+                                              colorScheme.primary,
                                             ),
-                                            width: 1,
-                                          ),
-                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                )
+                              else if (_openTasks.isEmpty)
+                                Container(
+                                  padding: const EdgeInsets.all(16),
+                                  decoration: BoxDecoration(
+                                    color: colorScheme.primary.withValues(
+                                      alpha: 0.1,
+                                    ),
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                  child: Row(
+                                    children: [
+                                      Icon(
+                                        Icons.check_circle_outline,
+                                        color: colorScheme.primary,
+                                        size: 24,
+                                      ),
+                                      const SizedBox(width: 12),
+                                      Expanded(
                                         child: Text(
-                                          strings.hubPendingLabel(_openTasks.length),
-                                          style: TextStyle(
-                                            color: Colors.orange.shade700,
-                                            fontSize: 14,
-                                            fontWeight: FontWeight.w700,
-                                            letterSpacing: 0.8,
-                                          ),
+                                          strings.hubAllTasksDone,
+                                          overflow: TextOverflow.ellipsis,
+                                          style: theme.textTheme.titleMedium
+                                              ?.copyWith(
+                                                color: colorScheme.primary,
+                                                fontWeight: FontWeight.w600,
+                                                fontSize: 16,
+                                              ),
                                         ),
                                       ),
-                                      const SizedBox(height: 16),
-                                      ..._openTasks
-                                          .take(3)
-                                          .map(
-                                            (task) => Container(
-                                              margin: const EdgeInsets.only(
-                                                bottom: 12,
+                                    ],
+                                  ),
+                                )
+                              else
+                                Column(
+                                  crossAxisAlignment: CrossAxisAlignment.start,
+                                  children: [
+                                    Container(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 6,
+                                      ),
+                                      decoration: BoxDecoration(
+                                        color: Colors.orange.withValues(
+                                          alpha: 0.15,
+                                        ),
+                                        borderRadius: BorderRadius.circular(8),
+                                        border: Border.all(
+                                          color: Colors.orange.withValues(
+                                            alpha: 0.3,
+                                          ),
+                                          width: 1,
+                                        ),
+                                      ),
+                                      child: Text(
+                                        strings.hubPendingLabel(
+                                          _openTasks.length,
+                                        ),
+                                        style: TextStyle(
+                                          color: Colors.orange.shade700,
+                                          fontSize: 14,
+                                          fontWeight: FontWeight.w700,
+                                          letterSpacing: 0.8,
+                                        ),
+                                      ),
+                                    ),
+                                    const SizedBox(height: 16),
+                                    ..._openTasks
+                                        .take(3)
+                                        .map(
+                                          (task) => Container(
+                                            margin: const EdgeInsets.only(
+                                              bottom: 12,
+                                            ),
+                                            padding: const EdgeInsets.all(16),
+                                            decoration: BoxDecoration(
+                                              color: colorScheme.surface,
+                                              borderRadius:
+                                                  BorderRadius.circular(12),
+                                              border: Border.all(
+                                                color: colorScheme.outline
+                                                    .withValues(alpha: 0.3),
+                                                width: 1,
                                               ),
-                                              padding: const EdgeInsets.all(16),
-                                              decoration: BoxDecoration(
-                                                color: colorScheme.surface,
-                                                borderRadius:
-                                                    BorderRadius.circular(12),
-                                                border: Border.all(
-                                                  color: colorScheme.outline
-                                                      .withValues(alpha: 0.3),
-                                                  width: 1,
+                                              boxShadow: [
+                                                BoxShadow(
+                                                  color: Colors.black
+                                                      .withValues(alpha: 0.05),
+                                                  blurRadius: 4,
+                                                  offset: const Offset(0, 2),
                                                 ),
-                                                boxShadow: [
-                                                  BoxShadow(
-                                                    color: Colors.black
-                                                        .withValues(
-                                                          alpha: 0.05,
+                                              ],
+                                            ),
+                                            child: Row(
+                                              children: [
+                                                // Priority indicator
+                                                Container(
+                                                  width: 6,
+                                                  height: 24,
+                                                  decoration: BoxDecoration(
+                                                    color: _getPriorityColor(
+                                                      task['priority']
+                                                              as String? ??
+                                                          'Medium',
+                                                    ),
+                                                    borderRadius:
+                                                        BorderRadius.circular(
+                                                          3,
                                                         ),
-                                                    blurRadius: 4,
-                                                    offset: const Offset(0, 2),
                                                   ),
-                                                ],
-                                              ),
-                                              child: Row(
-                                                children: [
-                                                  // Priority indicator
-                                                  Container(
-                                                    width: 6,
+                                                ),
+                                                const SizedBox(width: 12),
+                                                // Checkbox
+                                                InkWell(
+                                                  onTap: () =>
+                                                      _toggleTaskCompletion(
+                                                        task['id'] as int,
+                                                        ((task['completed']
+                                                                        as int? ??
+                                                                    0) ==
+                                                                1)
+                                                            ? false
+                                                            : true,
+                                                      ),
+                                                  borderRadius:
+                                                      BorderRadius.circular(6),
+                                                  child: Container(
+                                                    width: 24,
                                                     height: 24,
                                                     decoration: BoxDecoration(
-                                                      color: _getPriorityColor(
-                                                        task['priority']
-                                                                as String? ??
-                                                            'Medium',
+                                                      border: Border.all(
+                                                        color:
+                                                            colorScheme.primary,
+                                                        width: 2.5,
                                                       ),
                                                       borderRadius:
                                                           BorderRadius.circular(
-                                                            3,
+                                                            6,
                                                           ),
-                                                    ),
-                                                  ),
-                                                  const SizedBox(width: 12),
-                                                  // Checkbox
-                                                  InkWell(
-                                                    onTap: () =>
-                                                        _toggleTaskCompletion(
-                                                          task['id'] as int,
-                                                          ((task['completed']
-                                                                          as int? ??
-                                                                      0) ==
-                                                                  1)
-                                                              ? false
-                                                              : true,
-                                                        ),
-                                                    borderRadius:
-                                                        BorderRadius.circular(
-                                                          6,
-                                                        ),
-                                                    child: Container(
-                                                      width: 24,
-                                                      height: 24,
-                                                      decoration: BoxDecoration(
-                                                        border: Border.all(
-                                                          color: colorScheme
-                                                              .primary,
-                                                          width: 2.5,
-                                                        ),
-                                                        borderRadius:
-                                                            BorderRadius.circular(
-                                                              6,
-                                                            ),
-                                                        color:
-                                                            (task['completed']
-                                                                        as int? ??
-                                                                    0) ==
-                                                                1
-                                                            ? colorScheme
-                                                                  .primary
-                                                            : Colors
-                                                                  .transparent,
-                                                      ),
-                                                      child:
+                                                      color:
                                                           (task['completed']
                                                                       as int? ??
                                                                   0) ==
                                                               1
-                                                          ? Icon(
-                                                              Icons.check,
-                                                              size: 16,
-                                                              color: colorScheme
-                                                                  .onPrimary,
-                                                            )
-                                                          : null,
+                                                          ? colorScheme.primary
+                                                          : Colors.transparent,
                                                     ),
-                                                  ),
-                                                  const SizedBox(width: 12),
-                                                  // Task title
-                                                  Expanded(
-                                                    child: Text(
-                                                       task['title']
-                                                               as String? ??
-                                                           strings.hubUntitledTask,
-                                                      style: theme
-                                                          .textTheme
-                                                          .titleMedium
-                                                          ?.copyWith(
+                                                    child:
+                                                        (task['completed']
+                                                                    as int? ??
+                                                                0) ==
+                                                            1
+                                                        ? Icon(
+                                                            Icons.check,
+                                                            size: 16,
                                                             color: colorScheme
-                                                                .onSurface,
-                                                            fontSize: 16,
-                                                            fontWeight:
-                                                                FontWeight.w600,
-                                                            decoration:
-                                                                (task['completed']
-                                                                            as int? ??
-                                                                        0) ==
-                                                                    1
-                                                                ? TextDecoration
-                                                                      .lineThrough
-                                                                : null,
-                                                          ),
-                                                      overflow:
-                                                          TextOverflow.ellipsis,
-                                                    ),
+                                                                .onPrimary,
+                                                          )
+                                                        : null,
                                                   ),
-                                                ],
-                                              ),
+                                                ),
+                                                const SizedBox(width: 12),
+                                                // Task title
+                                                Expanded(
+                                                  child: Text(
+                                                    task['title'] as String? ??
+                                                        strings.hubUntitledTask,
+                                                    style: theme
+                                                        .textTheme
+                                                        .titleMedium
+                                                        ?.copyWith(
+                                                          color: colorScheme
+                                                              .onSurface,
+                                                          fontSize: 16,
+                                                          fontWeight:
+                                                              FontWeight.w600,
+                                                          decoration:
+                                                              (task['completed']
+                                                                          as int? ??
+                                                                      0) ==
+                                                                  1
+                                                              ? TextDecoration
+                                                                    .lineThrough
+                                                              : null,
+                                                        ),
+                                                    overflow:
+                                                        TextOverflow.ellipsis,
+                                                  ),
+                                                ),
+                                              ],
                                             ),
-                                          ),
-                                      if (_openTasks.length > 3)
-                                        Padding(
-                                          padding: const EdgeInsets.only(
-                                            top: 8,
-                                          ),
-                                          child: Container(
-                                            padding: const EdgeInsets.symmetric(
-                                              horizontal: 12,
-                                              vertical: 8,
-                                            ),
-                                            decoration: BoxDecoration(
-                                              color: colorScheme.primary
-                                                  .withValues(alpha: 0.1),
-                                              borderRadius:
-                                                  BorderRadius.circular(8),
-                                            ),
-                                            child: Text(
-                                               strings.hubMoreTasks(_openTasks.length - 3),
-                                               style: theme.textTheme.bodyLarge
-                                                   ?.copyWith(
-                                                     color: colorScheme.primary,
-                                                     fontWeight: FontWeight.w700,
-                                                     fontSize: 14,
-                                                   ),
-                                             ),
                                           ),
                                         ),
-                                    ],
-                                  ),
-                              ],
-                            ),
-                          ),
-                        ),
-                      ),
-                    ),
-                  ),
-                ],
-              ),
-              const SizedBox(height: 24),
-              // Big Learning Box
-              Card(
-                elevation: 6,
-                shadowColor: colorScheme.primary.withValues(alpha: 0.15),
-                child: Container(
-                  decoration: BoxDecoration(
-                    borderRadius: BorderRadius.circular(16),
-                    border: Border.all(
-                      color: colorScheme.primary.withValues(alpha: 0.2),
-                      width: 1,
-                    ),
-                  ),
-                  child: Padding(
-                    padding: const EdgeInsets.all(24),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: <Widget>[
-                        // Header
-                        Row(
-                          children: <Widget>[
-                            Container(
-                              padding: const EdgeInsets.symmetric(
-                                horizontal: 16,
-                                vertical: 8,
-                              ),
-                              decoration: BoxDecoration(
-                                color: colorScheme.primary,
-                                borderRadius: BorderRadius.circular(999),
-                              ),
-                              child: Text(
-                                 strings.hubLearningHubBadge,
-                                 style: TextStyle(
-                                   color: colorScheme.onPrimary,
-                                   fontSize: 14,
-                                   fontWeight: FontWeight.w800,
-                                   letterSpacing: 0,
-                                 ),
-                               ),
-                            ),
-                            const Spacer(),
-                            Icon(
-                              Icons.school_rounded,
-                              color: colorScheme.primary,
-                              size: 28,
-                            ),
-                          ],
-                        ),
-                        const SizedBox(height: 20),
-
-                        // Input Section (from Dictation)
-                        Container(
-                          padding: const EdgeInsets.all(20),
-                          decoration: BoxDecoration(
-                            color: colorScheme.surface,
-                            borderRadius: BorderRadius.circular(12),
-                            border: Border.all(
-                              color: colorScheme.outline.withValues(alpha: 0.2),
-                            ),
-                          ),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: <Widget>[
-                               Text(
-                                 strings.hubTypeYourText,
-                                 style: theme.textTheme.titleLarge?.copyWith(
-                                   fontWeight: FontWeight.w700,
-                                 ),
-                               ),
-                              const SizedBox(height: 12),
-                              SourceTextPanel(
-                                key: _sourcesKey,
-                                languageCode: _languageCode,
-                                onTextChanged: (String text) {
-                                  if (_inputTextController.text != text) {
-                                    _inputTextController.text = text;
-                                  }
-                                },
-                              ),
-                              const SizedBox(height: 12),
-                              OutlinedButton.icon(
-                                onPressed: _isListening ? null : _speakText,
-                                icon: _isListening
-                                    ? const Icon(Icons.graphic_eq_rounded)
-                                    : const Icon(Icons.mic_none_rounded),
-                                label: Text(strings.hubSpeakTextButton),
-                              ),
+                                    if (_openTasks.length > 3)
+                                      Padding(
+                                        padding: const EdgeInsets.only(top: 8),
+                                        child: Container(
+                                          padding: const EdgeInsets.symmetric(
+                                            horizontal: 12,
+                                            vertical: 8,
+                                          ),
+                                          decoration: BoxDecoration(
+                                            color: colorScheme.primary
+                                                .withValues(alpha: 0.1),
+                                            borderRadius: BorderRadius.circular(
+                                              8,
+                                            ),
+                                          ),
+                                          child: Text(
+                                            strings.hubMoreTasks(
+                                              _openTasks.length - 3,
+                                            ),
+                                            style: theme.textTheme.bodyLarge
+                                                ?.copyWith(
+                                                  color: colorScheme.primary,
+                                                  fontWeight: FontWeight.w700,
+                                                  fontSize: 14,
+                                                ),
+                                          ),
+                                        ),
+                                      ),
+                                  ],
+                                ),
                             ],
                           ),
                         ),
-
-                        const SizedBox(height: 24),
-
-                        // Three inline sections
-                        LayoutBuilder(
-                          builder: (BuildContext context, BoxConstraints box) {
-                            final actions = <Widget>[
-                              _GenerationButtonSection(
-                                  title: strings.hubSummaryTitle,
-                                  subtitle: strings.hubSummarySubtitle,
-                                  icon: Icons.summarize_rounded,
-                                  color: colorScheme.primary,
-                                  isLoading: _isGeneratingSummary,
-                                  onGenerate: _generateSummary,
-                                  actionLabel: strings.hubGenerateSummaryAction,
-                                ),
-                              _GenerationButtonSection(
-                                  title: strings.hubQuizTitle,
-                                  subtitle: strings.hubQuizSubtitle,
-                                  icon: Icons.quiz_rounded,
-                                  color: colorScheme.tertiary,
-                                  isLoading: _isGeneratingQuiz,
-                                  onGenerate: _generateQuiz,
-                                  actionLabel: strings.hubGenerateQuizAction,
-                                ),
-                              _GenerationButtonSection(
-                                  title: strings.hubDictationTitle,
-                                  subtitle: strings.hubDictationSubtitle,
-                                   icon: Icons.record_voice_over_rounded,
-                                  color: colorScheme.secondary,
-                                  onGenerate: _handleDictationModuleClick,
-                                  actionLabel: strings.hubPracticeDictationAction,
-                                ),
-                            ];
-                            if (box.maxWidth < 720) {
-                              return Column(
-                                crossAxisAlignment: CrossAxisAlignment.stretch,
-                                children: <Widget>[
-                                  actions[0],
-                                  const SizedBox(height: 12),
-                                  actions[1],
-                                  const SizedBox(height: 12),
-                                  actions[2],
-                                ],
-                              );
-                            }
-                            return Row(
-                              children: <Widget>[
-                                Expanded(child: actions[0]),
-                                const SizedBox(width: 12),
-                                Expanded(child: actions[1]),
-                                const SizedBox(width: 12),
-                                Expanded(child: actions[2]),
-                              ],
-                            );
-                          },
-                        ),
-                      ],
-                    ),
-                  ),
-                ),
-              ),
-              const SizedBox(height: 24),
-              // Level and XP Section
-              if (_isLoadingProgress)
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Row(
-                      children: <Widget>[
-                        SizedBox(
-                          width: 24,
-                          height: 24,
-                          child: CircularProgressIndicator(
-                            strokeWidth: 3,
-                            valueColor: AlwaysStoppedAnimation<Color>(
-                              colorScheme.primary,
-                            ),
-                          ),
-                        ),
-                        const SizedBox(width: 16),
-                        Text(
-                          strings.progressLoading,
-                          style: theme.textTheme.bodyLarge,
-                        ),
-                      ],
-                    ),
-                  ),
-                )
-              else if (_progress != null)
-                StudentProgressCard(
-                  progress: _progress!,
-                  strings: strings,
-                  title: strings.progressTitle,
-                  subtitle: strings.progressSubtitle,
-                )
-              else
-                Card(
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Text(
-                      strings.progressUnavailable,
-                      style: theme.textTheme.bodyLarge?.copyWith(
-                        color: colorScheme.onSurfaceVariant,
                       ),
                     ),
                   ),
                 ),
-              const SizedBox(height: 24),
-              // Study tools: profile & leaderboard
-              Row(
-                children: <Widget>[
-                  Expanded(
-                    child: _FeatureCard(
-                      entry: features[2],
-                      onTap: () => _openModule(features[2].page),
-                    ),
+              ],
+            ),
+            const SizedBox(height: 24),
+            // Big Learning Box
+            Card(
+              elevation: 6,
+              shadowColor: colorScheme.primary.withValues(alpha: 0.15),
+              child: Container(
+                decoration: BoxDecoration(
+                  borderRadius: BorderRadius.circular(16),
+                  border: Border.all(
+                    color: colorScheme.primary.withValues(alpha: 0.2),
+                    width: 1,
                   ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: _FeatureCard(
-                      entry: features[3],
-                      onTap: () => _openModule(features[3].page),
-                    ),
+                ),
+                child: Padding(
+                  padding: const EdgeInsets.all(24),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: <Widget>[
+                      // Header
+                      Row(
+                        children: <Widget>[
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 16,
+                              vertical: 8,
+                            ),
+                            decoration: BoxDecoration(
+                              color: colorScheme.primary,
+                              borderRadius: BorderRadius.circular(999),
+                            ),
+                            child: Text(
+                              strings.hubLearningHubBadge,
+                              style: TextStyle(
+                                color: colorScheme.onPrimary,
+                                fontSize: 14,
+                                fontWeight: FontWeight.w800,
+                                letterSpacing: 0,
+                              ),
+                            ),
+                          ),
+                          const Spacer(),
+                          Icon(
+                            Icons.school_rounded,
+                            color: colorScheme.primary,
+                            size: 28,
+                          ),
+                        ],
+                      ),
+                      const SizedBox(height: 20),
+
+                      // Input Section (from Dictation)
+                      Container(
+                        padding: const EdgeInsets.all(20),
+                        decoration: BoxDecoration(
+                          color: colorScheme.surface,
+                          borderRadius: BorderRadius.circular(12),
+                          border: Border.all(
+                            color: colorScheme.outline.withValues(alpha: 0.2),
+                          ),
+                        ),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: <Widget>[
+                            Text(
+                              strings.hubTypeYourText,
+                              style: theme.textTheme.titleLarge?.copyWith(
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                            const SizedBox(height: 12),
+                            SourceTextPanel(
+                              key: _sourcesKey,
+                              languageCode: _languageCode,
+                              onTextChanged: (String text) {
+                                if (_inputTextController.text != text) {
+                                  _inputTextController.text = text;
+                                }
+                              },
+                            ),
+                            const SizedBox(height: 12),
+                            OutlinedButton.icon(
+                              onPressed: _isListening ? null : _speakText,
+                              icon: _isListening
+                                  ? const Icon(Icons.graphic_eq_rounded)
+                                  : const Icon(Icons.mic_none_rounded),
+                              label: Text(strings.hubSpeakTextButton),
+                            ),
+                          ],
+                        ),
+                      ),
+
+                      const SizedBox(height: 24),
+
+                      // Three inline sections
+                      LayoutBuilder(
+                        builder: (BuildContext context, BoxConstraints box) {
+                          final actions = <Widget>[
+                            _GenerationButtonSection(
+                              title: strings.hubSummaryTitle,
+                              subtitle: strings.hubSummarySubtitle,
+                              icon: Icons.summarize_rounded,
+                              color: colorScheme.primary,
+                              isLoading: _isGeneratingSummary,
+                              onGenerate: _generateSummary,
+                              actionLabel: strings.hubGenerateSummaryAction,
+                            ),
+                            _GenerationButtonSection(
+                              title: strings.hubQuizTitle,
+                              subtitle: strings.hubQuizSubtitle,
+                              icon: Icons.quiz_rounded,
+                              color: colorScheme.tertiary,
+                              isLoading: _isGeneratingQuiz,
+                              onGenerate: _generateQuiz,
+                              actionLabel: strings.hubGenerateQuizAction,
+                            ),
+                            _GenerationButtonSection(
+                              title: strings.hubDictationTitle,
+                              subtitle: strings.hubDictationSubtitle,
+                              icon: Icons.record_voice_over_rounded,
+                              color: colorScheme.secondary,
+                              onGenerate: _handleDictationModuleClick,
+                              actionLabel: strings.hubPracticeDictationAction,
+                            ),
+                          ];
+                          if (box.maxWidth < 720) {
+                            return Column(
+                              crossAxisAlignment: CrossAxisAlignment.stretch,
+                              children: <Widget>[
+                                actions[0],
+                                const SizedBox(height: 12),
+                                actions[1],
+                                const SizedBox(height: 12),
+                                actions[2],
+                              ],
+                            );
+                          }
+                          return Row(
+                            children: <Widget>[
+                              Expanded(child: actions[0]),
+                              const SizedBox(width: 12),
+                              Expanded(child: actions[1]),
+                              const SizedBox(width: 12),
+                              Expanded(child: actions[2]),
+                            ],
+                          );
+                        },
+                      ),
+                    ],
                   ),
-                ],
+                ),
               ),
-            ],
-          ),
+            ),
+            const SizedBox(height: 24),
+            // Level and XP Section
+            if (_isLoadingProgress)
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Row(
+                    children: <Widget>[
+                      SizedBox(
+                        width: 24,
+                        height: 24,
+                        child: CircularProgressIndicator(
+                          strokeWidth: 3,
+                          valueColor: AlwaysStoppedAnimation<Color>(
+                            colorScheme.primary,
+                          ),
+                        ),
+                      ),
+                      const SizedBox(width: 16),
+                      Text(
+                        strings.progressLoading,
+                        style: theme.textTheme.bodyLarge,
+                      ),
+                    ],
+                  ),
+                ),
+              )
+            else if (_progress != null)
+              StudentProgressCard(
+                progress: _progress!,
+                strings: strings,
+                title: strings.progressTitle,
+                subtitle: strings.progressSubtitle,
+              )
+            else
+              Card(
+                child: Padding(
+                  padding: const EdgeInsets.all(20),
+                  child: Text(
+                    strings.progressUnavailable,
+                    style: theme.textTheme.bodyLarge?.copyWith(
+                      color: colorScheme.onSurfaceVariant,
+                    ),
+                  ),
+                ),
+              ),
+            const SizedBox(height: 24),
+            // Study tools: profile & leaderboard
+            Row(
+              children: <Widget>[
+                Expanded(
+                  child: _FeatureCard(
+                    entry: features[2],
+                    onTap: () => _openModule(features[2].page),
+                  ),
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _FeatureCard(
+                    entry: features[3],
+                    onTap: () => _openModule(features[3].page),
+                  ),
+                ),
+              ],
+            ),
+          ],
+        ),
       ),
     );
   }
@@ -1489,7 +1488,8 @@ class _GenerationButtonSection extends StatelessWidget {
                   label: Text(actionLabel),
                   style: FilledButton.styleFrom(
                     backgroundColor: color,
-                    foregroundColor: ThemeData.estimateBrightnessForColor(color) ==
+                    foregroundColor:
+                        ThemeData.estimateBrightnessForColor(color) ==
                             Brightness.dark
                         ? Colors.white
                         : const Color(0xFF14213D),

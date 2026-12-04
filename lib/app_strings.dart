@@ -13,11 +13,7 @@ class AppStrings {
 
   String get appName => 'Smart Student AI';
 
-  String get heroBadge => _pick(
-    en: '',
-    fr: '',
-    ar: '',
-  );
+  String get heroBadge => _pick(en: '', fr: '', ar: '');
 
   String get heroTitle => 'Smart Student AI';
 
@@ -60,8 +56,7 @@ class AppStrings {
   String get brightnessLightLabel =>
       _pick(en: 'Light', fr: 'Clair', ar: 'فاتح');
 
-  String get brightnessDarkLabel =>
-      _pick(en: 'Dark', fr: 'Sombre', ar: 'داكن');
+  String get brightnessDarkLabel => _pick(en: 'Dark', fr: 'Sombre', ar: 'داكن');
 
   String get languageSectionTitle =>
       _pick(en: 'Languages', fr: 'Langues', ar: 'اللغات');
@@ -72,9 +67,7 @@ class AppStrings {
     ar: 'السمة والسطوع واللغة',
   );
 
-
-  String get accountLabel =>
-      _pick(en: 'Account', fr: 'Compte', ar: 'الحساب');
+  String get accountLabel => _pick(en: 'Account', fr: 'Compte', ar: 'الحساب');
 
   String get accountGuest => _pick(
     en: 'Anonymous user',
@@ -82,13 +75,8 @@ class AppStrings {
     ar: 'مستخدم مجهول',
   );
 
-  String get logoutLabel => _pick(
-    en: 'Logout',
-    fr: 'Se deconnecter',
-    ar: 'تسجيل الخروج',
-  );
-
-
+  String get logoutLabel =>
+      _pick(en: 'Logout', fr: 'Se deconnecter', ar: 'تسجيل الخروج');
 
   String get launchModuleTitle =>
       _pick(en: 'Launch a module', fr: 'Lance un module', ar: 'افتح وحدة');
@@ -207,11 +195,8 @@ class AppStrings {
     ar: 'هل تريد استخدام النص الموجود حالياً في مركز التعلم، أم البدء بمدخلات جديدة؟',
   );
 
-  String get dictationImportNew => _pick(
-    en: 'New Input',
-    fr: 'Nouvelle saisie',
-    ar: 'مدخلات جديدة',
-  );
+  String get dictationImportNew =>
+      _pick(en: 'New Input', fr: 'Nouvelle saisie', ar: 'مدخلات جديدة');
 
   String get dictationImportHub => _pick(
     en: 'Use Hub Text',
@@ -231,11 +216,7 @@ class AppStrings {
     ar: 'تم إلغاء المعالجة',
   );
 
-  String get dictationCancel => _pick(
-    en: 'Cancel',
-    fr: 'Annuler',
-    ar: 'إلغاء',
-  );
+  String get dictationCancel => _pick(en: 'Cancel', fr: 'Annuler', ar: 'إلغاء');
 
   String get dictationImagePickerFailed => _pick(
     en: 'Failed to pick image',
@@ -254,7 +235,11 @@ class AppStrings {
       AppThemeOption.ocean => _pick(en: 'Ocean', fr: 'Océan', ar: 'بحر'),
       AppThemeOption.sunrise => _pick(en: 'Sunrise', fr: 'Aube', ar: 'فجر'),
       AppThemeOption.forest => _pick(en: 'Forest', fr: 'Forêt', ar: 'غابة'),
-      AppThemeOption.custom => _pick(en: 'Custom', fr: 'Personnalisé', ar: 'مخصص'),
+      AppThemeOption.custom => _pick(
+        en: 'Custom',
+        fr: 'Personnalisé',
+        ar: 'مخصص',
+      ),
     };
   }
 
@@ -276,11 +261,8 @@ class AppStrings {
     ar: 'إعادة تعيين البيانات',
   );
 
-  String get settingsResetDataConfirmTitle => _pick(
-    en: 'Clear everything?',
-    fr: 'Tout effacer ?',
-    ar: 'مسح الكل؟',
-  );
+  String get settingsResetDataConfirmTitle =>
+      _pick(en: 'Clear everything?', fr: 'Tout effacer ?', ar: 'مسح الكل؟');
 
   String get settingsResetDataConfirmMessage => _pick(
     en: 'This will delete all stored progress and tasks. This action cannot be undone.',
@@ -288,11 +270,8 @@ class AppStrings {
     ar: 'سيؤدي هذا إلى حذف كل التقدّم والمهام المخزنة. لا يمكن التراجع عن هذا الإجراء.',
   );
 
-  String get settingsResetDataConfirmAction => _pick(
-    en: 'Reset',
-    fr: 'Réinitialiser',
-    ar: 'إعادة',
-  );
+  String get settingsResetDataConfirmAction =>
+      _pick(en: 'Reset', fr: 'Réinitialiser', ar: 'إعادة');
 
   String languageName(AppLanguage option) {
     return switch (option) {
@@ -513,8 +492,7 @@ class AppStrings {
   String get dictationProceed =>
       _pick(en: 'Proceed', fr: 'Continuer', ar: 'متابعة');
 
-  String get dictationEdit =>
-      _pick(en: 'Edit', fr: 'Modifier', ar: 'تعديل');
+  String get dictationEdit => _pick(en: 'Edit', fr: 'Modifier', ar: 'تعديل');
 
   String get dictationPreviewCancelled => _pick(
     en: 'Import cancelled. Nothing was loaded.',
@@ -550,10 +528,10 @@ class AppStrings {
   );
 
   String get dictationListening => _pick(
-       en: 'Listening for up to 60 seconds (will stop after 2s silence)...',
-        fr: 'Écoute (jusqu\'à 60s, s\'arrêtera après 2s de silence)...',
-        ar: 'جارٍ الاستماع حتى 60 ثانية (يتوقف بعد ثانيتين صمت)...',
-      );
+    en: 'Listening for up to 60 seconds (will stop after 2s silence)...',
+    fr: 'Écoute (jusqu\'à 60s, s\'arrêtera après 2s de silence)...',
+    ar: 'جارٍ الاستماع حتى 60 ثانية (يتوقف بعد ثانيتين صمت)...',
+  );
 
   String get dictationNoSpeech => _pick(
     en: 'No speech was captured. Try again in a quieter environment.',
@@ -618,11 +596,9 @@ class AppStrings {
     ar: 'لا توجد صور بعد. أضف صورة أو أكثر لاستخراج نصها.',
   );
 
-  String get dictationPhotoLabel =>
-      _pick(en: 'Photo', fr: 'Photo', ar: 'صورة');
+  String get dictationPhotoLabel => _pick(en: 'Photo', fr: 'Photo', ar: 'صورة');
 
-  String get dictationFileLabel =>
-      _pick(en: 'File', fr: 'Fichier', ar: 'ملف');
+  String get dictationFileLabel => _pick(en: 'File', fr: 'Fichier', ar: 'ملف');
 
   String get dictationManualLabel =>
       _pick(en: 'Typed text', fr: 'Texte saisi', ar: 'نص مكتوب');
@@ -639,14 +615,10 @@ class AppStrings {
     ar: 'جارٍ قراءة النص...',
   );
 
-  String get dictationSourceDeleted => _pick(
-    en: 'Source deleted',
-    fr: 'Source supprimee',
-    ar: 'تم حذف المصدر',
-  );
+  String get dictationSourceDeleted =>
+      _pick(en: 'Source deleted', fr: 'Source supprimee', ar: 'تم حذف المصدر');
 
-  String get dictationUndo =>
-      _pick(en: 'Undo', fr: 'Annuler', ar: 'تراجع');
+  String get dictationUndo => _pick(en: 'Undo', fr: 'Annuler', ar: 'تراجع');
 
   String get dictationRecord =>
       _pick(en: 'Record', fr: 'Enregistrer', ar: 'سجل');
@@ -660,17 +632,18 @@ class AppStrings {
   String get plannerCustomReminder =>
       _pick(en: 'Custom...', fr: 'Personnalis\u00e9...', ar: 'مخصص...');
 
-  String get plannerCustomReminderPrompt =>
-      _pick(en: 'Enter minutes before due date', fr: 'Entrez les minutes avant l\'\u00e9ch\u00e9ance', ar: 'أدخل الدقائق قبل الموعد');
+  String get plannerCustomReminderPrompt => _pick(
+    en: 'Enter minutes before due date',
+    fr: 'Entrez les minutes avant l\'\u00e9ch\u00e9ance',
+    ar: 'أدخل الدقائق قبل الموعد',
+  );
 
   String get plannerMinutesLabel =>
       _pick(en: 'minutes', fr: 'minutes', ar: 'دقيقة');
 
-  String get plannerHoursLabel =>
-      _pick(en: 'hours', fr: 'heures', ar: 'ساعات');
+  String get plannerHoursLabel => _pick(en: 'hours', fr: 'heures', ar: 'ساعات');
 
-  String get plannerDaysLabel =>
-      _pick(en: 'days', fr: 'jours', ar: 'أيام');
+  String get plannerDaysLabel => _pick(en: 'days', fr: 'jours', ar: 'أيام');
 
   String get dictationExpectedPassage =>
       _pick(en: 'Expected passage', fr: 'Texte attendu', ar: 'النص المتوقع');
@@ -686,16 +659,32 @@ class AppStrings {
       return _pick(en: '1 hour before', fr: '1 heure avant', ar: 'قبل ساعة');
     }
     if (minutes == 120) {
-      return _pick(en: '2 hours before', fr: '2 heures avant', ar: 'قبل ساعتين');
+      return _pick(
+        en: '2 hours before',
+        fr: '2 heures avant',
+        ar: 'قبل ساعتين',
+      );
     }
     if (minutes == 180) {
-      return _pick(en: '3 hours before', fr: '3 heures avant', ar: 'قبل 3 ساعات');
+      return _pick(
+        en: '3 hours before',
+        fr: '3 heures avant',
+        ar: 'قبل 3 ساعات',
+      );
     }
     if (minutes == 240) {
-      return _pick(en: '4 hours before', fr: '4 heures avant', ar: 'قبل 4 ساعات');
+      return _pick(
+        en: '4 hours before',
+        fr: '4 heures avant',
+        ar: 'قبل 4 ساعات',
+      );
     }
     if (minutes == 480) {
-      return _pick(en: '8 hours before', fr: '8 heures avant', ar: 'قبل 8 ساعات');
+      return _pick(
+        en: '8 hours before',
+        fr: '8 heures avant',
+        ar: 'قبل 8 ساعات',
+      );
     }
     if (minutes == 1440) {
       return _pick(en: '1 day before', fr: '1 jour avant', ar: 'قبل يوم');
@@ -741,6 +730,24 @@ class AppStrings {
 
   String get dictationExtra => _pick(en: 'Extra', fr: 'Ajoutes', ar: 'زائدة');
 
+  String get dictationLegendCorrect =>
+      _pick(en: 'Correct', fr: 'Corrects', ar: 'صحيحة');
+
+  String get dictationLegendChanged =>
+      _pick(en: 'Changed', fr: 'Modifies', ar: 'متغيرة');
+
+  String get dictationLegendMissed =>
+      _pick(en: 'Missed', fr: 'Manques', ar: 'ناقصة');
+
+  String get dictationLegendExtra =>
+      _pick(en: 'Extra', fr: 'Ajoutes', ar: 'زائدة');
+
+  String get dictationLiveFeedback =>
+      _pick(en: 'Live feedback', fr: 'Retour en direct', ar: 'تقييم مباشر');
+
+  String get dictationReadingNow =>
+      _pick(en: 'Reading...', fr: 'Lecture en cours...', ar: 'جارٍ القراءة');
+
   String get dictationChangedWords =>
       _pick(en: 'Changed words', fr: 'Mots modifies', ar: 'كلمات متغيرة');
 
@@ -759,47 +766,29 @@ class AppStrings {
     ar: 'قراءة قوية. النص المنطوق يطابق النص المتوقع بشكل واضح.',
   );
 
-  String get hubTypeYourText => _pick(
-    en: 'Input Your Text',
-    fr: 'Entrez votre texte',
-    ar: 'أدخل نصك',
-  );
+  String get hubTypeYourText =>
+      _pick(en: 'Input Your Text', fr: 'Entrez votre texte', ar: 'أدخل نصك');
 
-  String get hubLearningHubBadge => _pick(
-    en: 'LEARNING HUB',
-    fr: 'HUB D\'APPRENTISSAGE',
-    ar: 'مركز التعلم',
-  );
+  String get hubLearningHubBadge =>
+      _pick(en: 'LEARNING HUB', fr: 'HUB D\'APPRENTISSAGE', ar: 'مركز التعلم');
 
-  String get hubScanImageButton => _pick(
-    en: 'Scan Image',
-    fr: 'Scanner l\'image',
-    ar: 'مسح صورة',
-  );
+  String get hubScanImageButton =>
+      _pick(en: 'Scan Image', fr: 'Scanner l\'image', ar: 'مسح صورة');
 
-  String get hubUploadFileButton => _pick(
-    en: 'Upload File',
-    fr: 'Télécharger le fichier',
-    ar: 'تحميل ملف',
-  );
+  String get hubUploadFileButton =>
+      _pick(en: 'Upload File', fr: 'Télécharger le fichier', ar: 'تحميل ملف');
 
-  String get hubTypeTextButton => _pick(
-    en: 'Type Text',
-    fr: 'Saisir le texte',
-    ar: 'كتابة نص',
-  );
+  String get hubTypeTextButton =>
+      _pick(en: 'Type Text', fr: 'Saisir le texte', ar: 'كتابة نص');
 
   String get hubEnterHint => _pick(
     en: 'Enter or paste your text here...',
     fr: 'Entrez ou collez votre texte ici...',
     ar: 'أدخل أو الصق نصك هنا...',
   );
-  
-  String get hubSpeakTextButton => _pick(
-    en: 'Speak Text',
-    fr: 'Parler le texte',
-    ar: 'التحدث بنص',
-  );
+
+  String get hubSpeakTextButton =>
+      _pick(en: 'Speak Text', fr: 'Parler le texte', ar: 'التحدث بنص');
 
   String get hubSpeakingStatus => _pick(
     en: 'Listening... Speak your notes clearly.',
@@ -819,17 +808,9 @@ class AppStrings {
     ar: 'لم يتم اكتشاف كلام. حاول مرة أخرى.',
   );
 
-  String get hubCancel => _pick(
-    en: 'Cancel',
-    fr: 'Annuler',
-    ar: 'إلغاء',
-  );
+  String get hubCancel => _pick(en: 'Cancel', fr: 'Annuler', ar: 'إلغاء');
 
-  String get hubDone => _pick(
-    en: 'Done',
-    fr: 'Terminé',
-    ar: 'تم',
-  );
+  String get hubDone => _pick(en: 'Done', fr: 'Terminé', ar: 'تم');
 
   String hubProcessingProgress(String filename) => _pick(
     en: 'Processing file: $filename',
@@ -855,11 +836,8 @@ class AppStrings {
     ar: 'خطأ في معالجة الصورة: $e',
   );
 
-  String get hubProcessing => _pick(
-    en: 'Processing...',
-    fr: 'Traitement...',
-    ar: 'جاري المعالجة...',
-  );
+  String get hubProcessing =>
+      _pick(en: 'Processing...', fr: 'Traitement...', ar: 'جاري المعالجة...');
 
   String get hubProcessingPDF => _pick(
     en: 'Processing PDF with AI...',
@@ -867,11 +845,8 @@ class AppStrings {
     ar: 'جاري معالجة PDF بالذكاء الاصطناعي...',
   );
 
-  String get hubUntitledTask => _pick(
-    en: 'Untitled',
-    fr: 'Sans titre',
-    ar: 'بدون عنوان',
-  );
+  String get hubUntitledTask =>
+      _pick(en: 'Untitled', fr: 'Sans titre', ar: 'بدون عنوان');
 
   String get hubSelectSource => _pick(
     en: 'Select Image Source',
@@ -879,17 +854,9 @@ class AppStrings {
     ar: 'اختر مصدر الصورة',
   );
 
-  String get hubCamera => _pick(
-    en: 'Camera',
-    fr: 'Caméra',
-    ar: 'الكاميرا',
-  );
+  String get hubCamera => _pick(en: 'Camera', fr: 'Caméra', ar: 'الكاميرا');
 
-  String get hubGallery => _pick(
-    en: 'Gallery',
-    fr: 'Galerie',
-    ar: 'المعرض',
-  );
+  String get hubGallery => _pick(en: 'Gallery', fr: 'Galerie', ar: 'المعرض');
 
   String get hubSummarizeHint => _pick(
     en: 'Please enter some text to summarize',
@@ -897,17 +864,10 @@ class AppStrings {
     ar: 'يرجى إدخال نص لتلخيصه',
   );
 
-  String get hubGeneratedSummary => _pick(
-    en: 'Generated Summary',
-    fr: 'Résumé généré',
-    ar: 'الملخص الناتج',
-  );
+  String get hubGeneratedSummary =>
+      _pick(en: 'Generated Summary', fr: 'Résumé généré', ar: 'الملخص الناتج');
 
-  String get hubClose => _pick(
-    en: 'Close',
-    fr: 'Fermer',
-    ar: 'إغلاق',
-  );
+  String get hubClose => _pick(en: 'Close', fr: 'Fermer', ar: 'إغلاق');
 
   String get hubQuizHint => _pick(
     en: 'Please enter some text to generate quiz',
@@ -915,17 +875,10 @@ class AppStrings {
     ar: 'يرجى إدخال نص لإنشاء اختبار',
   );
 
-  String get hubTasksTitle => _pick(
-    en: 'TASKS',
-    fr: 'TÂCHES',
-    ar: 'المهام',
-  );
+  String get hubTasksTitle => _pick(en: 'TASKS', fr: 'TÂCHES', ar: 'المهام');
 
-  String get hubStudyTasksTitle => _pick(
-    en: 'Study Tasks',
-    fr: 'Tâches d étude',
-    ar: 'مهام الدراسة',
-  );
+  String get hubStudyTasksTitle =>
+      _pick(en: 'Study Tasks', fr: 'Tâches d étude', ar: 'مهام الدراسة');
 
   String hubMoreTasks(int count) => _pick(
     en: '+$count more tasks',
@@ -963,23 +916,13 @@ class AppStrings {
     ar: 'تحقق من الإجابة',
   );
 
-  String get quizFinish => _pick(
-    en: 'Finish',
-    fr: 'Terminer',
-    ar: 'إنهاء',
-  );
+  String get quizFinish => _pick(en: 'Finish', fr: 'Terminer', ar: 'إنهاء');
 
-  String get quizNextQuestion => _pick(
-    en: 'Next Question',
-    fr: 'Question suivante',
-    ar: 'السؤال التالي',
-  );
+  String get quizNextQuestion =>
+      _pick(en: 'Next Question', fr: 'Question suivante', ar: 'السؤال التالي');
 
-  String get quizComplete => _pick(
-    en: 'Quiz Complete!',
-    fr: 'Quiz terminé !',
-    ar: 'اكتمل الاختبار!',
-  );
+  String get quizComplete =>
+      _pick(en: 'Quiz Complete!', fr: 'Quiz terminé !', ar: 'اكتمل الاختبار!');
 
   String quizYourScore(int score, int total) => _pick(
     en: 'Your Score: $score out of $total',
@@ -993,17 +936,11 @@ class AppStrings {
     ar: 'ممتاز! لقد أجبت على جميع الأسئلة بشكل صحيح! 🎉',
   );
 
-  String get quizGreatFeedback => _pick(
-    en: 'Great job! 🌟',
-    fr: 'Beau travail ! 🌟',
-    ar: 'عمل رائع! 🌟',
-  );
+  String get quizGreatFeedback =>
+      _pick(en: 'Great job! 🌟', fr: 'Beau travail ! 🌟', ar: 'عمل رائع! 🌟');
 
-  String get quizGoodFeedback => _pick(
-    en: 'Good effort! 👍',
-    fr: 'Bon effort ! 👍',
-    ar: 'جهد جيد! 👍',
-  );
+  String get quizGoodFeedback =>
+      _pick(en: 'Good effort! 👍', fr: 'Bon effort ! 👍', ar: 'جهد جيد! 👍');
 
   String get quizKeepPracticing => _pick(
     en: 'Keep practicing! 📚',
@@ -1023,11 +960,7 @@ class AppStrings {
     ar: 'صحيح! +$xp XP',
   );
 
-  String get hubSummaryTitle => _pick(
-    en: 'Summary',
-    fr: 'Résumé',
-    ar: 'ملخص',
-  );
+  String get hubSummaryTitle => _pick(en: 'Summary', fr: 'Résumé', ar: 'ملخص');
 
   String get hubSummarySubtitle => _pick(
     en: 'Get AI-powered summaries',
@@ -1035,11 +968,7 @@ class AppStrings {
     ar: 'احصل على ملخصات بالذكاء الاصطناعي',
   );
 
-  String get hubQuizTitle => _pick(
-    en: 'Quiz',
-    fr: 'Quiz',
-    ar: 'اختبار',
-  );
+  String get hubQuizTitle => _pick(en: 'Quiz', fr: 'Quiz', ar: 'اختبار');
 
   String get hubQuizSubtitle => _pick(
     en: 'Test your knowledge',
@@ -1047,11 +976,8 @@ class AppStrings {
     ar: 'اختبر معرفتك',
   );
 
-  String get hubDictationTitle => _pick(
-    en: 'Dictation',
-    fr: 'Dictée',
-    ar: 'إملاء',
-  );
+  String get hubDictationTitle =>
+      _pick(en: 'Dictation', fr: 'Dictée', ar: 'إملاء');
 
   String get hubDictationSubtitle => _pick(
     en: 'Practice pronunciation',
@@ -1059,17 +985,11 @@ class AppStrings {
     ar: 'تدرب على النطق',
   );
 
-  String get hubGenerateSummaryAction => _pick(
-    en: 'Generate Summary',
-    fr: 'Générer le résumé',
-    ar: 'إنشاء ملخص',
-  );
+  String get hubGenerateSummaryAction =>
+      _pick(en: 'Generate Summary', fr: 'Générer le résumé', ar: 'إنشاء ملخص');
 
-  String get hubGenerateQuizAction => _pick(
-    en: 'Generate Quiz',
-    fr: 'Générer le quiz',
-    ar: 'إنشاء اختبار',
-  );
+  String get hubGenerateQuizAction =>
+      _pick(en: 'Generate Quiz', fr: 'Générer le quiz', ar: 'إنشاء اختبار');
 
   String get hubPracticeDictationAction => _pick(
     en: 'Practice Dictation',
@@ -1097,8 +1017,11 @@ class AppStrings {
     ar: 'تحتاج إلى اتصال بالإنترنت لتسجيل الخروج.',
   );
 
-  String get noFileSelected =>
-      _pick(en: 'No file selected.', fr: 'Aucun fichier selectionne.', ar: 'لم يتم اختيار ملف.');
+  String get noFileSelected => _pick(
+    en: 'No file selected.',
+    fr: 'Aucun fichier selectionne.',
+    ar: 'لم يتم اختيار ملف.',
+  );
 
   String get fileReadFailed => _pick(
     en: 'Could not read the selected file.',
@@ -1139,8 +1062,11 @@ class AppStrings {
     ar: 'تعذّر إنشاء الاختبار. جرّب بنص آخر.',
   );
 
-  String get profileCardTitle =>
-      _pick(en: 'Profile & Stats', fr: 'Profil et statistiques', ar: 'الملف والإحصائيات');
+  String get profileCardTitle => _pick(
+    en: 'Profile & Stats',
+    fr: 'Profil et statistiques',
+    ar: 'الملف والإحصائيات',
+  );
 
   String get profileCardSubtitle => _pick(
     en: 'Your XP, streaks, accuracy and rank',
@@ -1148,8 +1074,7 @@ class AppStrings {
     ar: 'نقاطك وسلاسلك ودقتك وترتيبك',
   );
 
-  String get profileCardBadge =>
-      _pick(en: 'NEW', fr: 'NOUVEAU', ar: 'جديد');
+  String get profileCardBadge => _pick(en: 'NEW', fr: 'NOUVEAU', ar: 'جديد');
 
   String get leaderboardCardTitle =>
       _pick(en: 'Leaderboard', fr: 'Classement', ar: 'لوحة المتصدرين');
@@ -1163,8 +1088,11 @@ class AppStrings {
   String get leaderboardCardBadge =>
       _pick(en: 'CLASS', fr: 'CLASSE', ar: 'الصف');
 
-  String helloUser(String name) =>
-      _pick(en: 'Hello, $name! 👋', fr: 'Bonjour, $name ! 👋', ar: 'مرحباً، $name! 👋');
+  String helloUser(String name) => _pick(
+    en: 'Hello, $name! 👋',
+    fr: 'Bonjour, $name ! 👋',
+    ar: 'مرحباً، $name! 👋',
+  );
 
   String dayStreakLabel(int days) => _pick(
     en: '$days day streak',
@@ -1190,8 +1118,7 @@ class AppStrings {
   String get refreshTooltip =>
       _pick(en: 'Refresh', fr: 'Actualiser', ar: 'تحديث');
 
-  String get verifiedLabel =>
-      _pick(en: 'Verified', fr: 'Verifie', ar: 'موثّق');
+  String get verifiedLabel => _pick(en: 'Verified', fr: 'Verifie', ar: 'موثّق');
 
   String totalXpLabel(int xp) =>
       _pick(en: 'Total XP: $xp', fr: 'XP total : $xp', ar: 'إجمالي XP: $xp');
@@ -1256,8 +1183,11 @@ class AppStrings {
     ar: 'مهمتك "$title" موعداها قريباً!',
   );
 
-  String get taskRemindersChannel =>
-      _pick(en: 'Task Reminders', fr: 'Rappels de taches', ar: 'تذكيرات المهام');
+  String get taskRemindersChannel => _pick(
+    en: 'Task Reminders',
+    fr: 'Rappels de taches',
+    ar: 'تذكيرات المهام',
+  );
 
   String get taskRemindersChannelDescription => _pick(
     en: 'Notifications for student tasks and reminders',
@@ -1265,14 +1195,11 @@ class AppStrings {
     ar: 'إشعارات مهام وتذكيرات الطالب',
   );
 
-  String get dismissLabel =>
-      _pick(en: 'Dismiss', fr: 'Ignorer', ar: 'تجاهل');
+  String get dismissLabel => _pick(en: 'Dismiss', fr: 'Ignorer', ar: 'تجاهل');
 
-  String get trayShowApp =>
-      _pick(en: 'Show App', fr: 'Afficher', ar: 'إظهار');
+  String get trayShowApp => _pick(en: 'Show App', fr: 'Afficher', ar: 'إظهار');
 
-  String get trayHideApp =>
-      _pick(en: 'Hide App', fr: 'Masquer', ar: 'إخفاء');
+  String get trayHideApp => _pick(en: 'Hide App', fr: 'Masquer', ar: 'إخفاء');
 
   String get trayExit => _pick(en: 'Exit', fr: 'Quitter', ar: 'خروج');
 
@@ -1362,11 +1289,14 @@ class AppStrings {
   );
 
   String get authHeroSubtitle => _pick(
-    en: 'Your AI study partner for dictation and\n'
+    en:
+        'Your AI study partner for dictation and\n'
         'everyday progress — synced across all your devices.',
-    fr: 'Ton partenaire d etude IA pour la dictee et\n'
+    fr:
+        'Ton partenaire d etude IA pour la dictee et\n'
         'tes progres quotidiens — synchronise sur tous tes appareils.',
-    ar: 'شريكك الذكي في المذاكرة والإملاء\n'
+    ar:
+        'شريكك الذكي في المذاكرة والإملاء\n'
         'والتقدّم اليومي — متزامن على كل أجهزتك.',
   );
 
@@ -1442,8 +1372,11 @@ class AppStrings {
     ar: 'أرسلنا رمزًا من 6 أرقام إلى بريدك لتأكيد حسابك.',
   );
 
-  String get authLoginOtpTitle =>
-      _pick(en: 'Check your inbox', fr: 'Verifie ta boite mail', ar: 'تحقق من بريدك');
+  String get authLoginOtpTitle => _pick(
+    en: 'Check your inbox',
+    fr: 'Verifie ta boite mail',
+    ar: 'تحقق من بريدك',
+  );
 
   String get authLoginOtpSubtitle => _pick(
     en: 'Every sign-in is confirmed by email. Enter the code we just sent you.',
@@ -1523,11 +1456,8 @@ class AppStrings {
   String get continueButton =>
       _pick(en: 'Continue', fr: 'Continuer', ar: 'متابعة');
 
-  String get createAccountButton => _pick(
-    en: 'Create account',
-    fr: 'Creer un compte',
-    ar: 'إنشاء حساب',
-  );
+  String get createAccountButton =>
+      _pick(en: 'Create account', fr: 'Creer un compte', ar: 'إنشاء حساب');
 
   String get verifyContinueButton => _pick(
     en: 'Verify and continue',
@@ -1556,11 +1486,8 @@ class AppStrings {
   String get newHereLabel =>
       _pick(en: 'New here?', fr: 'Nouveau ici ?', ar: 'جديد هنا؟');
 
-  String get createAccountLink => _pick(
-    en: 'Create an account',
-    fr: 'Creer un compte',
-    ar: 'أنشئ حساباً',
-  );
+  String get createAccountLink =>
+      _pick(en: 'Create an account', fr: 'Creer un compte', ar: 'أنشئ حساباً');
 
   String get haveAccountAlready => _pick(
     en: 'Already have an account?',
@@ -1571,11 +1498,8 @@ class AppStrings {
   String get signInLink =>
       _pick(en: 'Sign in', fr: 'Se connecter', ar: 'تسجيل الدخول');
 
-  String get resendCodeButton => _pick(
-    en: 'Resend code',
-    fr: 'Renvoyer le code',
-    ar: 'إعادة إرسال الرمز',
-  );
+  String get resendCodeButton =>
+      _pick(en: 'Resend code', fr: 'Renvoyer le code', ar: 'إعادة إرسال الرمز');
 
   String get useDifferentAccount => _pick(
     en: 'Use a different account',
@@ -1615,14 +1539,10 @@ class AppStrings {
     ar: 'نصيحة: يمكنك لصق الرمز بالكامل.',
   );
 
-  String get badgeSignIn =>
-      _pick(en: 'Sign in', fr: 'Connexion', ar: 'دخول');
+  String get badgeSignIn => _pick(en: 'Sign in', fr: 'Connexion', ar: 'دخول');
 
-  String get badgeNewAccount => _pick(
-    en: 'New account',
-    fr: 'Nouveau compte',
-    ar: 'حساب جديد',
-  );
+  String get badgeNewAccount =>
+      _pick(en: 'New account', fr: 'Nouveau compte', ar: 'حساب جديد');
 
   String get badgeEmailVerification => _pick(
     en: 'Email verification',
@@ -1772,11 +1692,8 @@ class AppStrings {
     ar: 'تعذّر إنشاء الملخص: $error',
   );
 
-  String get dictationPassageTitle => _pick(
-    en: 'Dictation passage',
-    fr: 'Extrait de dictee',
-    ar: 'نص الإملاء',
-  );
+  String get dictationPassageTitle =>
+      _pick(en: 'Dictation passage', fr: 'Extrait de dictee', ar: 'نص الإملاء');
 
   String get authServerError => _pick(
     en: 'Could not reach the server. Check your connection and try again.',
@@ -1847,11 +1764,8 @@ class AppStrings {
     ar: 'اسمح لـ Smart Student AI بتثبيت التحديث ثم عد.',
   );
 
-  String get updatePermissionButton => _pick(
-    en: 'Allow install',
-    fr: 'Autoriser',
-    ar: 'السماح',
-  );
+  String get updatePermissionButton =>
+      _pick(en: 'Allow install', fr: 'Autoriser', ar: 'السماح');
 
   String get updateInstallButton =>
       _pick(en: 'Install', fr: 'Installer', ar: 'تثبيت');

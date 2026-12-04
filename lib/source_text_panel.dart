@@ -59,6 +59,8 @@ class SourceTextPanelState extends State<SourceTextPanel> {
   final List<SourceBlock> _blocks = <SourceBlock>[];
   int _blockSeq = 0;
 
+  SourceBlock? _liveBlock;
+
   String get text => _blocks
       .map((block) => block.text.trim())
       .where((value) => value.isNotEmpty)
@@ -103,6 +105,47 @@ class SourceTextPanelState extends State<SourceTextPanel> {
     _notify();
   }
 
+  /// Adds a block that grows while the learner speaks.
+  void beginLiveText() {
+    if (_liveBlock != null) return;
+    setState(() {
+      final block = SourceBlock(id: _newBlockId(), kind: SourceKind.manual);
+      _blocks.add(block);
+      _liveBlock = block;
+    });
+    _notify();
+  }
+
+  void updateLiveText(String value) {
+    final trimmed = value.trim();
+    if (trimmed.isEmpty) return;
+    if (_liveBlock == null) {
+      beginLiveText();
+    }
+    setState(() {
+      _liveBlock!.text = trimmed;
+    });
+    _notify();
+  }
+
+  void endLiveText([String? finalText]) {
+    final block = _liveBlock;
+    _liveBlock = null;
+    if (block == null) {
+      if (finalText != null) addText(finalText);
+      return;
+    }
+    final trimmed = (finalText ?? block.text).trim();
+    setState(() {
+      if (trimmed.isEmpty) {
+        _blocks.remove(block);
+      } else {
+        block.text = trimmed;
+      }
+    });
+    _notify();
+  }
+
   Future<void> _pickImages(ImageSource source) async {
     final strings = AppStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
@@ -110,9 +153,10 @@ class SourceTextPanelState extends State<SourceTextPanel> {
     List<XFile> files = <XFile>[];
     try {
       if (source == ImageSource.gallery) {
-        files = await _imagePicker
-            .pickMultiImage()
-            .timeout(const Duration(seconds: 90), onTimeout: () => <XFile>[]);
+        files = await _imagePicker.pickMultiImage().timeout(
+          const Duration(seconds: 90),
+          onTimeout: () => <XFile>[],
+        );
       } else {
         final file = await _imagePicker
             .pickImage(source: source)
@@ -243,8 +287,14 @@ class SourceTextPanelState extends State<SourceTextPanel> {
     try {
       final path = block.path!;
       final ext = path.split('.').last.toLowerCase();
-      final isImage =
-          <String>['jpg', 'jpeg', 'png', 'bmp', 'webp', 'heic'].contains(ext);
+      final isImage = <String>[
+        'jpg',
+        'jpeg',
+        'png',
+        'bmp',
+        'webp',
+        'heic',
+      ].contains(ext);
 
       final String extracted;
       if (isImage) {
