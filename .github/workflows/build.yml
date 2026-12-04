@@ -235,7 +235,11 @@ jobs:
           set -euo pipefail
           VERSION=$(grep -E '^version:' pubspec.yaml | awk '{print $2}' | tr -d '[:space:]')
           mkdir -p dist
-          ditto -c -k --sequesterRsrc --keepParent             build/ios/archive/Runner.xcarchive             "dist/smart_student_ai-${VERSION}-ios.xcarchive.zip"
+          ditto -c -k --sequesterRsrc --keepParent build/ios/archive/Runner.xcarchive "dist/smart_student_ai-${VERSION}-ios.xcarchive.zip"
+          rm -rf build/ios/ipa_payload
+          mkdir -p build/ios/ipa_payload/Payload
+          cp -R build/ios/archive/Runner.xcarchive/Products/Applications/Runner.app build/ios/ipa_payload/Payload/
+          (cd build/ios/ipa_payload && zip -qry "../../../dist/smart_student_ai-${VERSION}-unsigned.ipa" Payload)
           ls -la dist
 
       - name: Upload iOS archive
@@ -243,7 +247,9 @@ jobs:
         uses: actions/upload-artifact@v4
         with:
           name: smart3-ios-xcarchive
-          path: dist/*-ios.xcarchive.zip
+          path: |
+            dist/*-ios.xcarchive.zip
+            dist/*-unsigned.ipa
           if-no-files-found: error
 
   # Publishes a GitHub Release for the built version: auto-generated notes
@@ -298,6 +304,10 @@ jobs:
           if [ -n "$IOS" ]; then
             mv "$IOS" "dist/smart_student_ai-${VERSION}-ios.xcarchive.zip"
           fi
+          IPA=$(find dist/smart3-ios-xcarchive -name '*-unsigned.ipa' -type f 2>/dev/null | head -1 || true)
+          if [ -n "$IPA" ]; then
+            mv "$IPA" "dist/smart_student_ai-${VERSION}-unsigned.ipa"
+          fi
 
           ls -la dist
 
@@ -317,6 +327,9 @@ jobs:
           )
           if [ -f "dist/smart_student_ai-${VERSION}-ios.xcarchive.zip" ]; then
             ASSETS+=("dist/smart_student_ai-${VERSION}-ios.xcarchive.zip")
+          fi
+          if [ -f "dist/smart_student_ai-${VERSION}-unsigned.ipa" ]; then
+            ASSETS+=("dist/smart_student_ai-${VERSION}-unsigned.ipa")
           fi
           if gh release view "$TAG" >/dev/null 2>&1; then
             gh release upload "$TAG" "${ASSETS[@]}" --clobber
