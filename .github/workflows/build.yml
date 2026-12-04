@@ -54,14 +54,6 @@ jobs:
             build_command: flutter build windows --release
             artifact_path: build/windows/x64/runner/Release
             artifact_name: smart3-windows-x64
-          # Unsigned archive: installable only after signing (needs an Apple
-          # Developer account). Kept non-blocking so a macOS/Xcode hiccup can
-          # never stop the Android/desktop releases.
-          - os: macos-latest
-            target: ios
-            build_command: flutter build ipa --release --no-codesign
-            artifact_path: build/ios/archive/Runner.xcarchive
-            artifact_name: smart3-ios-xcarchive
     steps:
       - name: Checkout
         uses: actions/checkout@v4
