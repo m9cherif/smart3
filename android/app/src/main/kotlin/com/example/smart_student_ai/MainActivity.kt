@@ -1,7 +1,6 @@
 package com.example.smart_student_ai
 
 import android.content.Intent
-import android.media.AudioAttributes
 import android.media.AudioManager
 import android.media.RingtoneManager
 import android.media.ToneGenerator
@@ -100,13 +99,9 @@ class MainActivity : FlutterActivity() {
     private fun playTone(type: Int, durationMs: Int): Boolean {
         return try {
             val generator = toneGenerator
-                ?: ToneGenerator(
-                    AudioAttributes.Builder()
-                        .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
-                        .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
-                        .build(),
-                    100
-                ).also { toneGenerator = it }
+                ?: ToneGenerator(AudioManager.STREAM_MUSIC, 100).also {
+                    toneGenerator = it
+                }
             generator.startTone(type, durationMs)
         } catch (_: Exception) {
             false
