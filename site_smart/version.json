@@ -1,8 +1,8 @@
 {
-  "apk_sha256": "02291043d3f6aa0ee4e4baea70a24a89374fee0a10222dc9cf8b7ea942eeeb45",
+  "apk_sha256": "fdaeceffaa5ee8c1f827ae3aa52753abdb8b8f1187efb1c7ce049eed391742dd",
   "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.16%2B17/smart_student_ai-1.0.16%2B17.apk",
   "build": 17,
-  "notes": "feat(dictation): beep and vibrate on wrong or added words while reading feat(ios): add iOS platform target and CI archive build",
+  "notes": "build(ios): attach unsigned IPA for Sideloadly/AltStore signing feat(dictation): beep and vibrate on wrong or added words while reading feat(ios): add iOS platf",
   "patch_from_build": 16,
   "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.16%2B17/smart_student_ai-1.0.16%2B17-update.delta",
   "version": "1.0.16"
