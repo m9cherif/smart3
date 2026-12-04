@@ -432,6 +432,18 @@ class AppStrings {
   String get dictationResetTooltip =>
       _pick(en: 'Reset', fr: 'Reinitialiser', ar: 'اعادة');
 
+  String get dictationFeedbackOn => _pick(
+    en: 'Sound and vibration alerts are on',
+    fr: 'Alertes sonores et vibrations activees',
+    ar: 'تنبيهات الصوت والاهتزاز مفعلة',
+  );
+
+  String get dictationFeedbackOff => _pick(
+    en: 'Sound and vibration alerts are off',
+    fr: 'Alertes sonores et vibrations desactivees',
+    ar: 'تنبيهات الصوت والاهتزاز معطلة',
+  );
+
   String get dictationCardTitle => _pick(
     en: 'Capture and assess dictation',
     fr: 'Capturer et evaluer la dictee',

@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:math';
 
 import 'package:flutter/material.dart';
@@ -5,6 +6,8 @@ import 'package:flutter/material.dart';
 import 'package:smart_student_ai/app_controller.dart';
 import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/text_normalizer.dart';
+import 'package:smart_student_ai/dictation_feedback.dart';
+import 'package:smart_student_ai/dictation_monitor.dart';
 import 'package:smart_student_ai/database_service.dart';
 import 'package:smart_student_ai/speech_service.dart';
 import 'package:smart_student_ai/app_customization_panel.dart';
@@ -27,6 +30,7 @@ class _DictationScreenState extends State<DictationScreen> {
   String _statusMessage = '';
   bool _isRecording = false;
   DictationAnalysis? _analysis;
+  DictationMonitor? _monitor;
 
   @override
   void initState() {
@@ -53,6 +57,8 @@ class _DictationScreenState extends State<DictationScreen> {
       return;
     }
 
+    _monitor = DictationMonitor(expectedText: _sourceText);
+
     setState(() {
       _isRecording = true;
       _analysis = null;
@@ -66,6 +72,10 @@ class _DictationScreenState extends State<DictationScreen> {
         locale: controller.locale,
         onText: (text) {
           if (!mounted) return;
+          final cue = _monitor?.update(text);
+          if (cue != null) {
+            unawaited(DictationFeedback.play(cue));
+          }
           setState(() {
             _spokenText = text;
             _statusMessage = strings.dictationListening;
@@ -74,6 +84,11 @@ class _DictationScreenState extends State<DictationScreen> {
       );
       if (!mounted) {
         return;
+      }
+
+      final cue = _monitor?.flush(speech);
+      if (cue != null) {
+        unawaited(DictationFeedback.play(cue));
       }
 
       final analysis = _buildAnalysis(_sourceText, speech);
@@ -114,6 +129,7 @@ class _DictationScreenState extends State<DictationScreen> {
   }
 
   void _resetSession() {
+    _monitor?.reset();
     setState(() {
       _spokenText = '';
       _analysis = null;
@@ -168,6 +184,21 @@ class _DictationScreenState extends State<DictationScreen> {
       appBar: AppBar(
         title: Text(strings.dictationTitle),
         actions: <Widget>[
+          IconButton(
+            onPressed: () {
+              setState(() {
+                DictationFeedback.enabled = !DictationFeedback.enabled;
+              });
+            },
+            tooltip: DictationFeedback.enabled
+                ? strings.dictationFeedbackOn
+                : strings.dictationFeedbackOff,
+            icon: Icon(
+              DictationFeedback.enabled
+                  ? Icons.volume_up_rounded
+                  : Icons.volume_off_rounded,
+            ),
+          ),
           const AppSettingsButton(),
           IconButton(
             onPressed: _resetSession,

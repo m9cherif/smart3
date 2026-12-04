@@ -1,6 +1,8 @@
 package com.example.smart_student_ai
 
 import android.content.Intent
+import android.media.AudioManager
+import android.media.ToneGenerator
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -11,8 +13,29 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
+    private var toneGenerator: ToneGenerator? = null
+
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
+
+        // Short built-in beeps for live dictation feedback (no audio assets).
+        MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_student_ai/feedback")
+            .setMethodCallHandler { call, result ->
+                when (call.method) {
+                    "play" -> {
+                        when (call.argument<String>("cue")) {
+                            "error" -> playTone(ToneGenerator.TONE_PROP_BEEP2, 240)
+                            "added" -> playTone(ToneGenerator.TONE_PROP_BEEP, 140)
+                            else -> {
+                                result.error("bad_cue", "unknown cue", null)
+                                return@setMethodCallHandler
+                            }
+                        }
+                        result.success(null)
+                    }
+                    else -> result.notImplemented()
+                }
+            }
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_student_ai/updater")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
@@ -68,5 +91,21 @@ class MainActivity : FlutterActivity() {
                     else -> result.notImplemented()
                 }
             }
+    }
+
+    private fun playTone(type: Int, durationMs: Int) {
+        try {
+            val generator = toneGenerator
+                ?: ToneGenerator(AudioManager.STREAM_MUSIC, 90).also { toneGenerator = it }
+            generator.startTone(type, durationMs)
+        } catch (_: Exception) {
+            // Some devices have no tone generator; feedback is best-effort.
+        }
+    }
+
+    override fun onDestroy() {
+        toneGenerator?.release()
+        toneGenerator = null
+        super.onDestroy()
     }
 }
