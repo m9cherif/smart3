@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "8eef2e966a51433c69836fbc030a32e6d30ac5d6f2e5eb02f0bef54b1c7d3406",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.17%2B18/smart_student_ai-1.0.17%2B18.apk",
-  "build": 18,
-  "notes": "feat(dictation): colour-coded live highlights and realtime hub dictation build(ios): attach unsigned IPA for Sideloadly/AltStore signing",
-  "patch_from_build": 17,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.17%2B18/smart_student_ai-1.0.17%2B18-update.delta",
-  "version": "1.0.17"
+  "apk_sha256": "d17bce4bd1c98d2ca7431a99aaa4e2212ca9f09c36c0aac65f61b385151b565b",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.18%2B19/smart_student_ai-1.0.18%2B19.apk",
+  "build": 19,
+  "notes": "fix(android): use public ToneGenerator constructor fix(dictation): keep sessions alive and sound every cue type",
+  "patch_from_build": 18,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.18%2B19/smart_student_ai-1.0.18%2B19-update.delta",
+  "version": "1.0.18"
 }
