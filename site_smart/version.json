@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "c77e4b9e1a9055ff97cebc327b08f91308d7f90baeec678b44bd31285ec3986a",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.20%2B21/smart_student_ai-1.0.20%2B21.apk",
-  "build": 21,
-  "notes": "fix(ocr): surface router errors, drop keyless 401 fallback, raise quota",
-  "patch_from_build": 20,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.20%2B21/smart_student_ai-1.0.20%2B21-update.delta",
-  "version": "1.0.20"
+  "apk_sha256": "f029ed14e74b06eb733ddee125239f4839f324fbacfff6dd90d2c910923c7eb0",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.21%2B22/smart_student_ai-1.0.21%2B22.apk",
+  "build": 22,
+  "notes": "fix(ocr): normalize photos, fail over across vision models, retry uploads",
+  "patch_from_build": 21,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.21%2B22/smart_student_ai-1.0.21%2B22-update.delta",
+  "version": "1.0.21"
 }
