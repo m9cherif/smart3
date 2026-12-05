@@ -76,6 +76,7 @@ class _DictationScreenState extends State<DictationScreen>
       _analysis = null;
       _statusMessage = strings.dictationListening;
     });
+    unawaited(DictationFeedback.playStart());
 
     try {
       final controller = AppScope.of(context);
@@ -210,6 +211,9 @@ class _DictationScreenState extends State<DictationScreen>
               setState(() {
                 DictationFeedback.enabled = !DictationFeedback.enabled;
               });
+              if (DictationFeedback.enabled) {
+                unawaited(DictationFeedback.play(DictationCue.added));
+              }
             },
             tooltip: DictationFeedback.enabled
                 ? strings.dictationFeedbackOn
@@ -244,15 +248,19 @@ class _DictationScreenState extends State<DictationScreen>
             canRecord: _sourceText.trim().isNotEmpty,
           ),
           const SizedBox(height: 18),
-          _HighlightPanel(
-            icon: Icons.menu_book_rounded,
-            title: strings.dictationExpectedPassage,
-            emptyState: strings.dictationSourcesInHub,
-            fallbackText: _sourceText,
-            words: highlight?.expected ?? const <HighlightedWord>[],
-            showLegend: true,
-          ),
-          const SizedBox(height: 18),
+          // The loaded passage is hidden while recording so the reader is not
+          // reading along with the app.
+          if (!_isRecording) ...[
+            _HighlightPanel(
+              icon: Icons.menu_book_rounded,
+              title: strings.dictationExpectedPassage,
+              emptyState: strings.dictationSourcesInHub,
+              fallbackText: _sourceText,
+              words: highlight?.expected ?? const <HighlightedWord>[],
+              showLegend: true,
+            ),
+            const SizedBox(height: 18),
+          ],
           _HighlightPanel(
             icon: Icons.record_voice_over_rounded,
             title: strings.dictationCapturedSpeech,

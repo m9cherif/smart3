@@ -1,9 +1,9 @@
 package com.example.smart_student_ai
 
 import android.content.Intent
-import android.media.AudioManager
+import android.media.AudioAttributes
 import android.media.RingtoneManager
-import android.media.ToneGenerator
+import android.media.SoundPool
 import android.net.Uri
 import android.os.Build
 import android.provider.Settings
@@ -14,26 +14,25 @@ import io.flutter.plugin.common.MethodChannel
 import java.io.File
 
 class MainActivity : FlutterActivity() {
-    private var toneGenerator: ToneGenerator? = null
+    private var soundPool: SoundPool? = null
+    private val cueSounds = HashMap<String, Int>()
+    private val loadedCues = HashSet<Int>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
 
-        // Short built-in beeps for live dictation feedback (no audio assets).
+        // Bundled beeps for live dictation feedback.
+        initCueSounds()
         MethodChannel(flutterEngine.dartExecutor.binaryMessenger, "smart_student_ai/feedback")
             .setMethodCallHandler { call, result ->
                 when (call.method) {
                     "play" -> {
-                        val played = when (call.argument<String>("cue")) {
-                            "wrong" -> playTone(ToneGenerator.TONE_PROP_BEEP2, 260)
-                            "missed" -> playTone(ToneGenerator.TONE_SUP_ERROR, 320)
-                            "added" -> playTone(ToneGenerator.TONE_PROP_BEEP, 140)
-                            else -> {
-                                result.error("bad_cue", "unknown cue", null)
-                                return@setMethodCallHandler
-                            }
+                        val cue = call.argument<String>("cue")
+                        if (cue == null || !cueSounds.containsKey(cue)) {
+                            result.error("bad_cue", "unknown cue", null)
+                            return@setMethodCallHandler
                         }
-                        if (!played) playFallbackTone()
+                        if (!playCue(cue)) playFallbackTone()
                         result.success(null)
                     }
                     else -> result.notImplemented()
@@ -96,20 +95,37 @@ class MainActivity : FlutterActivity() {
             }
     }
 
-    private fun playTone(type: Int, durationMs: Int): Boolean {
-        return try {
-            val generator = toneGenerator
-                ?: ToneGenerator(AudioManager.STREAM_MUSIC, 100).also {
-                    toneGenerator = it
-                }
-            generator.startTone(type, durationMs)
+    private fun initCueSounds() {
+        try {
+            val attributes = AudioAttributes.Builder()
+                .setUsage(AudioAttributes.USAGE_ASSISTANCE_SONIFICATION)
+                .setContentType(AudioAttributes.CONTENT_TYPE_SONIFICATION)
+                .build()
+            val pool = SoundPool.Builder()
+                .setMaxStreams(3)
+                .setAudioAttributes(attributes)
+                .build()
+            pool.setOnLoadCompleteListener { _, sampleId, status ->
+                if (status == 0) loadedCues.add(sampleId)
+            }
+            cueSounds["start"] = pool.load(this, R.raw.cue_start, 1)
+            cueSounds["wrong"] = pool.load(this, R.raw.cue_wrong, 1)
+            cueSounds["missed"] = pool.load(this, R.raw.cue_missed, 1)
+            cueSounds["added"] = pool.load(this, R.raw.cue_added, 1)
+            soundPool = pool
         } catch (_: Exception) {
-            false
+            soundPool = null
         }
     }
 
-    // Some devices mute the tone generator while the microphone is open, so
-    // fall back to the notification stream, which has its own volume.
+    private fun playCue(cue: String): Boolean {
+        val pool = soundPool ?: return false
+        val id = cueSounds[cue] ?: return false
+        if (!loadedCues.contains(id)) return false
+        return pool.play(id, 1f, 1f, 1, 0, 1f) != 0
+    }
+
+    // Last resort when the sound pool is unavailable or still loading.
     private fun playFallbackTone() {
         try {
             val uri = RingtoneManager.getDefaultUri(RingtoneManager.TYPE_NOTIFICATION)
@@ -120,8 +136,10 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
-        toneGenerator?.release()
-        toneGenerator = null
+        soundPool?.release()
+        soundPool = null
+        cueSounds.clear()
+        loadedCues.clear()
         super.onDestroy()
     }
 }

@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 
 import 'package:smart_student_ai/app_controller.dart';
@@ -9,6 +11,7 @@ import 'package:smart_student_ai/ai_service.dart';
 import 'package:smart_student_ai/speech_service.dart';
 import 'package:smart_student_ai/interactive_quiz_dialog.dart';
 import 'dictation_screen.dart';
+import 'dictation_feedback.dart';
 import 'source_text_panel.dart';
 import 'planner_screen.dart';
 import 'package:smart_student_ai/auth_service.dart';
@@ -164,6 +167,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   Future<void> _speakText() async {
     final strings = AppStrings.of(context);
     setState(() => _isListening = true);
+    unawaited(DictationFeedback.playStart());
 
     try {
       if (mounted) {

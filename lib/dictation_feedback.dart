@@ -23,6 +23,28 @@ class DictationFeedback {
     await Future.wait<void>(<Future<void>>[_sound(cue), _haptics(cue)]);
   }
 
+  /// A short confirmation that the microphone is now listening.
+  static Future<void> playStart() async {
+    if (!enabled || kIsWeb) return;
+    if (Platform.isAndroid) {
+      try {
+        await _channel.invokeMethod<void>('play', <String, String>{
+          'cue': 'start',
+        });
+      } catch (error) {
+        debugPrint('DictationFeedback: start sound failed: $error');
+      }
+      return;
+    }
+    if (Platform.isIOS || Platform.isMacOS) {
+      try {
+        await SystemSound.play(SystemSoundType.click);
+      } catch (error) {
+        debugPrint('DictationFeedback: start sound failed: $error');
+      }
+    }
+  }
+
   static Future<void> _sound(DictationCue cue) async {
     if (Platform.isAndroid) {
       try {
