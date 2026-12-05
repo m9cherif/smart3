@@ -79,22 +79,50 @@ class OcrRouterService {
       }
 
       final started = DateTime.now();
-      final response = await http
-          .post(
-            Uri.parse(baseUrl),
-            headers: const {
-              'Accept': 'application/json',
-              'Content-Type': 'application/json',
-            },
-            body: jsonEncode({
-              'image_base64': base64Encode(bytes),
-              'mime': mime,
-              'language': language,
-            }),
-          )
-          .timeout(const Duration(seconds: 75));
+      http.Response? response;
+      for (var attempt = 0; attempt < 2; attempt++) {
+        try {
+          response = await http
+              .post(
+                Uri.parse(baseUrl),
+                headers: const {
+                  'Accept': 'application/json',
+                  'Content-Type': 'application/json',
+                },
+                body: jsonEncode({
+                  'image_base64': base64Encode(bytes),
+                  'mime': mime,
+                  'language': language,
+                }),
+              )
+              .timeout(const Duration(seconds: 90));
+        } catch (error) {
+          debugPrint('OcrRouter: attempt ${attempt + 1} failed: $error');
+          response = null;
+        }
+
+        final status = response?.statusCode;
+        final transient =
+            response == null ||
+            status == 413 ||
+            status == 429 ||
+            status! >= 500;
+        if (!transient || attempt == 1) break;
+
+        // Retry once with a smaller image before giving up: oversized or
+        // slow uploads are the most common cause of a failed scan.
+        final smaller = await compute(_shrinkAggressive, bytes);
+        if (smaller == null || smaller.isEmpty) break;
+        bytes = smaller;
+        mime = 'image/jpeg';
+      }
 
       final elapsed = DateTime.now().difference(started).inMilliseconds;
+
+      if (response == null) {
+        lastError = 'OCR service is unreachable. Check your connection.';
+        return null;
+      }
 
       if (response.statusCode != 200) {
         debugPrint(
@@ -170,6 +198,31 @@ class OcrRouterService {
       default:
         return 'image/jpeg';
     }
+  }
+}
+
+/// Runs on a background isolate: a second, more aggressive pass used when the
+/// first upload failed or timed out.
+Uint8List? _shrinkAggressive(Uint8List bytes) {
+  try {
+    final decoded = img.decodeImage(bytes);
+    if (decoded == null) return null;
+    var image = decoded;
+    const maxSide = 1200;
+    if (image.width > maxSide || image.height > maxSide) {
+      image = image.width >= image.height
+          ? img.copyResize(image, width: maxSide)
+          : img.copyResize(image, height: maxSide);
+    }
+    var quality = 74;
+    var out = Uint8List.fromList(img.encodeJpg(image, quality: quality));
+    while (out.length > 400 * 1024 && quality > 45) {
+      quality -= 8;
+      out = Uint8List.fromList(img.encodeJpg(image, quality: quality));
+    }
+    return out;
+  } catch (_) {
+    return null;
   }
 }
 

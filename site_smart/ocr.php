@@ -299,9 +299,16 @@ function o_tesseract(string $binary, string $bytes, string $lang, int $timeout):
     return ['ok' => true, 'text' => o_clean($out), 'ms' => $ms];
 }
 
-/** Groq vision model as a server-keyed safety net (caller still needs no key). */
+/**
+ * Groq vision as a server-keyed safety net (the caller still needs no key).
+ * Several vision models are tried in turn so one model outage does not take
+ * OCR down; the caller only sees a failure when every model fails.
+ */
 function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeout): array
 {
+    if (trim($apiKey) === '') {
+        return ['ok' => false, 'error' => 'no Groq key configured', 'ms' => 0];
+    }
     $langName = match ($lang) {
         'ar' => 'Arabic',
         'fr' => 'French',
@@ -310,33 +317,128 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
     };
     $prompt = 'Read this image and return ONLY the text it contains, exactly as written, preserving line breaks. '
         . 'Do not translate, summarise or add commentary. The text is most likely in ' . $langName . '.';
-    $payload = json_encode([
-        'model' => 'qwen/qwen3.8-27b',
-        'temperature' => 0,
-        'messages' => [[
-            'role' => 'user',
-            'content' => [
-                ['type' => 'text', 'text' => $prompt],
-                ['type' => 'image_url', 'image_url' => ['url' => $dataUri]],
-            ],
-        ]],
-    ], JSON_UNESCAPED_SLASHES);
-    [$status, $body, $ms, $err] = o_http(
-        'https://api.groq.com/openai/v1/chat/completions',
-        [],
-        $timeout,
-        ['Authorization: Bearer ' . $apiKey],
-        is_string($payload) ? $payload : null
-    );
-    if ($err !== null) {
-        return ['ok' => false, 'error' => $err, 'ms' => $ms];
+
+    $models = [
+        'qwen/qwen3.8-27b',
+        'meta-llama/llama-4-scout-17b-16e-instruct',
+        'meta-llama/llama-4-maverick-17b-128e-instruct',
+    ];
+
+    $started = microtime(true);
+    $errors = [];
+    foreach ($models as $model) {
+        $remaining = $timeout - (microtime(true) - $started);
+        if ($remaining < 4) {
+            $errors[] = $model . ': time budget exhausted';
+            break;
+        }
+        $payload = json_encode([
+            'model' => $model,
+            'temperature' => 0,
+            'messages' => [[
+                'role' => 'user',
+                'content' => [
+                    ['type' => 'text', 'text' => $prompt],
+                    ['type' => 'image_url', 'image_url' => ['url' => $dataUri]],
+                ],
+            ]],
+        ], JSON_UNESCAPED_SLASHES);
+        [$status, $body, , $err] = o_http(
+            'https://api.groq.com/openai/v1/chat/completions',
+            [],
+            (int) max(4, min($remaining, 30)),
+            ['Authorization: Bearer ' . $apiKey],
+            is_string($payload) ? $payload : null
+        );
+        if ($err !== null) {
+            $errors[] = $model . ': ' . $err;
+            continue;
+        }
+        $decoded = json_decode($body, true);
+        $text = $decoded['choices'][0]['message']['content'] ?? '';
+        if (is_string($text) && trim($text) !== '') {
+            return [
+                'ok' => true,
+                'text' => o_clean($text),
+                'ms' => (int) round((microtime(true) - $started) * 1000),
+                'model' => $model,
+            ];
+        }
+        $apiError = $decoded['error']['message'] ?? ('HTTP ' . $status . ' with no text');
+        $errors[] = $model . ': ' . (is_string($apiError) ? $apiError : 'failed');
+        if ($status === 401) {
+            break; // Bad key: trying more models cannot help.
+        }
     }
-    $decoded = json_decode($body, true);
-    $text = $decoded['choices'][0]['message']['content'] ?? '';
-    if (!is_string($text) || trim($text) === '') {
-        return ['ok' => false, 'error' => 'Groq vision returned no text (HTTP ' . $status . ')', 'ms' => $ms];
+    return [
+        'ok' => false,
+        'error' => 'Groq vision failed: ' . implode(' | ', $errors),
+        'ms' => (int) round((microtime(true) - $started) * 1000),
+    ];
+}
+
+/**
+ * Rewrites any supported image to a sane-size JPEG before OCR. This makes
+ * HEIC camera shots, transparent PNGs and huge photos work with every
+ * provider, and keeps upstream requests small.
+ */
+function o_normalize_image(string $bytes, string $mime): array
+{
+    $jpeg = 'image/jpeg';
+
+    if (class_exists('Imagick')) {
+        try {
+            $img = new Imagick();
+            $img->readImageBlob($bytes);
+            $img->setImageBackgroundColor('white');
+            if (method_exists($img, 'mergeImageLayers')) {
+                $img = $img->mergeImageLayers(Imagick::LAYERMETHOD_FLATTEN);
+            }
+            $w = $img->getImageWidth();
+            $h = $img->getImageHeight();
+            if ($w > 0 && $h > 0 && max($w, $h) > 1800) {
+                $img->thumbnailImage(1800, 1800, true);
+            }
+            $img->setImageFormat('jpeg');
+            $img->setImageCompressionQuality(86);
+            $out = $img->getImageBlob();
+            if (is_string($out) && $out !== '') {
+                return [$out, $jpeg];
+            }
+        } catch (Throwable $e) {
+            // Fall through to GD.
+        }
     }
-    return ['ok' => true, 'text' => o_clean($text), 'ms' => $ms];
+
+    if (!function_exists('imagecreatefromstring')) {
+        return [$bytes, $mime];
+    }
+    $src = @imagecreatefromstring($bytes);
+    if ($src === false) {
+        return [$bytes, $mime];
+    }
+    $w = imagesx($src);
+    $h = imagesy($src);
+    if ($w <= 0 || $h <= 0) {
+        imagedestroy($src);
+        return [$bytes, $mime];
+    }
+    $scale = min(1.0, 1800 / max($w, $h));
+    $nw = max(1, (int) round($w * $scale));
+    $nh = max(1, (int) round($h * $scale));
+    $dst = imagecreatetruecolor($nw, $nh);
+    $white = imagecolorallocate($dst, 255, 255, 255);
+    imagefilledrectangle($dst, 0, 0, $nw, $nh, $white);
+    imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
+    ob_start();
+    imagejpeg($dst, null, 86);
+    $out = ob_get_clean();
+    imagedestroy($dst);
+    imagedestroy($src);
+    if (!is_string($out) || $out === '') {
+        return [$bytes, $mime];
+    }
+    return [$out, $jpeg];
 }
 
 /** Provider catalogue, in priority order. */
@@ -510,6 +612,10 @@ if ($base64 !== '') {
 } else {
     o_error('Send an image: POST {"image_base64": "...", "language": "ar"}', 400, 'missing_image');
 }
+
+// Normalise once so every provider gets a decodable, small JPEG.
+[$bytes, $mime] = o_normalize_image($bytes, $mime);
+$dataUri = 'data:' . $mime . ';base64,' . base64_encode($bytes);
 
 $lang = strtolower(o_str($in, 'language', o_str($in, 'lang', 'auto')));
 $lang = in_array($lang, ['ar', 'fr', 'en'], true) ? $lang : 'auto';
