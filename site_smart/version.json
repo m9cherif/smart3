@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "d17bce4bd1c98d2ca7431a99aaa4e2212ca9f09c36c0aac65f61b385151b565b",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.18%2B19/smart_student_ai-1.0.18%2B19.apk",
-  "build": 19,
-  "notes": "fix(android): use public ToneGenerator constructor fix(dictation): keep sessions alive and sound every cue type",
-  "patch_from_build": 18,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.18%2B19/smart_student_ai-1.0.18%2B19-update.delta",
-  "version": "1.0.18"
+  "apk_sha256": "0c6e62b8f72aab76dddc868dd0be596ce8e63fe095ce5225629a01f37cb0e67e",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.19%2B20/smart_student_ai-1.0.19%2B20.apk",
+  "build": 20,
+  "notes": "feat(dictation): audible cue sounds and hide passage while recording",
+  "patch_from_build": 19,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.19%2B20/smart_student_ai-1.0.19%2B20-update.delta",
+  "version": "1.0.19"
 }
