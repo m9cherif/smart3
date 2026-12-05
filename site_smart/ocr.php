@@ -322,8 +322,9 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
         $prompt .= ' If the text is Arabic, it may be from the Quran: keep every harakah/tashkeel '
             . '(fatha, damma, kasra, sukun, shadda, tanween, maddah, hamza forms) and every '
             . 'Quranic mark exactly as printed, including the ayah end marks (۝ ۞) and their '
-            . 'numbers. Never strip, add or move diacritics, and never replace Uthmani spelling '
-            . 'with modern spelling. Read right-to-left and keep the line order.';
+            . 'numbers, which stay on the same line as their verse. Never strip, add or move '
+            . 'diacritics, never replace Uthmani spelling with modern spelling, and do not merge '
+            . 'or split lines unless the printed page does. Read right-to-left in line order.';
     }
 
     // Strong OCR models first; the rest are fallbacks when one is unavailable.
