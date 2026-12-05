@@ -1656,6 +1656,12 @@ class AppStrings {
     ar: 'خطأ OCR الذكي (HTTP $status).',
   );
 
+  String get ocrServiceUnavailable => _pick(
+    en: 'Text recognition is unavailable right now. Please try again in a moment.',
+    fr: "La reconnaissance de texte est indisponible pour le moment. Réessayez dans un instant.",
+    ar: 'التعرف على النص غير متاح الآن. يرجى المحاولة بعد قليل.',
+  );
+
   String ocrException(Object error) => _pick(
     en: 'AI OCR failed: $error',
     fr: "Echec de l OCR IA : $error",

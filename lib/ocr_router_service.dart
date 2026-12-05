@@ -45,16 +45,24 @@ class OcrRouterService {
   static const int _maxSide = 2000;
   static const int _shrinkThreshold = 900 * 1024;
 
+  /// Why the last [readImage] call failed, when it did. Callers use this to
+  /// show a useful message instead of a generic failure.
+  String? lastError;
+  int? lastStatus;
+
   /// Extracts text from an image. Returns `null` when the router cannot help,
   /// so callers can try their own offline / AI fallback.
   Future<OcrRouterResult?> readImage(
     String filePath, {
     String language = 'auto',
   }) async {
+    lastError = null;
+    lastStatus = null;
     try {
       final file = File(filePath);
       if (!await file.exists()) {
         debugPrint('OcrRouter: file not found: $filePath');
+        lastError = 'Image file not found.';
         return null;
       }
 
@@ -93,12 +101,19 @@ class OcrRouterService {
           'OcrRouter: HTTP ${response.statusCode} '
           '${response.body.length > 220 ? response.body.substring(0, 220) : response.body}',
         );
+        lastStatus = response.statusCode;
+        lastError =
+            _errorFromBody(response.body) ??
+            'OCR service returned HTTP ${response.statusCode}.';
         return null;
       }
 
       final decoded = jsonDecode(response.body);
       if (decoded is! Map<String, dynamic> || decoded['ok'] != true) {
         debugPrint('OcrRouter: router reported no result');
+        lastStatus = response.statusCode;
+        lastError =
+            _errorFromBody(response.body) ?? 'OCR could not read this image.';
         return null;
       }
 
@@ -118,8 +133,26 @@ class OcrRouterService {
       return result;
     } catch (e) {
       debugPrint('OcrRouter: request failed: $e');
+      lastError = 'OCR service is unreachable. Check your connection.';
       return null;
     }
+  }
+
+  /// Pulls a human-readable message out of the router's error envelope.
+  String? _errorFromBody(String body) {
+    try {
+      final decoded = jsonDecode(body);
+      if (decoded is Map<String, dynamic>) {
+        final error = decoded['error'];
+        if (error is Map && error['message'] is String) {
+          final message = (error['message'] as String).trim();
+          if (message.isNotEmpty) return message;
+        }
+      }
+    } catch (_) {
+      // Not JSON; fall through.
+    }
+    return null;
   }
 
   String _mimeFor(String path) {

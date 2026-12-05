@@ -232,10 +232,10 @@ function o_lang_code(string $lang, bool $engine1 = false): string
 }
 
 /** OCR.space free endpoint (documented demo key, no signup needed). */
-function o_ocrspace(string $dataUri, string $lang, int $engine, int $timeout): array
+function o_ocrspace(string $dataUri, string $lang, int $engine, int $timeout, string $apiKey = 'helloworld'): array
 {
     $fields = [
-        'apikey'               => 'helloworld',
+        'apikey'               => $apiKey !== '' ? $apiKey : 'helloworld',
         'base64Image'          => $dataUri,
         'language'             => o_lang_code($lang, $engine === 1),
         'isOverlayRequired'    => 'false',
@@ -383,6 +383,14 @@ function o_providers(array $config): array
         ];
     }
 
+    $ocrKey = trim((string) ($config['keys']['ocrspace'] ?? ''));
+    foreach ($p as &$provider) {
+        if (str_starts_with((string) ($provider['id'] ?? ''), 'ocrspace-')) {
+            $provider['key'] = $ocrKey;
+        }
+    }
+    unset($provider);
+
     $groq = trim((string) ($config['keys']['groq'] ?? ''));
     if ($groq !== '') {
         $p[] = [
@@ -507,7 +515,7 @@ $lang = strtolower(o_str($in, 'language', o_str($in, 'lang', 'auto')));
 $lang = in_array($lang, ['ar', 'fr', 'en'], true) ? $lang : 'auto';
 
 // Two different limits: strict per-IP OCR quota, plus a softer global guard.
-if (o_rate_limited('ocr', 40)) {
+if (o_rate_limited('ocr', 120)) {
     o_error('Too many OCR requests from this device. Please wait a while.', 429, 'rate_limited');
 }
 
@@ -529,10 +537,10 @@ foreach ($providers as $p) {
 
     switch ($p['id']) {
         case 'ocrspace-neural':
-            $r = o_ocrspace($dataUri, $lang, 2, $timeout);
+            $r = o_ocrspace($dataUri, $lang, 2, $timeout, (string) ($p['key'] ?? ''));
             break;
         case 'ocrspace-classic':
-            $r = o_ocrspace($dataUri, $lang, 1, $timeout);
+            $r = o_ocrspace($dataUri, $lang, 1, $timeout, (string) ($p['key'] ?? ''));
             break;
         case 'tesseract-local':
             $r = o_tesseract((string) $p['bin'], $bytes, $lang, $timeout);

@@ -48,14 +48,13 @@ class AIService {
     int timeoutSeconds = 90,
   }) async {
     try {
-      final response = await http.post(
-        Uri.parse(url),
-        headers: {
-          'Content-Type': 'application/json',
-          ...?extraHeaders,
-        },
-        body: jsonEncode(body),
-      ).timeout(Duration(seconds: timeoutSeconds));
+      final response = await http
+          .post(
+            Uri.parse(url),
+            headers: {'Content-Type': 'application/json', ...?extraHeaders},
+            body: jsonEncode(body),
+          )
+          .timeout(Duration(seconds: timeoutSeconds));
       if (response.statusCode == 200) {
         return jsonDecode(response.body) as Map<String, dynamic>;
       }
@@ -87,8 +86,7 @@ class AIService {
     // 1) The auto router: best free model first, automatic failover inside.
     final router = await _postJson(_routerBaseUrl, body: body);
     if (router != null) {
-      final content =
-          router['choices']?[0]?['message']?['content'] as String?;
+      final content = router['choices']?[0]?['message']?['content'] as String?;
       if (content != null && content.trim().isNotEmpty) {
         return content.trim();
       }
@@ -103,8 +101,7 @@ class AIService {
         extraHeaders: {'Authorization': 'Bearer $_apiKey'},
       );
       if (groq != null) {
-        final content =
-            groq['choices']?[0]?['message']?['content'] as String?;
+        final content = groq['choices']?[0]?['message']?['content'] as String?;
         if (content != null && content.trim().isNotEmpty) {
           return content.trim();
         }
@@ -132,18 +129,20 @@ class AIService {
 
       final isDoc = format == 'docx' || format == 'doc';
       final apiKey = const String.fromEnvironment('CONVERT_API_KEY');
-      
+
       // Step 1: Upload file to PDF.co temporary storage
       final uploadRequest = http.MultipartRequest(
         'POST',
         Uri.parse('https://api.pdf.co/v1/file/upload'),
       );
       uploadRequest.headers['x-api-key'] = apiKey;
-      uploadRequest.files.add(await http.MultipartFile.fromPath('file', file.path));
-      
+      uploadRequest.files.add(
+        await http.MultipartFile.fromPath('file', file.path),
+      );
+
       final uploadResponse = await uploadRequest.send();
       String uploadedFileUrl = '';
-      
+
       if (uploadResponse.statusCode == 200) {
         final uploadData = await uploadResponse.stream.bytesToString();
         final uploadJson = jsonDecode(uploadData);
@@ -160,23 +159,15 @@ class AIService {
         // Step 2: Convert Word to PDF (Word files must be PDFs before text extraction in PDF.co)
         final wordToPdfRequest = await http.post(
           Uri.parse('https://api.pdf.co/v1/pdf/convert/from/doc'),
-          headers: {
-            'x-api-key': apiKey,
-            'Content-Type': 'application/json',
-          },
-          body: jsonEncode({
-            'url': uploadedFileUrl,
-            'inline': true,
-          }),
+          headers: {'x-api-key': apiKey, 'Content-Type': 'application/json'},
+          body: jsonEncode({'url': uploadedFileUrl, 'inline': true}),
         );
-        
+
         if (wordToPdfRequest.statusCode == 200) {
           final json = jsonDecode(wordToPdfRequest.body);
           sourceUrl = json['url'];
         } else {
-          debugPrint(
-            'AIService: Word to PDF failed: ${wordToPdfRequest.body}',
-          );
+          debugPrint('AIService: Word to PDF failed: ${wordToPdfRequest.body}');
           throw AiException(_s.wordToPdfError(wordToPdfRequest.statusCode));
         }
       }
@@ -184,14 +175,8 @@ class AIService {
       // Step 3: Convert PDF to Text
       final convertRequest = await http.post(
         Uri.parse('https://api.pdf.co/v1/pdf/convert/to/text'),
-        headers: {
-          'x-api-key': apiKey,
-          'Content-Type': 'application/json',
-        },
-        body: jsonEncode({
-          'url': sourceUrl,
-          'inline': true,
-        }),
+        headers: {'x-api-key': apiKey, 'Content-Type': 'application/json'},
+        body: jsonEncode({'url': sourceUrl, 'inline': true}),
       );
 
       if (convertRequest.statusCode == 200) {
@@ -282,11 +267,26 @@ class AIService {
     }
   }
 
+  /// True when a direct Groq key was compiled in for the vision fallback.
+  static bool get hasDirectVisionKey => _apiKey.isNotEmpty;
+
   // Vision-based OCR using AI (Groq)
-  static Future<String> extractTextFromImage(File imageFile) async {
+  static Future<String> extractTextFromImage(
+    File imageFile, {
+    String? fallbackError,
+  }) async {
     try {
       if (!await imageFile.exists()) {
         throw AiException(_s.imageFileNotFound);
+      }
+
+      // Without a compiled-in key this call would only earn a 401. Report the
+      // router's own reason instead, which is far more useful.
+      if (_apiKey.isEmpty) {
+        final message = fallbackError?.trim() ?? '';
+        throw AiException(
+          message.isNotEmpty ? message : _s.ocrServiceUnavailable,
+        );
       }
 
       final bytes = await imageFile.readAsBytes();
@@ -306,7 +306,8 @@ class AIService {
           'Authorization': 'Bearer $_apiKey',
         },
         body: jsonEncode({
-          'model': 'meta-llama/llama-4-scout-17b-16e-instruct', // Groq Vision model
+          'model':
+              'meta-llama/llama-4-scout-17b-16e-instruct', // Groq Vision model
           'messages': [
             {
               'role': 'user',
@@ -358,9 +359,7 @@ class AIService {
         Uri.parse('https://api.groq.com/openai/v1/audio/transcriptions'),
       );
 
-      request.headers.addAll({
-        'Authorization': 'Bearer $_apiKey',
-      });
+      request.headers.addAll({'Authorization': 'Bearer $_apiKey'});
 
       request.files.add(
         await http.MultipartFile.fromPath('file', audioFile.path),
@@ -370,7 +369,8 @@ class AIService {
       request.fields['temperature'] = '0.0';
 
       if (language == AppLanguage.arabic) {
-        request.fields['prompt'] = 'السلام عليكم. هذا تسجيل صوتي باللغة العربية الفصحى. يرجى كتابة النص بالرسم العربي فقط وتجنب أي أحرف لاتينية.';
+        request.fields['prompt'] =
+            'السلام عليكم. هذا تسجيل صوتي باللغة العربية الفصحى. يرجى كتابة النص بالرسم العربي فقط وتجنب أي أحرف لاتينية.';
         request.fields['language'] = 'ar';
       } else {
         request.fields['language'] = language == AppLanguage.french
@@ -386,9 +386,7 @@ class AIService {
         // Empty transcription behaves like "nothing recognized" everywhere.
         return transcription?.trim() ?? '';
       } else {
-        debugPrint(
-          'Whisper STT failed (${response.statusCode}).',
-        );
+        debugPrint('Whisper STT failed (${response.statusCode}).');
         throw AiException(_s.transcriptionFailed);
       }
     } on AiException {
@@ -397,6 +395,7 @@ class AIService {
       throw AiException(_s.audioException(e));
     }
   }
+
   static Future<String> generateSummary(
     String text, {
     AppLanguage language = AppLanguage.english,
@@ -425,7 +424,11 @@ class AIService {
       if (successfulSummaries.isEmpty) return _s.summaryGenerateFailed;
 
       final combinedSummaries = successfulSummaries.join('\n\n');
-      final result = await _generateSummaryForChunk(combinedSummaries, isFinal: true, language: language);
+      final result = await _generateSummaryForChunk(
+        combinedSummaries,
+        isFinal: true,
+        language: language,
+      );
       _lastGeneratedSummary = result;
       return result;
     } on AiException catch (e) {
@@ -487,11 +490,14 @@ class AIService {
     try {
       String quizInputText = text;
       if (text.length > 15000) {
-        // For very long text, we take a balanced sample from start, middle, and end 
+        // For very long text, we take a balanced sample from start, middle, and end
         // to ensure the quiz covers the whole document
         final partSize = 4500;
         final start = text.substring(0, partSize);
-        final middle = text.substring(text.length ~/ 2 - partSize ~/ 2, text.length ~/ 2 + partSize ~/ 2);
+        final middle = text.substring(
+          text.length ~/ 2 - partSize ~/ 2,
+          text.length ~/ 2 + partSize ~/ 2,
+        );
         final end = text.substring(text.length - partSize);
         quizInputText = '$start\n\n[...]\n\n$middle\n\n[...]\n\n$end';
       }
@@ -527,7 +533,8 @@ class AIService {
         if (jsonStart != -1 && jsonEnd != -1 && jsonEnd > jsonStart) {
           final jsonStr = content.substring(jsonStart, jsonEnd + 1);
 
-          final List<dynamic> quizDataList = jsonDecode(jsonStr) as List<dynamic>;
+          final List<dynamic> quizDataList =
+              jsonDecode(jsonStr) as List<dynamic>;
           final List<Map<String, dynamic>> validQuizData = quizDataList
               .where((item) {
                 if (item is! Map<String, dynamic>) return false;
@@ -646,11 +653,13 @@ class AIService {
     final minChars = (targetChars * 0.65).round();
     final maxChars = (targetChars * 1.5).round();
 
-    const system = 'You prepare dictation exercises for students. '
+    const system =
+        'You prepare dictation exercises for students. '
         'You copy text exactly and never rewrite, translate, summarise or paraphrase it. '
         'You output strict JSON and nothing else.';
 
-    final prompt = '''
+    final prompt =
+        '''
 From the SOURCE TEXT below, choose the single best continuous passage for a
 dictation exercise in $langName.
 
@@ -730,12 +739,14 @@ $cleaned
       _ => 'English',
     };
 
-    const system = 'You are a careful OCR proof-reader. '
+    const system =
+        'You are a careful OCR proof-reader. '
         'You repair recognition mistakes without changing what the text says. '
         'You never summarise, shorten, translate, paraphrase or add content. '
         'You output strict JSON and nothing else.';
 
-    final prompt = '''
+    final prompt =
+        '''
 Repair the OCR mistakes in the SOURCE TEXT below. The text is in $langName.
 
 Rules:
@@ -773,7 +784,8 @@ $tidied
         // that shortened it noticeably (a summary) or look invented.
         final minLength = (tidied.length * 0.8).round();
         final maxLength = (tidied.length * 1.35).round() + 200;
-        final plausible = cleaned.isNotEmpty &&
+        final plausible =
+            cleaned.isNotEmpty &&
             cleaned.length >= minLength &&
             cleaned.length <= maxLength &&
             (tidied.length < 120 || _looksLikeRealText(cleaned));
@@ -789,8 +801,11 @@ $tidied
   /// Deterministic fallback that drops the most common OCR layout noise.
   static String stripOcrNoise(String text) {
     final noise = <RegExp>[
-      RegExp(r'^\s*(page|p|pg)\.?\s*\d+(\s*(of|/)\s*\d+)?\s*$',
-          caseSensitive: false, unicode: true),
+      RegExp(
+        r'^\s*(page|p|pg)\.?\s*\d+(\s*(of|/)\s*\d+)?\s*$',
+        caseSensitive: false,
+        unicode: true,
+      ),
       RegExp(r'^\s*[-–—]?\s*\d{1,4}\s*[-–—]?\s*$', unicode: true),
       RegExp(r'^\s*https?://\S+\s*$', caseSensitive: false, unicode: true),
       RegExp(r'^\s*\S+@\S+\.\S+\s*$', unicode: true),
@@ -805,8 +820,10 @@ $tidied
       }
       if (noise.any((pattern) => pattern.hasMatch(trimmed))) continue;
       // Drop lines with no letters at all (number tables, rules, markers).
-      final letters =
-          RegExp(r'\p{L}', unicode: true).allMatches(trimmed).length;
+      final letters = RegExp(
+        r'\p{L}',
+        unicode: true,
+      ).allMatches(trimmed).length;
       if (letters == 0) continue;
       kept.add(trimmed);
     }
@@ -824,7 +841,10 @@ $tidied
   }
 
   static bool _looksLikeRealText(String text) {
-    final letters = RegExp(r'[\p{L}\p{N}]', unicode: true).allMatches(text).length;
+    final letters = RegExp(
+      r'[\p{L}\p{N}]',
+      unicode: true,
+    ).allMatches(text).length;
     if (letters < 60) return false;
     final ratio = letters / text.length;
     return ratio > 0.55;
@@ -835,7 +855,10 @@ $tidied
         .split('\n')
         .map((l) => l.trim())
         .firstWhere((l) => l.isNotEmpty, orElse: () => '');
-    final words = firstLine.split(RegExp(r'\s+')).where((w) => w.isNotEmpty).take(6);
+    final words = firstLine
+        .split(RegExp(r'\s+'))
+        .where((w) => w.isNotEmpty)
+        .take(6);
     final title = words.join(' ');
     if (title.isEmpty) return _s.dictationPassageTitle;
     return title.length > 48 ? '${title.substring(0, 45)}…' : title;
@@ -854,12 +877,14 @@ $tidied
 
     // Score paragraphs: prose-like, reasonable length, no link/number noise.
     double score(String p) {
-      final letters =
-          RegExp(r'[\p{L}]', unicode: true).allMatches(p).length.toDouble();
-      final digits =
-          RegExp(r'[0-9]').allMatches(p).length.toDouble();
-      final punctuation =
-          RegExp(r'[.,!?;:…؟،]').allMatches(p).length.toDouble();
+      final letters = RegExp(
+        r'[\p{L}]',
+        unicode: true,
+      ).allMatches(p).length.toDouble();
+      final digits = RegExp(r'[0-9]').allMatches(p).length.toDouble();
+      final punctuation = RegExp(
+        r'[.,!?;:…؟،]',
+      ).allMatches(p).length.toDouble();
       var s = letters + punctuation * 6 - digits * 4;
       if (p.length < 120) s -= 80;
       if (p.length > 1600) s -= 120;
@@ -874,7 +899,8 @@ $tidied
       final sentences = chosen.split(RegExp(r'(?<=[.!?؟])\s+'));
       final buffer = StringBuffer();
       for (final sentence in sentences) {
-        if (buffer.length + sentence.length > targetChars && buffer.isNotEmpty) {
+        if (buffer.length + sentence.length > targetChars &&
+            buffer.isNotEmpty) {
           break;
         }
         if (buffer.isNotEmpty) buffer.write(' ');
@@ -916,11 +942,8 @@ class DictationPassage {
     this.note,
   });
 
-  factory DictationPassage.empty() => const DictationPassage(
-        title: '',
-        passage: '',
-        chosenByAi: false,
-      );
+  factory DictationPassage.empty() =>
+      const DictationPassage(title: '', passage: '', chosenByAi: false);
 
   final String title;
   final String passage;

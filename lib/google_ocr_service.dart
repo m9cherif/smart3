@@ -14,10 +14,7 @@ class GoogleOCRService {
   /// several free engines and returns the best result. If the router cannot be
   /// reached we fall back to the AI vision model so OCR keeps working offline
   /// from the router.
-  Future<String> readText(
-    String filePath, {
-    String language = 'auto',
-  }) async {
+  Future<String> readText(String filePath, {String language = 'auto'}) async {
     final extension = p.extension(filePath).toLowerCase();
 
     // Handle plain text files
@@ -55,16 +52,28 @@ class GoogleOCRService {
       return routed.text;
     }
 
+    final routerError = OcrRouterService.instance.lastError;
+    if (!AIService.hasDirectVisionKey) {
+      debugPrint('OCR router unavailable — no direct vision key.');
+      return AIService.extractTextFromImage(
+        File(filePath),
+        fallbackError: routerError,
+      );
+    }
+
     debugPrint('OCR router unavailable — falling back to AI vision.');
-    return _aiVisionFallback(filePath);
+    return _aiVisionFallback(filePath, routerError: routerError);
   }
 
-  Future<String> _aiVisionFallback(String filePath) async {
+  Future<String> _aiVisionFallback(
+    String filePath, {
+    String? routerError,
+  }) async {
     debugPrint('Executing AI vision OCR for: $filePath');
     final file = File(filePath);
     // Failures surface as AiException with a localized message; callers
     // catch them instead of receiving the message as if it were text.
-    return AIService.extractTextFromImage(file);
+    return AIService.extractTextFromImage(file, fallbackError: routerError);
   }
 
   static const Set<String> _imageExtensions = <String>{
