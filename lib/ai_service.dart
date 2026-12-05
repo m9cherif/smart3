@@ -733,6 +733,12 @@ $cleaned
     final tidied = _tidySourceText(text);
     if (tidied.isEmpty) return '';
 
+    // Quranic text is already exact: never let a model rewrite its
+    // diacritics or Uthmani spelling. Keep the recognised text as it is.
+    if (_looksQuranic(tidied)) {
+      return stripOcrNoise(tidied);
+    }
+
     final langName = switch (language) {
       'ar' => 'Arabic',
       'fr' => 'French',
@@ -838,6 +844,22 @@ $tidied
     out = out.replaceAll(RegExp(r'[ \t]+'), ' ');
     out = out.replaceAll(RegExp(r'\n{3,}'), '\n\n');
     return out.trim();
+  }
+
+  /// True when the text carries dense Arabic diacritics or Quranic ayah
+  /// marks, which must be preserved character-for-character.
+  static bool _looksQuranic(String text) {
+    final arabicLetters = RegExp(
+      r'[\u0621-\u064A]',
+      unicode: true,
+    ).allMatches(text).length;
+    if (arabicLetters < 20) return false;
+    final marks = RegExp(
+      r'[\u064B-\u0652\u0670\u06D6-\u06ED\u08F0-\u08FF]',
+      unicode: true,
+    ).allMatches(text).length;
+    if (RegExp(r'[\u06DD\u06DE]', unicode: true).hasMatch(text)) return true;
+    return marks / arabicLetters > 0.08;
   }
 
   static bool _looksLikeRealText(String text) {

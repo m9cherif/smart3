@@ -42,7 +42,7 @@ class OcrRouterService {
   /// Keep uploads small: OCR.space's free tier rejects files over ~1 MB and
   /// smaller images are faster to scan.
   static const int _maxUploadBytes = 1000 * 1024;
-  static const int _maxSide = 2000;
+  static const int _maxSide = 2400;
   static const int _shrinkThreshold = 900 * 1024;
 
   /// Why the last [readImage] call failed, when it did. Callers use this to

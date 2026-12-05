@@ -156,7 +156,7 @@ function o_score(string $text, string $lang): float
         return 0.0;
     }
     $len = mb_strlen($text);
-    $letters = (int) preg_match_all('/[\p{L}\p{N}]/u', $text);
+    $letters = (int) preg_match_all('/[\p{L}\p{N}\p{M}]/u', $text);
     $words = count(preg_split('/\s+/u', $text, -1, PREG_SPLIT_NO_EMPTY) ?: []);
     $letterRatio = $letters / max(1, $len);
 
@@ -175,7 +175,7 @@ function o_score(string $text, string $lang): float
     // Garbage penalties.
     $bad = (int) preg_match_all('/[\x{FFFD}\x{0000}-\x{0008}\x{000B}\x{000C}\x{000E}-\x{001F}]/u', $text);
     $score -= $bad * 4;
-    $symbols = (int) preg_match_all('/[^\p{L}\p{N}\p{P}\s]/u', $text);
+    $symbols = (int) preg_match_all('/[^\p{L}\p{N}\p{P}\p{M}\s]/u', $text);
     $score -= (int) ($symbols * 0.6);
 
     return round(max(0, $score), 2);
@@ -315,13 +315,22 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
         'en' => 'English',
         default => 'the original language',
     };
-    $prompt = 'Read this image and return ONLY the text it contains, exactly as written, preserving line breaks. '
-        . 'Do not translate, summarise or add commentary. The text is most likely in ' . $langName . '.';
+    $prompt = 'Read this image and return ONLY the text it contains, exactly as written, preserving line breaks and order. '
+        . 'Do not translate, summarise, correct, modernise or add commentary. '
+        . 'The text is most likely in ' . $langName . '.';
+    if ($lang === 'ar' || $lang === 'auto') {
+        $prompt .= ' If the text is Arabic, it may be from the Quran: keep every harakah/tashkeel '
+            . '(fatha, damma, kasra, sukun, shadda, tanween, maddah, hamza forms) and every '
+            . 'Quranic mark exactly as printed, including the ayah end marks (۝ ۞) and their '
+            . 'numbers. Never strip, add or move diacritics, and never replace Uthmani spelling '
+            . 'with modern spelling. Read right-to-left and keep the line order.';
+    }
 
+    // Strong OCR models first; the rest are fallbacks when one is unavailable.
     $models = [
-        'qwen/qwen3.8-27b',
         'meta-llama/llama-4-scout-17b-16e-instruct',
         'meta-llama/llama-4-maverick-17b-128e-instruct',
+        'qwen/qwen3.8-27b',
     ];
 
     $started = microtime(true);
@@ -396,11 +405,11 @@ function o_normalize_image(string $bytes, string $mime): array
             }
             $w = $img->getImageWidth();
             $h = $img->getImageHeight();
-            if ($w > 0 && $h > 0 && max($w, $h) > 1800) {
-                $img->thumbnailImage(1800, 1800, true);
+            if ($w > 0 && $h > 0 && max($w, $h) > 2200) {
+                $img->thumbnailImage(2200, 2200, true);
             }
             $img->setImageFormat('jpeg');
-            $img->setImageCompressionQuality(86);
+            $img->setImageCompressionQuality(90);
             $out = $img->getImageBlob();
             if (is_string($out) && $out !== '') {
                 return [$out, $jpeg];
@@ -423,7 +432,7 @@ function o_normalize_image(string $bytes, string $mime): array
         imagedestroy($src);
         return [$bytes, $mime];
     }
-    $scale = min(1.0, 1800 / max($w, $h));
+    $scale = min(1.0, 2200 / max($w, $h));
     $nw = max(1, (int) round($w * $scale));
     $nh = max(1, (int) round($h * $scale));
     $dst = imagecreatetruecolor($nw, $nh);
@@ -431,7 +440,7 @@ function o_normalize_image(string $bytes, string $mime): array
     imagefilledrectangle($dst, 0, 0, $nw, $nh, $white);
     imagecopyresampled($dst, $src, 0, 0, 0, 0, $nw, $nh, $w, $h);
     ob_start();
-    imagejpeg($dst, null, 86);
+    imagejpeg($dst, null, 90);
     $out = ob_get_clean();
     imagedestroy($dst);
     imagedestroy($src);
@@ -444,6 +453,18 @@ function o_normalize_image(string $bytes, string $mime): array
 /** Provider catalogue, in priority order. */
 function o_providers(array $config): array
 {
+    $groq = trim((string) ($config['keys']['groq'] ?? ''));
+    if ($groq !== '') {
+        // A vision model reads the photo directly. No OCR engine runs in
+        // between, so nothing rewrites or degrades the recognised text.
+        return [[
+            'id' => 'groq-vision', 'label' => 'Groq vision (photo → model)',
+            'tier' => 'server-key', 'timeout' => 50, 'priority' => 5,
+            'key' => $groq,
+        ]];
+    }
+
+    // No vision key: fall back to classic OCR engines.
     $p = [
         [
             'id' => 'ocrspace-neural', 'label' => 'OCR.space · Neural (engine 2)',
@@ -456,20 +477,12 @@ function o_providers(array $config): array
     ];
 
     $tesseract = null;
-    // Shared hosts often disable shell functions. Guard before touching them:
-    // calling a disabled function is a fatal Error in PHP 8.
     $canShell = function_exists('shell_exec') && is_callable('shell_exec')
         && function_exists('escapeshellarg');
     if ($canShell) {
         try {
-            foreach (['tesseract', '/usr/bin/tesseract', '/usr/local/bin/tesseract'] as $candidate) {
-                if (strpos($candidate, '/') === false) {
-                    $which = @shell_exec('command -v ' . escapeshellarg($candidate) . ' 2>/dev/null');
-                    if (is_string($which) && trim($which) !== '') {
-                        $tesseract = trim($which);
-                        break;
-                    }
-                } elseif (@is_executable($candidate)) {
+            foreach (['/usr/bin/tesseract', '/usr/local/bin/tesseract', '/opt/homebrew/bin/tesseract'] as $candidate) {
+                if (function_exists('is_executable') && @is_executable($candidate)) {
                     $tesseract = $candidate;
                     break;
                 }
@@ -493,13 +506,6 @@ function o_providers(array $config): array
     }
     unset($provider);
 
-    $groq = trim((string) ($config['keys']['groq'] ?? ''));
-    if ($groq !== '') {
-        $p[] = [
-            'id' => 'groq-vision', 'label' => 'Groq · Qwen 3.8 vision',
-            'tier' => 'server-key', 'timeout' => 30, 'priority' => 40,
-        ];
-    }
     return $p;
 }
 
