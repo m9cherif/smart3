@@ -133,9 +133,73 @@ function o_rate_limited(string $bucket, int $limit, int $window = 3600): bool
 }
 
 /** Normalises OCR output: unifies newlines, trims trailing spaces, collapses blanks. */
+/**
+ * Vision models sometimes get stuck repeating a phrase. Collapse runs of
+ * the same adjacent words so a loop cannot flood the result.
+ */
+function o_collapse_repeats(string $text): string
+{
+    $words = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $n = count($words);
+    if ($n < 6) {
+        return $text;
+    }
+    $out = [];
+    $i = 0;
+    while ($i < $n) {
+        $matched = false;
+        // Smallest repeating unit first, so a 2x-phrase run collapses to one.
+        for ($len = 2; $len <= 10; $len++) {
+            if ($i + 2 * $len > $n) {
+                continue;
+            }
+            $unit = array_slice($words, $i, $len);
+            $next = array_slice($words, $i + $len, $len);
+            if ($unit === $next) {
+                foreach ($unit as $w) {
+                    $out[] = $w;
+                }
+                $i += $len;
+                while ($i + $len <= $n && array_slice($words, $i, $len) === $unit) {
+                    $i += $len;
+                }
+                $matched = true;
+                break;
+            }
+        }
+        if (!$matched) {
+            $out[] = $words[$i];
+            $i++;
+        }
+    }
+    return implode(' ', $out);
+}
+
+/** True when the model output is a repetition loop rather than real text. */
+function o_degenerate(string $text): bool
+{
+    $words = preg_split('/\s+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    $count = count($words);
+    if ($count >= 40) {
+        $unique = count(array_unique($words));
+        if ($unique / $count < 0.25) {
+            return true;
+        }
+    }
+    $lines = preg_split('/\n+/u', trim($text), -1, PREG_SPLIT_NO_EMPTY) ?: [];
+    if (count($lines) >= 4) {
+        $uniqueLines = count(array_unique(array_map(static fn(string $l): string => trim($l), $lines)));
+        if ($uniqueLines / count($lines) < 0.5) {
+            return true;
+        }
+    }
+    return false;
+}
+
 function o_clean(string $text): string
 {
     $text = str_replace(["\r\n", "\r", "\xC2\xA0"], ["\n", "\n", ' '], $text);
+    $text = o_collapse_repeats($text);
     $text = preg_replace('/[ \t]+/u', ' ', $text) ?? $text;
     $text = preg_replace('/\n{3,}/u', "\n\n", $text) ?? $text;
     $text = trim($text);
@@ -341,6 +405,7 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
 
     $started = microtime(true);
     $errors = [];
+    $fallback = null;
     foreach ($models as $model) {
         $remaining = $timeout - (microtime(true) - $started);
         if ($remaining < 4) {
@@ -350,6 +415,8 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
         $payload = json_encode([
             'model' => $model,
             'temperature' => 0,
+            'frequency_penalty' => 0.3,
+            'presence_penalty' => 0.2,
             // Cap the output so a low per-minute token limit never rejects
             // the request before the model has seen the image.
             'max_tokens' => 900,
@@ -375,18 +442,38 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
         $decoded = json_decode($body, true);
         $text = $decoded['choices'][0]['message']['content'] ?? '';
         if (is_string($text) && trim($text) !== '') {
-            return [
-                'ok' => true,
-                'text' => o_clean($text),
-                'ms' => (int) round((microtime(true) - $started) * 1000),
-                'model' => $model,
-            ];
+            $cleaned = o_clean($text);
+            // Judge the raw model answer: cleaning collapses loops, and a
+            // collapsed loop must not be mistaken for a good result.
+            if (!o_degenerate($text)) {
+                return [
+                    'ok' => true,
+                    'text' => $cleaned,
+                    'ms' => (int) round((microtime(true) - $started) * 1000),
+                    'model' => $model,
+                ];
+            }
+            // Looped output: keep it as a last resort, but try another model.
+            if ($fallback === null) {
+                $fallback = $cleaned;
+            }
+            $errors[] = $model . ': repetitive output';
+            continue;
         }
         $apiError = $decoded['error']['message'] ?? ('HTTP ' . $status . ' with no text');
         $errors[] = $model . ': ' . (is_string($apiError) ? $apiError : 'failed');
         if ($status === 401) {
             break; // Bad key: trying more models cannot help.
         }
+    }
+    if (is_string($fallback) && trim($fallback) !== '') {
+        return [
+            'ok' => true,
+            'text' => $fallback,
+            'ms' => (int) round((microtime(true) - $started) * 1000),
+            'model' => 'fallback',
+            'warning' => 'some models returned repetitive text',
+        ];
     }
     return [
         'ok' => false,
