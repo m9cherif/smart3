@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "500518e9711b9cdbde42a0485db1c3f8c2f4a33d99d8c5733ae7076832bed33f",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.22%2B23/smart_student_ai-1.0.22%2B23.apk",
-  "build": 23,
-  "notes": "feat(ocr): vision-only routing, Quran-aware extraction, sharper images",
-  "patch_from_build": 22,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.22%2B23/smart_student_ai-1.0.22%2B23-update.delta",
-  "version": "1.0.22"
+  "apk_sha256": "bc83927e1c91193f34fa2fcb6f201d233c423de6ef063dafed65ef15e9c3a252",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.23%2B24/smart_student_ai-1.0.23%2B24.apk",
+  "build": 24,
+  "notes": "fix(ocr): cap vision output tokens, reuse working model; only repair broken text [skip ci] ocr: keep Quran ayah marks on their verse line",
+  "patch_from_build": 23,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.23%2B24/smart_student_ai-1.0.23%2B24-update.delta",
+  "version": "1.0.23"
 }
