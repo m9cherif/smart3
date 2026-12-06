@@ -363,16 +363,9 @@ function o_tesseract(string $binary, string $bytes, string $lang, int $timeout):
     return ['ok' => true, 'text' => o_clean($out), 'ms' => $ms];
 }
 
-/**
- * Groq vision as a server-keyed safety net (the caller still needs no key).
- * Several vision models are tried in turn so one model outage does not take
- * OCR down; the caller only sees a failure when every model fails.
- */
-function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeout, ?array $configModels = null): array
+/** Prompt shared by every vision call. */
+function o_vision_prompt(string $lang): string
 {
-    if (trim($apiKey) === '') {
-        return ['ok' => false, 'error' => 'no Groq key configured', 'ms' => 0];
-    }
     $langName = match ($lang) {
         'ar' => 'Arabic',
         'fr' => 'French',
@@ -390,36 +383,31 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
             . 'diacritics, never replace Uthmani spelling with modern spelling, and do not merge '
             . 'or split lines unless the printed page does. Read right-to-left in line order.';
     }
+    return $prompt;
+}
 
-    // Vision models, best first. Extra ids are harmless fallbacks: if the
-    // account cannot use one, the next model is tried.
-    $models = [
-        'qwen/qwen3.8-27b',
-        'meta-llama/llama-4-scout-17b-16e-instruct',
-        'meta-llama/llama-4-maverick-17b-128e-instruct',
-    ];
-    $configured = $configModels ?? null;
-    if (is_array($configured) && $configured !== []) {
-        $models = array_values(array_filter(array_map('strval', $configured)));
-    }
-
+/**
+ * One vision request for one image region. Models are tried in order; a
+ * repetition loop is rejected and, when time allows, retried warmer.
+ */
+function o_groq_tile(string $dataUri, string $lang, string $apiKey, int $timeout, array $models, int $maxTokens = 700): array
+{
     $started = microtime(true);
     $errors = [];
     $fallback = null;
-    foreach ($models as $model) {
+    $prompt = o_vision_prompt($lang);
+
+    $attempt = static function (string $model, float $temperature) use ($dataUri, $prompt, $apiKey, $timeout, $started, $maxTokens): array {
         $remaining = $timeout - (microtime(true) - $started);
         if ($remaining < 4) {
-            $errors[] = $model . ': time budget exhausted';
-            break;
+            return ['ok' => false, 'error' => 'time budget exhausted'];
         }
         $payload = json_encode([
             'model' => $model,
-            'temperature' => 0,
+            'temperature' => $temperature,
             'frequency_penalty' => 0.3,
             'presence_penalty' => 0.2,
-            // Cap the output so a low per-minute token limit never rejects
-            // the request before the model has seen the image.
-            'max_tokens' => 900,
+            'max_tokens' => $maxTokens,
             'messages' => [[
                 'role' => 'user',
                 'content' => [
@@ -436,49 +424,224 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
             is_string($payload) ? $payload : null
         );
         if ($err !== null) {
-            $errors[] = $model . ': ' . $err;
-            continue;
+            return ['ok' => false, 'error' => $err];
         }
         $decoded = json_decode($body, true);
         $text = $decoded['choices'][0]['message']['content'] ?? '';
-        if (is_string($text) && trim($text) !== '') {
-            $cleaned = o_clean($text);
-            // Judge the raw model answer: cleaning collapses loops, and a
-            // collapsed loop must not be mistaken for a good result.
-            if (!o_degenerate($text)) {
-                return [
-                    'ok' => true,
-                    'text' => $cleaned,
-                    'ms' => (int) round((microtime(true) - $started) * 1000),
-                    'model' => $model,
-                ];
-            }
-            // Looped output: keep it as a last resort, but try another model.
-            if ($fallback === null) {
-                $fallback = $cleaned;
+        if (!is_string($text) || trim($text) === '') {
+            $apiError = $decoded['error']['message'] ?? ('HTTP ' . $status . ' with no text');
+            return ['ok' => false, 'error' => (string) $apiError, 'status' => $status];
+        }
+        return ['ok' => true, 'text' => o_clean($text), 'raw' => $text];
+    };
+
+    foreach ($models as $model) {
+        $r = $attempt($model, 0.0);
+        if ($r['ok']) {
+            if (!o_degenerate($r['raw'])) {
+                return ['ok' => true, 'text' => $r['text'], 'model' => $model, 'ms' => (int) round((microtime(true) - $started) * 1000)];
             }
             $errors[] = $model . ': repetitive output';
+            if ($fallback === null) {
+                $fallback = $r['text'];
+            }
             continue;
         }
-        $apiError = $decoded['error']['message'] ?? ('HTTP ' . $status . ' with no text');
-        $errors[] = $model . ': ' . (is_string($apiError) ? $apiError : 'failed');
-        if ($status === 401) {
-            break; // Bad key: trying more models cannot help.
+        $errors[] = $model . ': ' . (string) $r['error'];
+        if (($r['status'] ?? 0) === 401) {
+            break;
         }
     }
+
+    // A warmer sample often breaks a repetition loop; try the best model once.
+    if ($models !== [] && ($timeout - (microtime(true) - $started)) > 8) {
+        $r = $attempt($models[0], 0.5);
+        if ($r['ok'] && !o_degenerate($r['raw'])) {
+            return ['ok' => true, 'text' => $r['text'], 'model' => $models[0] . ' (retry)', 'ms' => (int) round((microtime(true) - $started) * 1000)];
+        }
+        if ($r['ok'] && $fallback === null) {
+            $fallback = $r['text'];
+        }
+    }
+
     if (is_string($fallback) && trim($fallback) !== '') {
+        return ['ok' => true, 'text' => $fallback, 'model' => 'fallback', 'warning' => 'repetitive output collapsed'];
+    }
+    return ['ok' => false, 'error' => 'vision failed: ' . implode(' | ', $errors), 'ms' => (int) round((microtime(true) - $started) * 1000)];
+}
+
+/** Split a tall page into overlapping horizontal bands, so no single call
+ *  has to describe the whole page (which is where repetition loops start). */
+function o_tile_data_uris(string $bytes, string $mime, int $maxTiles = 3): array
+{
+    $make = static function ($img, int $w, int $h, int $y, int $th): ?string {
+        $tile = imagecreatetruecolor($w, $th);
+        if ($tile === false) {
+            return null;
+        }
+        imagecopy($tile, $img, 0, 0, 0, $y, $w, $th);
+        ob_start();
+        imagejpeg($tile, null, 90);
+        $out = ob_get_clean();
+        imagedestroy($tile);
+        if (!is_string($out) || $out === '') {
+            return null;
+        }
+        return 'data:image/jpeg;base64,' . base64_encode($out);
+    };
+
+    if (function_exists('imagecreatefromstring')) {
+        $src = @imagecreatefromstring($bytes);
+        if ($src !== false) {
+            $w = imagesx($src);
+            $h = imagesy($src);
+            if ($h < 1100 || $w < 200) {
+                imagedestroy($src);
+                return [];
+            }
+            $tiles = min($maxTiles, max(2, (int) floor($h / 1000)));
+            $overlap = (int) round($h * 0.06);
+            $tileH = (int) ceil(($h + ($tiles - 1) * $overlap) / $tiles);
+            $out = [];
+            for ($i = 0; $i < $tiles; $i++) {
+                $y = max(0, $i * ($tileH - $overlap));
+                $th = min($tileH, $h - $y);
+                if ($th < 120) {
+                    break;
+                }
+                $uri = $make($src, $w, $h, $y, $th);
+                if ($uri !== null) {
+                    $out[] = $uri;
+                }
+                if ($y + $th >= $h) {
+                    break;
+                }
+            }
+            imagedestroy($src);
+            return $out;
+        }
+    }
+
+    if (class_exists('Imagick')) {
+        try {
+            $img = new Imagick();
+            $img->readImageBlob($bytes);
+            $w = $img->getImageWidth();
+            $h = $img->getImageHeight();
+            if ($h < 1100 || $w < 200) {
+                return [];
+            }
+            $tiles = min($maxTiles, max(2, (int) floor($h / 1000)));
+            $overlap = (int) round($h * 0.06);
+            $tileH = (int) ceil(($h + ($tiles - 1) * $overlap) / $tiles);
+            $out = [];
+            for ($i = 0; $i < $tiles; $i++) {
+                $y = max(0, $i * ($tileH - $overlap));
+                $th = min($tileH, $h - $y);
+                if ($th < 120) {
+                    break;
+                }
+                $crop = clone $img;
+                $crop->cropImage($w, $th, 0, $y);
+                $crop->setImageFormat('jpeg');
+                $crop->setImageCompressionQuality(90);
+                $blob = $crop->getImageBlob();
+                $crop->clear();
+                if (is_string($blob) && $blob !== '') {
+                    $out[] = 'data:image/jpeg;base64,' . base64_encode($blob);
+                }
+                if ($y + $th >= $h) {
+                    break;
+                }
+            }
+            $img->clear();
+            return $out;
+        } catch (Throwable $e) {
+            return [];
+        }
+    }
+    return [];
+}
+
+/** Join band results, dropping lines duplicated by the overlap. */
+function o_merge_chunks(array $chunks): string
+{
+    $lines = [];
+    foreach ($chunks as $chunk) {
+        foreach (preg_split('/\n/u', trim($chunk)) ?: [] as $line) {
+            $norm = trim(preg_replace('/\s+/u', ' ', $line) ?? $line);
+            if ($norm === '') {
+                continue;
+            }
+            $duplicate = false;
+            for ($i = max(0, count($lines) - 2); $i < count($lines); $i++) {
+                if ($lines[$i] === $norm) {
+                    $duplicate = true;
+                    break;
+                }
+            }
+            if ($duplicate) {
+                continue;
+            }
+            $lines[] = $norm;
+        }
+    }
+    return implode("\n", $lines);
+}
+
+/** OCR a whole page: tiles when tall, one call otherwise. */
+function o_groq_vision(string $bytes, string $mime, string $lang, string $apiKey, int $timeout, ?array $configModels = null): array
+{
+    if (trim($apiKey) === '') {
+        return ['ok' => false, 'error' => 'no Groq key configured', 'ms' => 0];
+    }
+    $models = [
+        'qwen/qwen3.8-27b',
+        'meta-llama/llama-4-scout-17b-16e-instruct',
+        'meta-llama/llama-4-maverick-17b-128e-instruct',
+    ];
+    if (is_array($configModels) && $configModels !== []) {
+        $models = array_values(array_filter(array_map('strval', $configModels)));
+    }
+
+    $started = microtime(true);
+    $deadline = $started + $timeout;
+    $dataUri = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+    $tiles = o_tile_data_uris($bytes, $mime);
+    if ($tiles === []) {
+        $tiles = [$dataUri];
+    }
+
+    $chunks = [];
+    $errors = [];
+    foreach ($tiles as $index => $uri) {
+        $remaining = $deadline - microtime(true);
+        if ($remaining < 6) {
+            $errors[] = 'tile ' . ($index + 1) . ': skipped, time budget exhausted';
+            break;
+        }
+        $r = o_groq_tile($uri, $lang, $apiKey, (int) max(6, min($remaining, 40)), $models, 700);
+        if ($r['ok']) {
+            $chunks[] = (string) $r['text'];
+        } else {
+            $errors[] = 'tile ' . ($index + 1) . ': ' . (string) ($r['error'] ?? 'failed');
+        }
+    }
+
+    if ($chunks === []) {
         return [
-            'ok' => true,
-            'text' => $fallback,
+            'ok' => false,
+            'error' => 'Groq vision failed: ' . implode(' | ', $errors),
             'ms' => (int) round((microtime(true) - $started) * 1000),
-            'model' => 'fallback',
-            'warning' => 'some models returned repetitive text',
         ];
     }
+
     return [
-        'ok' => false,
-        'error' => 'Groq vision failed: ' . implode(' | ', $errors),
+        'ok' => true,
+        'text' => o_merge_chunks($chunks),
         'ms' => (int) round((microtime(true) - $started) * 1000),
+        'model' => 'qwen-tiles',
+        'tiles' => count($tiles),
     ];
 }
 
@@ -754,7 +917,7 @@ foreach ($providers as $p) {
             $r = o_tesseract((string) $p['bin'], $bytes, $lang, $timeout);
             break;
         case 'groq-vision':
-            $r = o_groq_vision($dataUri, $lang, (string) $CONFIG['keys']['groq'], $timeout, $CONFIG['keys']['groq_vision_models'] ?? null);
+            $r = o_groq_vision($bytes, $mime, $lang, (string) $CONFIG['keys']['groq'], $timeout, $CONFIG['keys']['groq_vision_models'] ?? null);
             break;
         default:
             continue 2;
