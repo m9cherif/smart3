@@ -390,11 +390,12 @@ function o_vision_prompt(string $lang): string
  * One vision request for one image region. Models are tried in order; a
  * repetition loop is rejected and, when time allows, retried warmer.
  */
-function o_groq_tile(string $dataUri, string $lang, string $apiKey, int $timeout, array $models, int $maxTokens = 700): array
+function o_groq_tile(string $dataUri, string $lang, string $apiKey, int $timeout, array $models, int $maxTokens = 450): array
 {
     $started = microtime(true);
     $errors = [];
     $fallback = null;
+    $quotaHit = false;
     $prompt = o_vision_prompt($lang);
 
     $attempt = static function (string $model, float $temperature) use ($dataUri, $prompt, $apiKey, $timeout, $started, $maxTokens): array {
@@ -451,10 +452,16 @@ function o_groq_tile(string $dataUri, string $lang, string $apiKey, int $timeout
         if (($r['status'] ?? 0) === 401) {
             break;
         }
+        // 429 is a shared per-minute quota: other models would fail too.
+        if (($r['status'] ?? 0) === 429) {
+            $quotaHit = true;
+            break;
+        }
     }
 
-    // A warmer sample often breaks a repetition loop; try the best model once.
-    if ($models !== [] && ($timeout - (microtime(true) - $started)) > 8) {
+    // A warmer sample often breaks a repetition loop; try the best model once,
+    // but never spend quota after a 429 already answered this minute.
+    if (!$quotaHit && $models !== [] && ($timeout - (microtime(true) - $started)) > 8) {
         $r = $attempt($models[0], 0.5);
         if ($r['ok'] && !o_degenerate($r['raw'])) {
             return ['ok' => true, 'text' => $r['text'], 'model' => $models[0] . ' (retry)', 'ms' => (int) round((microtime(true) - $started) * 1000)];
@@ -614,16 +621,18 @@ function o_groq_vision(string $bytes, string $mime, string $lang, string $apiKey
 
     $chunks = [];
     $errors = [];
+    $failedTiles = 0;
     foreach ($tiles as $index => $uri) {
         $remaining = $deadline - microtime(true);
         if ($remaining < 6) {
             $errors[] = 'tile ' . ($index + 1) . ': skipped, time budget exhausted';
             break;
         }
-        $r = o_groq_tile($uri, $lang, $apiKey, (int) max(6, min($remaining, 40)), $models, 700);
+        $r = o_groq_tile($uri, $lang, $apiKey, (int) max(6, min($remaining, 40)), $models, 450);
         if ($r['ok']) {
             $chunks[] = (string) $r['text'];
         } else {
+            $failedTiles++;
             $errors[] = 'tile ' . ($index + 1) . ': ' . (string) ($r['error'] ?? 'failed');
         }
     }
@@ -642,6 +651,7 @@ function o_groq_vision(string $bytes, string $mime, string $lang, string $apiKey
         'ms' => (int) round((microtime(true) - $started) * 1000),
         'model' => 'qwen-tiles',
         'tiles' => count($tiles),
+        'warning' => $failedTiles > 0 ? ($failedTiles . ' of ' . count($tiles) . ' page bands could not be read') : null,
     ];
 }
 
