@@ -992,4 +992,7 @@ o_json([
         $candidates
     ),
     'errors' => $errors,
+    'tiles' => $r['tiles'] ?? null,
+    'vision_model' => $r['model'] ?? null,
+    'warning' => $r['warning'] ?? null,
 ]);
