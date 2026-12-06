@@ -739,6 +739,12 @@ $cleaned
       return stripOcrNoise(tidied);
     }
 
+    // Vision OCR is clean already. Only send broken output to the repair
+    // model, so a good scan is never rewritten (or damaged) a second time.
+    if (!_needsOcrRepair(tidied)) {
+      return stripOcrNoise(tidied);
+    }
+
     final langName = switch (language) {
       'ar' => 'Arabic',
       'fr' => 'French',
@@ -860,6 +866,24 @@ $tidied
     ).allMatches(text).length;
     if (RegExp(r'[\u06DD\u06DE]', unicode: true).hasMatch(text)) return true;
     return marks / arabicLetters > 0.08;
+  }
+
+  /// Heuristic: does this OCR output look broken enough to need repair?
+  /// Clean vision output has a high letter ratio and almost no stray glyphs.
+  static bool _needsOcrRepair(String text) {
+    if (text.contains('\uFFFD')) return true;
+    final letters = RegExp(
+      r'[\p{L}\p{N}\p{M}]',
+      unicode: true,
+    ).allMatches(text).length;
+    if (letters == 0) return false;
+    final ratio = letters / text.length;
+    if (ratio < 0.62) return true;
+    // Many one-letter fragments usually mean letters were split apart.
+    final tokens = text.split(RegExp(r'\s+')).where((t) => t.isNotEmpty);
+    if (tokens.isEmpty) return false;
+    final tiny = tokens.where((t) => t.length == 1).length;
+    return tiny / tokens.length > 0.28;
   }
 
   static bool _looksLikeRealText(String text) {

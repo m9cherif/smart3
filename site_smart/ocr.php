@@ -304,7 +304,7 @@ function o_tesseract(string $binary, string $bytes, string $lang, int $timeout):
  * Several vision models are tried in turn so one model outage does not take
  * OCR down; the caller only sees a failure when every model fails.
  */
-function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeout): array
+function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeout, ?array $configModels = null): array
 {
     if (trim($apiKey) === '') {
         return ['ok' => false, 'error' => 'no Groq key configured', 'ms' => 0];
@@ -327,12 +327,17 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
             . 'or split lines unless the printed page does. Read right-to-left in line order.';
     }
 
-    // Strong OCR models first; the rest are fallbacks when one is unavailable.
+    // Vision models, best first. Extra ids are harmless fallbacks: if the
+    // account cannot use one, the next model is tried.
     $models = [
+        'qwen/qwen3.8-27b',
         'meta-llama/llama-4-scout-17b-16e-instruct',
         'meta-llama/llama-4-maverick-17b-128e-instruct',
-        'qwen/qwen3.8-27b',
     ];
+    $configured = $configModels ?? null;
+    if (is_array($configured) && $configured !== []) {
+        $models = array_values(array_filter(array_map('strval', $configured)));
+    }
 
     $started = microtime(true);
     $errors = [];
@@ -345,6 +350,9 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
         $payload = json_encode([
             'model' => $model,
             'temperature' => 0,
+            // Cap the output so a low per-minute token limit never rejects
+            // the request before the model has seen the image.
+            'max_completion_tokens' => 2048,
             'messages' => [[
                 'role' => 'user',
                 'content' => [
@@ -659,7 +667,7 @@ foreach ($providers as $p) {
             $r = o_tesseract((string) $p['bin'], $bytes, $lang, $timeout);
             break;
         case 'groq-vision':
-            $r = o_groq_vision($dataUri, $lang, (string) $CONFIG['keys']['groq'], $timeout);
+            $r = o_groq_vision($dataUri, $lang, (string) $CONFIG['keys']['groq'], $timeout, $CONFIG['keys']['groq_vision_models'] ?? null);
             break;
         default:
             continue 2;

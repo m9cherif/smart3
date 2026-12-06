@@ -154,15 +154,15 @@ class SourceTextPanelState extends State<SourceTextPanel> {
     try {
       if (source == ImageSource.gallery) {
         files = await _imagePicker
-            .pickMultiImage(imageQuality: 92, maxWidth: 2400, maxHeight: 2400)
+            .pickMultiImage(imageQuality: 98, maxWidth: 3000, maxHeight: 3000)
             .timeout(const Duration(seconds: 90), onTimeout: () => <XFile>[]);
       } else {
         final file = await _imagePicker
             .pickImage(
               source: source,
-              imageQuality: 92,
-              maxWidth: 2400,
-              maxHeight: 2400,
+              imageQuality: 98,
+              maxWidth: 3000,
+              maxHeight: 3000,
             )
             .timeout(const Duration(seconds: 30), onTimeout: () => null);
         if (file != null) files = <XFile>[file];
