@@ -352,7 +352,7 @@ function o_groq_vision(string $dataUri, string $lang, string $apiKey, int $timeo
             'temperature' => 0,
             // Cap the output so a low per-minute token limit never rejects
             // the request before the model has seen the image.
-            'max_completion_tokens' => 2048,
+            'max_tokens' => 900,
             'messages' => [[
                 'role' => 'user',
                 'content' => [
