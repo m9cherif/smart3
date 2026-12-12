@@ -47,6 +47,7 @@ function a_json(array $data, int $code = 200): void
 {
     http_response_code($code);
     header('Content-Type: application/json; charset=utf-8');
+    header('Cache-Control: no-store');
     echo json_encode($data, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
@@ -164,6 +165,53 @@ function a_otp_rate_limited(PDO $pdo, string $email): bool
     $stmt = $pdo->prepare('SELECT COUNT(*) FROM otps WHERE email = ? AND created_at > ?');
     $stmt->execute([$email, gmdate('Y-m-d H:i:s', time() - 3600)]);
     return ((int) $stmt->fetchColumn()) >= $max;
+}
+
+/**
+ * Fixed-window throttle stored in runtime/auth_rate.json.
+ * Returns true when the key is already at or above the limit.
+ */
+function a_throttle(string $key, int $limit, int $window, bool $bump): bool
+{
+    $dir = __DIR__ . '/runtime';
+    if (!is_dir($dir)) {
+        @mkdir($dir, 0755, true);
+    }
+    $fh = @fopen($dir . '/auth_rate.json', 'c+');
+    if (!$fh) {
+        return false; // never block when the filesystem is not writable
+    }
+    $blocked = false;
+    try {
+        @flock($fh, LOCK_EX);
+        $raw = stream_get_contents($fh);
+        $data = json_decode((string) $raw, true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+        $now = time();
+        foreach ($data as $k => $v) {
+            $span = (int) ($v['window'] ?? $window);
+            if (!is_array($v) || ($now - (int) ($v['start'] ?? 0)) > $span) {
+                unset($data[$k]);
+            }
+        }
+        $entry = $data[$key] ?? ['count' => 0, 'start' => $now, 'window' => $window];
+        $blocked = (int) $entry['count'] >= $limit;
+        if (!$blocked && $bump) {
+            $entry['count'] = (int) $entry['count'] + 1;
+            $entry['window'] = $window;
+            $data[$key] = $entry;
+        }
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, (string) json_encode($data));
+        fflush($fh);
+    } finally {
+        @flock($fh, LOCK_UN);
+        @fclose($fh);
+    }
+    return $blocked;
 }
 
 function a_issue_otp(PDO $pdo, string $email, string $purpose): string
@@ -582,16 +630,16 @@ switch ($action) {
         }
 
         if ($existing) {
-            $pdo->prepare('UPDATE users SET name = ?, password_hash = ?, updated_at = ? WHERE id = ?')
-                ->execute([$name, password_hash($password, PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), $existing['id']]);
-            $userId = (int) $existing['id'];
-        } else {
-            $pdo->prepare(
-                'INSERT INTO users (name, email, password_hash, verified, created_at, updated_at)
-                 VALUES (?, ?, ?, 0, ?, ?)'
-            )->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]);
-            $userId = (int) $pdo->lastInsertId();
+            // Never let an unauthenticated request overwrite an existing
+            // account's password (pre-registration hijack / denial of service).
+            a_error('This email is already registered but not confirmed. Sign in to resend the code, or reset your password.', 409, 'email_taken');
         }
+
+        $pdo->prepare(
+            'INSERT INTO users (name, email, password_hash, verified, created_at, updated_at)
+             VALUES (?, ?, ?, 0, ?, ?)'
+        )->execute([$name, $email, password_hash($password, PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), gmdate('Y-m-d H:i:s')]);
+        $userId = (int) $pdo->lastInsertId();
 
         a_progress_row($pdo, $userId);
 
@@ -660,7 +708,10 @@ switch ($action) {
         $stmt = $pdo->prepare('SELECT id, verified FROM users WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
-        if (!$user) a_error('No account found for that email.', 404, 'not_found');
+        if (!$user) {
+            // Same answer as forgot: do not reveal whether the email exists.
+            a_json(['ok' => true, 'mail_sent' => false, 'message' => 'If that email exists, a new code has been sent.']);
+        }
         if ($purpose === 'verify' && (int) $user['verified'] === 1) {
             a_json(['ok' => true, 'already_verified' => true, 'message' => 'This email is already confirmed. You can sign in.']);
         }
@@ -680,10 +731,22 @@ switch ($action) {
         $password = (string) ($in['password'] ?? '');
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $password === '') a_error('Email and password are required.');
 
+        // Throttle password guessing per email + IP (10 failures / 15 min).
+        $rlKey = 'login|' . hash('sha256', $email . '|' . ((string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')));
+        if (a_throttle($rlKey, 10, 900, false)) {
+            a_error('Too many sign-in attempts. Please wait 15 minutes and try again.', 429, 'too_many_attempts');
+        }
+
         $stmt = $pdo->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
         $user = $stmt->fetch();
-        if (!$user || !password_verify($password, (string) $user['password_hash'])) {
+        // Always run password_verify so response time does not reveal whether
+        // the email exists.
+        $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
+        $hashToCheck = $user ? (string) $user['password_hash'] : $dummyHash;
+        $passwordOk = password_verify($password, $hashToCheck);
+        if (!$user || !$passwordOk) {
+            a_throttle($rlKey, 10, 900, true);
             a_error('Invalid email or password.', 401, 'bad_credentials');
         }
         if ((int) $user['verified'] !== 1) {

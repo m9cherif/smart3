@@ -81,6 +81,58 @@ function stt_log(string $runtime, array $entry): void
     );
 }
 
+/**
+ * Per-IP + global fixed-window rate limit. Returns true when limited.
+ * Protects the shared free-tier quota from public abuse.
+ */
+function stt_rate_limited(string $runtime, string $bucket, int $perIp, int $global, int $window): bool
+{
+    $fh = @fopen($runtime . '/stt_rate.json', 'c+');
+    if (!$fh) {
+        return false; // never block when the filesystem is not writable
+    }
+    $limited = false;
+    try {
+        @flock($fh, LOCK_EX);
+        $raw = stream_get_contents($fh);
+        $data = json_decode((string) $raw, true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+        $now = time();
+        foreach ($data as $k => $v) {
+            if (!is_array($v) || ($now - (int) ($v['start'] ?? 0)) > (int) ($v['window'] ?? $window)) {
+                unset($data[$k]);
+            }
+        }
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        $ipKey = $bucket . '|' . $ip;
+        $limits = ['all' => $global, $ipKey => $perIp];
+        foreach ($limits as $k => $cap) {
+            if ((int) ($data[$k]['count'] ?? 0) >= $cap) {
+                $limited = true;
+                break;
+            }
+        }
+        if (!$limited) {
+            foreach ($limits as $k => $cap) {
+                $entry = $data[$k] ?? ['count' => 0, 'start' => $now, 'window' => $window];
+                $entry['count'] = (int) $entry['count'] + 1;
+                $entry['window'] = $window;
+                $data[$k] = $entry;
+            }
+        }
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, (string) json_encode($data));
+        fflush($fh);
+    } finally {
+        @flock($fh, LOCK_UN);
+        @fclose($fh);
+    }
+    return $limited;
+}
+
 /** Decode a 16-bit PCM WAV file. Returns [rate, pcm16le] or null. */
 function stt_parse_wav(string $bytes): ?array
 {
@@ -376,6 +428,12 @@ if (!empty($CONFIG['router_token'])) {
     if (!hash_equals((string) $CONFIG['router_token'], $sent)) {
         stt_error('Invalid router token.', 401, 'authentication_error');
     }
+}
+
+/* ---- rate limit (the router is reachable by anyone) --------------- */
+if (stt_rate_limited($RUNTIME, 'stt', 20, 45, 60)) {
+    header('Retry-After: 60');
+    stt_error('Too many transcription requests. Please slow down and retry in a minute.', 429, 'rate_limit_error');
 }
 
 /* ------------------------------------------------------------------ */

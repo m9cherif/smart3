@@ -37,6 +37,58 @@ if (!is_dir($RUNTIME)) {
     @mkdir($RUNTIME, 0755, true);
 }
 
+/**
+ * Per-IP + global fixed-window rate limit. Returns true when limited.
+ * Protects the shared free-tier quota from public abuse.
+ */
+function ss_rate_limited(string $bucket, int $perIp, int $global, int $window): bool
+{
+    $fh = @fopen($GLOBALS['RUNTIME'] . '/api_rate.json', 'c+');
+    if (!$fh) {
+        return false; // never block when the filesystem is not writable
+    }
+    $limited = false;
+    try {
+        @flock($fh, LOCK_EX);
+        $raw = stream_get_contents($fh);
+        $data = json_decode((string) $raw, true);
+        if (!is_array($data)) {
+            $data = [];
+        }
+        $now = time();
+        foreach ($data as $k => $v) {
+            if (!is_array($v) || ($now - (int) ($v['start'] ?? 0)) > (int) ($v['window'] ?? $window)) {
+                unset($data[$k]);
+            }
+        }
+        $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+        $ipKey = $bucket . '|' . $ip;
+        $limits = ['all' => $global, $ipKey => $perIp];
+        foreach ($limits as $k => $cap) {
+            if ((int) ($data[$k]['count'] ?? 0) >= $cap) {
+                $limited = true;
+                break;
+            }
+        }
+        if (!$limited) {
+            foreach ($limits as $k => $cap) {
+                $entry = $data[$k] ?? ['count' => 0, 'start' => $now, 'window' => $window];
+                $entry['count'] = (int) $entry['count'] + 1;
+                $entry['window'] = $window;
+                $data[$k] = $entry;
+            }
+        }
+        ftruncate($fh, 0);
+        rewind($fh);
+        fwrite($fh, (string) json_encode($data));
+        fflush($fh);
+    } finally {
+        @flock($fh, LOCK_UN);
+        @fclose($fh);
+    }
+    return $limited;
+}
+
 /* ------------------------------------------------------------------ */
 /* Providers                                                          */
 /* ------------------------------------------------------------------ */
@@ -402,7 +454,7 @@ function ss_build_payload(array $input, array $provider): array
         }
     }
     $max = $input['max_completion_tokens'] ?? $input['max_tokens'] ?? 2048;
-    $body['max_tokens'] = max(16, min(8192, (int) $max));
+    $body['max_tokens'] = max(16, min(4096, (int) $max));
     foreach (($provider['extra_body'] ?? []) as $k => $v) {
         $body[$k] = $v;
     }
@@ -504,6 +556,12 @@ if (!empty($CONFIG['router_token'])) {
     if (!is_string($sent) || !hash_equals((string) $CONFIG['router_token'], $sent)) {
         ss_error('Invalid router token.', 401, 'authentication_error');
     }
+}
+
+/* ---- rate limit (the router is reachable by anyone) --------------- */
+if (ss_rate_limited('chat', 10, 30, 60)) {
+    header('Retry-After: 60');
+    ss_error('Too many requests. Please slow down and retry in a minute.', 429, 'rate_limit_error');
 }
 
 /* ---- parse body --------------------------------------------------- */

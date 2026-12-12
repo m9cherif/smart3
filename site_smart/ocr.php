@@ -93,9 +93,9 @@ function o_runtime_dir(): string
 }
 
 /** Simple per-IP hourly quota so the public endpoint cannot be abused. */
-function o_rate_limited(string $bucket, int $limit, int $window = 3600): bool
+function o_rate_limited(string $bucket, int $limit, int $window = 3600, ?string $keyOverride = null): bool
 {
-    $ip = (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
+    $ip = $keyOverride ?? (string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown');
     $file = o_runtime_dir() . '/ocr_rate.json';
     $fh = @fopen($file, 'c+');
     if (!$fh) {
@@ -109,15 +109,16 @@ function o_rate_limited(string $bucket, int $limit, int $window = 3600): bool
             $data = [];
         }
         $now = time();
-        // Drop stale buckets.
+        // Drop stale buckets (each bucket keeps its own window).
         foreach ($data as $k => $v) {
-            if (!is_array($v) || ($now - (int) ($v['start'] ?? 0)) > $window) {
+            $span = (int) ($v['window'] ?? $window);
+            if (!is_array($v) || ($now - (int) ($v['start'] ?? 0)) > $span) {
                 unset($data[$k]);
             }
         }
         $key = $bucket . ':' . $ip;
         if (!isset($data[$key]) || ($now - (int) $data[$key]['start']) > $window) {
-            $data[$key] = ['start' => $now, 'count' => 0];
+            $data[$key] = ['start' => $now, 'count' => 0, 'window' => $window];
         }
         $data[$key]['count'] = (int) $data[$key]['count'] + 1;
         $count = (int) $data[$key]['count'];
@@ -898,6 +899,10 @@ $lang = in_array($lang, ['ar', 'fr', 'en'], true) ? $lang : 'auto';
 // Two different limits: strict per-IP OCR quota, plus a softer global guard.
 if (o_rate_limited('ocr', 120)) {
     o_error('Too many OCR requests from this device. Please wait a while.', 429, 'rate_limited');
+}
+// Global guard so public abuse cannot exhaust the shared vision quota.
+if (o_rate_limited('ocr_global', 20, 300, 'global')) {
+    o_error('The OCR service is busy right now. Please try again in a few minutes.', 429, 'rate_limited');
 }
 
 $providers = o_providers($CONFIG);
