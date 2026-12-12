@@ -3,6 +3,8 @@
     <application
         android:label="Smart Student AI"
         android:name="${applicationName}"
+        android:allowBackup="false"
+        android:usesCleartextTraffic="false"
         android:icon="@mipmap/launcher_icon">
         <activity
             android:name=".MainActivity"
