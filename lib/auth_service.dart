@@ -3,6 +3,7 @@ import 'dart:convert';
 
 import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
+import 'package:flutter_secure_storage/flutter_secure_storage.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:smart_student_ai/app_controller.dart';
@@ -206,6 +207,10 @@ class AuthService {
   factory AuthService() => instance;
 
   static const String _tokenKey = 'auth_token';
+
+  /// The session token lives in the platform keystore (Android Keystore /
+  /// Windows DPAPI / libsecret) instead of plaintext preferences.
+  static const FlutterSecureStorage _secureStorage = FlutterSecureStorage();
   static const String _userKey = 'auth_user';
   static const String _progressKey = 'auth_progress';
   static const String _pendingPrefix = 'auth_pending_';
@@ -245,7 +250,7 @@ class AuthService {
 
     try {
       final prefs = await SharedPreferences.getInstance();
-      _token = prefs.getString(_tokenKey);
+      _token = await _readStoredToken(prefs);
       final userRaw = prefs.getString(_userKey);
       if (userRaw != null) {
         final decoded = jsonDecode(userRaw);
@@ -280,6 +285,49 @@ class AuthService {
         _applyPayload(refreshed.body);
         _emit();
       }
+    }
+  }
+
+  /* ------------------------------------------------------------------ */
+  /* token storage (keystore-backed, with legacy migration)             */
+  /* ------------------------------------------------------------------ */
+
+  Future<String?> _readStoredToken(SharedPreferences prefs) async {
+    try {
+      final secure = await _secureStorage.read(key: _tokenKey);
+      if (secure != null && secure.isNotEmpty) return secure;
+    } catch (e) {
+      debugPrint('AuthService: secure storage read failed: $e');
+    }
+    // One-time migration from the old plaintext preference slot.
+    final legacy = prefs.getString(_tokenKey);
+    if (legacy != null && legacy.isNotEmpty) {
+      await _writeStoredToken(legacy, prefs);
+      return legacy;
+    }
+    return null;
+  }
+
+  Future<void> _writeStoredToken(String token, SharedPreferences prefs) async {
+    try {
+      await _secureStorage.write(key: _tokenKey, value: token);
+      if (prefs.containsKey(_tokenKey)) {
+        await prefs.remove(_tokenKey);
+      }
+    } catch (e) {
+      debugPrint('AuthService: secure storage write failed: $e');
+      await prefs.setString(_tokenKey, token);
+    }
+  }
+
+  Future<void> _deleteStoredToken(SharedPreferences prefs) async {
+    try {
+      await _secureStorage.delete(key: _tokenKey);
+    } catch (e) {
+      debugPrint('AuthService: secure storage delete failed: $e');
+    }
+    if (prefs.containsKey(_tokenKey)) {
+      await prefs.remove(_tokenKey);
     }
   }
 
@@ -388,7 +436,7 @@ class AuthService {
     _user = null;
     _progress = null;
     final prefs = await SharedPreferences.getInstance();
-    await prefs.remove(_tokenKey);
+    await _deleteStoredToken(prefs);
     await prefs.remove(_userKey);
     await prefs.remove(_progressKey);
     _emit();
@@ -564,7 +612,9 @@ class AuthService {
   Future<void> _persistSession() async {
     final prefs = await SharedPreferences.getInstance();
     if (_token != null) {
-      await prefs.setString(_tokenKey, _token!);
+      await _writeStoredToken(_token!, prefs);
+    } else {
+      await _deleteStoredToken(prefs);
     }
     if (_user != null) {
       await prefs.setString(_userKey, jsonEncode(_user!.toJson()));
