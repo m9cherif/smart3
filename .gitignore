@@ -64,3 +64,11 @@ site_smart_*.zip
 tool/deploy_smart.php
 tool/run_app.ps1
 .firebase/
+
+# tarteel realtime secrets / generated notebook
+tarteel_publish_token.txt
+tarteel/notebook.ipynb
+tarteel/notebook_min.ipynb
+tarteel/notebook_cpu.ipynb
+tarteel/run_local.sh
+tarteel/watchdog.sh
