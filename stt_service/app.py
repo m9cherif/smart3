@@ -36,6 +36,7 @@ TARGET_RATE = 16000
 STARTED = time.time()
 
 app = Flask(__name__)
+app.config["MAX_CONTENT_LENGTH"] = MAX_BYTES + 2 * 1024 * 1024
 _lock = threading.Lock()
 _pipe = None
 _load_error = None
@@ -85,7 +86,8 @@ def options():
 
 def _authorized() -> bool:
     if not TOKEN:
-        return True
+        # Refuse to run open by default; explicit opt-in for local dev only.
+        return os.environ.get("STT_ALLOW_UNAUTH", "0") == "1"
     header = request.headers.get("Authorization", "")
     return header == f"Bearer {TOKEN}"
 

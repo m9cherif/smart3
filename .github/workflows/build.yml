@@ -41,17 +41,17 @@ jobs:
         include:
           - os: ubuntu-latest
             target: android
-            build_command: flutter build apk --release --target-platform android-arm64 --android-skip-build-dependency-validation
+            build_command: flutter build apk --release --target-platform android-arm64 --android-skip-build-dependency-validation --dart-define=CONVERT_API_KEY=${{ secrets.CONVERT_API_KEY }}
             artifact_path: build/app/outputs/flutter-apk/app-release.apk
             artifact_name: smart3-android-arm64
           - os: ubuntu-latest
             target: linux
-            build_command: flutter build linux --release
+            build_command: flutter build linux --release --dart-define=CONVERT_API_KEY=${{ secrets.CONVERT_API_KEY }}
             artifact_path: build/linux/x64/release/bundle
             artifact_name: smart3-linux-x64
           - os: windows-latest
             target: windows
-            build_command: flutter build windows --release
+            build_command: flutter build windows --release --dart-define=CONVERT_API_KEY=${{ secrets.CONVERT_API_KEY }}
             artifact_path: build/windows/x64/runner/Release
             artifact_name: smart3-windows-x64
     steps:
@@ -145,7 +145,8 @@ jobs:
           Terminal=false
           EOF
           curl -sSL -o appimagetool \
-            https://github.com/AppImage/appimagetool/releases/download/continuous/appimagetool-x86_64.AppImage
+            https://github.com/AppImage/appimagetool/releases/download/1.9.0/appimagetool-x86_64.AppImage
+          echo "46fdd785094c7f6e545b61afcfb0f3d98d8eab243f644b4b17698c01d06083d1  appimagetool" | sha256sum -c -
           chmod +x appimagetool
           ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$APPDIR" \
             "dist/smart_student_ai-${VERSION}-linux-x64.AppImage"

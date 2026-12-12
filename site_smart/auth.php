@@ -254,12 +254,15 @@ function a_consume_otp(PDO $pdo, string $email, string $purpose, string $code): 
     $otp = $stmt->fetch();
     if (!$otp) a_error('No active code. Please request a new one.', 400, 'no_otp');
     if (strtotime((string) $otp['expires_at']) < time()) a_error('This code has expired. Request a new one.', 400, 'otp_expired');
-    if ((int) $otp['attempts'] >= 8) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
+    $claim = $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND consumed = 0 AND attempts < 8');
+    $claim->execute([$otp['id']]);
+    if ((int) $claim->rowCount() !== 1) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
     if (!hash_equals((string) $otp['code_hash'], hash('sha256', $code))) {
-        $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ?')->execute([$otp['id']]);
         a_error('Incorrect code. Please try again.', 400, 'bad_code');
     }
-    $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ?')->execute([$otp['id']]);
+    $consume = $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ? AND consumed = 0');
+    $consume->execute([$otp['id']]);
+    if ((int) $consume->rowCount() !== 1) a_error('This code was already used. Request a new one.', 400, 'otp_used');
     return $otp;
 }
 
@@ -468,9 +471,9 @@ function a_apply_progress(PDO $pdo, int $userId, array $d): array
     $today = gmdate('Y-m-d');
     $yesterday = gmdate('Y-m-d', time() - 86400);
 
-    $xpDelta        = max(-100000, min(100000, (int) ($d['xp_delta'] ?? 0)));
-    $revisionDelta  = max(0, min(1000, (int) ($d['revision_delta'] ?? 0)));
-    $dictationDelta = max(0, min(1000, (int) ($d['dictation_delta'] ?? 0)));
+    $xpDelta        = max(-2000, min(500, (int) ($d['xp_delta'] ?? 0)));
+    $revisionDelta  = max(0, min(50, (int) ($d['revision_delta'] ?? 0)));
+    $dictationDelta = max(0, min(50, (int) ($d['dictation_delta'] ?? 0)));
     $bestScore      = max((int) $row['best_score'], min(100000, (int) ($d['best_score'] ?? 0)));
     $source         = substr(preg_replace('/[^a-z_]/', '', strtolower((string) ($d['source'] ?? 'app'))), 0, 30);
 
@@ -492,6 +495,12 @@ function a_apply_progress(PDO $pdo, int $userId, array $d): array
 
     $xp = max(0, (int) $row['xp'] + $xpDelta);
     $todayXp = max(0, $todayXp + max(0, $xpDelta));
+    // Hard daily gain cap: limits client-side XP inflation.
+    if ($todayXp > 8000) {
+        $xpDelta -= ($todayXp - 8000);
+        $todayXp = 8000;
+        $xp = max(0, (int) $row['xp'] + $xpDelta);
+    }
     $longest = max($longest, $streak);
     $level = ss_level_for_xp($xp);
 
@@ -673,13 +682,16 @@ switch ($action) {
         $otp = $stmt->fetch();
         if (!$otp) a_error('No active code. Please request a new one.', 400, 'no_otp');
         if (strtotime((string) $otp['expires_at']) < time()) a_error('This code has expired. Request a new one.', 400, 'otp_expired');
-        if ((int) $otp['attempts'] >= 8) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
+        $claim = $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND consumed = 0 AND attempts < 8');
+        $claim->execute([$otp['id']]);
+        if ((int) $claim->rowCount() !== 1) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
         if (!hash_equals((string) $otp['code_hash'], hash('sha256', $code))) {
-            $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ?')->execute([$otp['id']]);
             a_error('Incorrect code. Please try again.', 400, 'bad_code');
         }
 
-        $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ?')->execute([$otp['id']]);
+        $consume = $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ? AND consumed = 0');
+        $consume->execute([$otp['id']]);
+        if ((int) $consume->rowCount() !== 1) a_error('This code was already used. Request a new one.', 400, 'otp_used');
         $pdo->prepare('UPDATE users SET verified = 1, updated_at = ? WHERE email = ?')->execute([gmdate('Y-m-d H:i:s'), $email]);
         $stmt = $pdo->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
@@ -717,6 +729,24 @@ switch ($action) {
         }
         if ($purpose === 'login' && (int) $user['verified'] !== 1) {
             a_error('Please confirm your email first.', 403, 'unverified');
+        }
+        if ($purpose === 'login') {
+            // Re-sending a sign-in code still requires the account password,
+            // otherwise it becomes an unauthenticated mail/brute-force vector.
+            $password = (string) ($in['password'] ?? '');
+            if ($password === '') a_error('Enter your password to resend a sign-in code.', 400, 'invalid_request_error');
+            $rlKey = 'login|' . hash('sha256', $email . '|' . ((string) ($_SERVER['REMOTE_ADDR'] ?? 'unknown')));
+            if (a_throttle($rlKey, 10, 900, false)) {
+                a_error('Too many sign-in attempts. Please wait 15 minutes and try again.', 429, 'too_many_attempts');
+            }
+            $stmt = $pdo->prepare('SELECT password_hash FROM users WHERE email = ? LIMIT 1');
+            $stmt->execute([$email]);
+            $hash = (string) ($stmt->fetchColumn() ?: '');
+            $dummyHash = '$2y$10$92IXUNpkjO0rOQ5byMi.Ye4oKoEa3Ro9llC/.og/at2uheWG/igi.';
+            if (!password_verify($password, $hash !== '' ? $hash : $dummyHash)) {
+                a_throttle($rlKey, 10, 900, true);
+                a_error('Invalid email or password.', 401, 'bad_credentials');
+            }
         }
         if (a_otp_rate_limited($pdo, $email)) a_error('Too many codes requested. Please wait a few minutes.', 429, 'rate_limited');
 
@@ -830,13 +860,16 @@ switch ($action) {
         $otp = $stmt->fetch();
         if (!$otp) a_error('No active reset code. Please request a new one.', 400, 'no_otp');
         if (strtotime((string) $otp['expires_at']) < time()) a_error('This code has expired. Request a new one.', 400, 'otp_expired');
-        if ((int) $otp['attempts'] >= 8) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
+        $claim = $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND consumed = 0 AND attempts < 8');
+        $claim->execute([$otp['id']]);
+        if ((int) $claim->rowCount() !== 1) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
         if (!hash_equals((string) $otp['code_hash'], hash('sha256', $code))) {
-            $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ?')->execute([$otp['id']]);
             a_error('Incorrect code. Please try again.', 400, 'bad_code');
         }
 
-        $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ?')->execute([$otp['id']]);
+        $consume = $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ? AND consumed = 0');
+        $consume->execute([$otp['id']]);
+        if ((int) $consume->rowCount() !== 1) a_error('This code was already used. Request a new one.', 400, 'otp_used');
         $pdo->prepare('UPDATE users SET password_hash = ?, verified = 1, updated_at = ? WHERE email = ?')
             ->execute([password_hash($password, PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), $email]);
         // Invalidate old sessions for safety.

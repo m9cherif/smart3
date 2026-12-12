@@ -48,8 +48,10 @@ class _AuthScreenState extends State<AuthScreen>
       vsync: this,
       duration: const Duration(milliseconds: 520),
     );
-    final curve =
-        CurvedAnimation(parent: _animController, curve: Curves.easeOutCubic);
+    final curve = CurvedAnimation(
+      parent: _animController,
+      curve: Curves.easeOutCubic,
+    );
     _fadeIn = curve;
     _slideIn = Tween<Offset>(
       begin: const Offset(0, 0.045),
@@ -68,7 +70,8 @@ class _AuthScreenState extends State<AuthScreen>
     super.dispose();
   }
 
-  bool get _isOtpMode => _mode == _AuthMode.verify || _mode == _AuthMode.loginOtp;
+  bool get _isOtpMode =>
+      _mode == _AuthMode.verify || _mode == _AuthMode.loginOtp;
 
   void _setMode(_AuthMode mode, {String? error, String? info}) {
     setState(() {
@@ -129,7 +132,8 @@ class _AuthScreenState extends State<AuthScreen>
         _pendingEmail = r.email ?? email;
         _setMode(
           _AuthMode.loginOtp,
-          info: r.message ??
+          info:
+              r.message ??
               AppStrings.of(context).authSignInCodeEmailed(_pendingEmail!),
         );
       },
@@ -148,7 +152,8 @@ class _AuthScreenState extends State<AuthScreen>
         _pendingEmail = _emailController.text.trim().toLowerCase();
         _setMode(
           _AuthMode.verify,
-          info: r.message ??
+          info:
+              r.message ??
               AppStrings.of(context).authCodeEmailed(_pendingEmail!),
         );
       },
@@ -157,8 +162,7 @@ class _AuthScreenState extends State<AuthScreen>
 
   void _submitVerify() {
     if (_otpCode.length != 6) {
-      setState(
-          () => _errorMessage = AppStrings.of(context).authEnterCode);
+      setState(() => _errorMessage = AppStrings.of(context).authEnterCode);
       return;
     }
     final email = _pendingEmail ?? _emailController.text;
@@ -189,8 +193,7 @@ class _AuthScreenState extends State<AuthScreen>
   void _submitReset() {
     if (!_formKey.currentState!.validate()) return;
     if (_otpCode.length != 6) {
-      setState(
-          () => _errorMessage = AppStrings.of(context).authEnterCode);
+      setState(() => _errorMessage = AppStrings.of(context).authEnterCode);
       return;
     }
     _run(
@@ -220,13 +223,14 @@ class _AuthScreenState extends State<AuthScreen>
     final result = await _authService.resend(
       email: _pendingEmail ?? _emailController.text,
       purpose: purpose,
+      password: purpose == 'login' ? _passwordController.text : null,
     );
     if (!mounted) return;
     setState(() {
       _isLoading = false;
       if (result.ok) {
-        _infoMessage = result.message ??
-            AppStrings.of(context).authNewCodeOnWay;
+        _infoMessage =
+            result.message ?? AppStrings.of(context).authNewCodeOnWay;
       } else {
         _errorMessage = result.error;
       }
@@ -446,9 +450,11 @@ class _AuthScreenState extends State<AuthScreen>
                       ),
                       child: Row(
                         children: [
-                          Icon(Icons.shield_outlined,
-                              color: foreground.withValues(alpha: 0.9),
-                              size: 20),
+                          Icon(
+                            Icons.shield_outlined,
+                            color: foreground.withValues(alpha: 0.9),
+                            size: 20,
+                          ),
                           const SizedBox(width: 10),
                           Expanded(
                             child: Text(
@@ -481,30 +487,15 @@ class _AuthScreenState extends State<AuthScreen>
 
     final strings = AppStrings.of(context);
     final (title, subtitle) = switch (_mode) {
-      _AuthMode.signIn => (
-          strings.authSignInTitle,
-          strings.authSignInSubtitle,
-        ),
-      _AuthMode.signUp => (
-          strings.authSignUpTitle,
-          strings.authSignUpSubtitle,
-        ),
-      _AuthMode.verify => (
-          strings.authVerifyTitle,
-          strings.authVerifySubtitle,
-        ),
+      _AuthMode.signIn => (strings.authSignInTitle, strings.authSignInSubtitle),
+      _AuthMode.signUp => (strings.authSignUpTitle, strings.authSignUpSubtitle),
+      _AuthMode.verify => (strings.authVerifyTitle, strings.authVerifySubtitle),
       _AuthMode.loginOtp => (
-          strings.authLoginOtpTitle,
-          strings.authLoginOtpSubtitle,
-        ),
-      _AuthMode.forgot => (
-          strings.authForgotTitle,
-          strings.authForgotSubtitle,
-        ),
-      _AuthMode.reset => (
-          strings.authResetTitle,
-          strings.authResetSubtitle,
-        ),
+        strings.authLoginOtpTitle,
+        strings.authLoginOtpSubtitle,
+      ),
+      _AuthMode.forgot => (strings.authForgotTitle, strings.authForgotSubtitle),
+      _AuthMode.reset => (strings.authResetTitle, strings.authResetSubtitle),
     };
 
     return FadeTransition(
@@ -555,8 +546,7 @@ class _AuthScreenState extends State<AuthScreen>
                     subtitle,
                     style: textTheme.bodyMedium?.copyWith(
                       height: 1.5,
-                      color:
-                          colorScheme.onSurface.withValues(alpha: 0.62),
+                      color: colorScheme.onSurface.withValues(alpha: 0.62),
                     ),
                   ),
                   if (_mode == _AuthMode.loginOtp ||
@@ -610,9 +600,8 @@ class _AuthScreenState extends State<AuthScreen>
           _passwordField(
             controller: _passwordController,
             label: strings.passwordLabel,
-            validator: (v) => (v == null || v.isEmpty)
-                ? strings.passwordRequired
-                : null,
+            validator: (v) =>
+                (v == null || v.isEmpty) ? strings.passwordRequired : null,
             textInputAction: TextInputAction.done,
             onSubmitted: (_) => _submitSignIn(),
           ),
@@ -624,8 +613,9 @@ class _AuthScreenState extends State<AuthScreen>
             label: strings.fullNameLabel,
             icon: Icons.person_outline_rounded,
             textCapitalization: TextCapitalization.words,
-            validator: (v) =>
-                (v == null || v.trim().length < 2) ? strings.nameRequired : null,
+            validator: (v) => (v == null || v.trim().length < 2)
+                ? strings.nameRequired
+                : null,
             textInputAction: TextInputAction.next,
           ),
           const SizedBox(height: 16),
@@ -724,8 +714,9 @@ class _AuthScreenState extends State<AuthScreen>
           foregroundColor: colorScheme.onPrimary,
           elevation: 4,
           shadowColor: colorScheme.primary.withValues(alpha: 0.35),
-          shape:
-              RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(16),
+          ),
         ),
         child: _isLoading
             ? SizedBox(
@@ -755,10 +746,7 @@ class _AuthScreenState extends State<AuthScreen>
     );
   }
 
-  Widget _buildSecondaryActions(
-    TextTheme textTheme,
-    ColorScheme colorScheme,
-  ) {
+  Widget _buildSecondaryActions(TextTheme textTheme, ColorScheme colorScheme) {
     final strings = AppStrings.of(context);
     switch (_mode) {
       case _AuthMode.signIn:
@@ -778,8 +766,9 @@ class _AuthScreenState extends State<AuthScreen>
                   ),
                 ),
                 TextButton(
-                  onPressed:
-                      _isLoading ? null : () => _setMode(_AuthMode.signUp),
+                  onPressed: _isLoading
+                      ? null
+                      : () => _setMode(_AuthMode.signUp),
                   child: Text(strings.createAccountLink),
                 ),
               ],
@@ -816,10 +805,10 @@ class _AuthScreenState extends State<AuthScreen>
               onPressed: _isLoading
                   ? null
                   : () => _setMode(
-                        _mode == _AuthMode.reset
-                            ? _AuthMode.forgot
-                            : _AuthMode.signIn,
-                      ),
+                      _mode == _AuthMode.reset
+                          ? _AuthMode.forgot
+                          : _AuthMode.signIn,
+                    ),
               child: Text(
                 _mode == _AuthMode.loginOtp
                     ? strings.useDifferentAccount
@@ -922,16 +911,19 @@ class _AuthScreenState extends State<AuthScreen>
             : null,
         filled: true,
         fillColor: colorScheme.surfaceContainerHighest.withValues(alpha: 0.28),
-        contentPadding:
-            const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 18,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
           borderSide: BorderSide.none,
         ),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide:
-              BorderSide(color: colorScheme.outline.withValues(alpha: 0.14)),
+          borderSide: BorderSide(
+            color: colorScheme.outline.withValues(alpha: 0.14),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
@@ -939,8 +931,9 @@ class _AuthScreenState extends State<AuthScreen>
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(15),
-          borderSide:
-              BorderSide(color: colorScheme.error.withValues(alpha: 0.5)),
+          borderSide: BorderSide(
+            color: colorScheme.error.withValues(alpha: 0.5),
+          ),
         ),
         floatingLabelStyle: TextStyle(
           color: colorScheme.primary,
@@ -990,10 +983,9 @@ class _AuthScreenState extends State<AuthScreen>
                         decoration: BoxDecoration(
                           color: i < score
                               ? _strengthColor(score)
-                              : Theme.of(context)
-                                  .colorScheme
-                                  .outline
-                                  .withValues(alpha: 0.22),
+                              : Theme.of(
+                                  context,
+                                ).colorScheme.outline.withValues(alpha: 0.22),
                           borderRadius: BorderRadius.circular(2),
                         ),
                       ),
@@ -1024,8 +1016,7 @@ class _AuthScreenState extends State<AuthScreen>
     if (value.isEmpty) return 0;
     var score = 1;
     if (value.length >= 10) score++;
-    if (RegExp(r'[A-Z]').hasMatch(value) &&
-        RegExp(r'[0-9]').hasMatch(value)) {
+    if (RegExp(r'[A-Z]').hasMatch(value) && RegExp(r'[0-9]').hasMatch(value)) {
       score++;
     }
     if (RegExp(r'[^A-Za-z0-9]').hasMatch(value)) score++;
@@ -1080,11 +1071,8 @@ class _LogoMark extends StatelessWidget {
       child: Image.asset(
         'logo.png',
         fit: BoxFit.contain,
-        errorBuilder: (_, _, _) => Icon(
-          Icons.school_rounded,
-          size: size * 0.5,
-          color: scheme.primary,
-        ),
+        errorBuilder: (_, _, _) =>
+            Icon(Icons.school_rounded, size: size * 0.5, color: scheme.primary),
       ),
     );
   }
@@ -1163,14 +1151,22 @@ class _ModeBadge extends StatelessWidget {
     final strings = AppStrings.of(context);
     final (icon, label) = switch (mode) {
       _AuthMode.signIn => (Icons.login_rounded, strings.badgeSignIn),
-      _AuthMode.signUp =>
-        (Icons.person_add_alt_1_rounded, strings.badgeNewAccount),
-      _AuthMode.verify =>
-        (Icons.mark_email_read_outlined, strings.badgeEmailVerification),
-      _AuthMode.loginOtp =>
-        (Icons.verified_user_outlined, strings.badgeTwoStepSignIn),
-      _AuthMode.forgot =>
-        (Icons.help_outline_rounded, strings.badgeAccountRecovery),
+      _AuthMode.signUp => (
+        Icons.person_add_alt_1_rounded,
+        strings.badgeNewAccount,
+      ),
+      _AuthMode.verify => (
+        Icons.mark_email_read_outlined,
+        strings.badgeEmailVerification,
+      ),
+      _AuthMode.loginOtp => (
+        Icons.verified_user_outlined,
+        strings.badgeTwoStepSignIn,
+      ),
+      _AuthMode.forgot => (
+        Icons.help_outline_rounded,
+        strings.badgeAccountRecovery,
+      ),
       _AuthMode.reset => (Icons.lock_reset_rounded, strings.badgeNewPassword),
     };
 
@@ -1237,11 +1233,7 @@ class _EmailChip extends StatelessWidget {
 
 /// Six-box one-time-code input with auto-advance, backspace and paste support.
 class _OtpBoxes extends StatefulWidget {
-  const _OtpBoxes({
-    super.key,
-    required this.onChanged,
-    this.onCompleted,
-  });
+  const _OtpBoxes({super.key, required this.onChanged, this.onCompleted});
 
   final ValueChanged<String> onChanged;
   final ValueChanged<String>? onCompleted;
@@ -1303,8 +1295,9 @@ class _OtpBoxesState extends State<_OtpBoxes> {
     }
 
     _controllers[index].text = digits;
-    _controllers[index].selection =
-        TextSelection.collapsed(offset: digits.length);
+    _controllers[index].selection = TextSelection.collapsed(
+      offset: digits.length,
+    );
     if (index < _length - 1) {
       _nodes[index + 1].requestFocus();
       _emit();
@@ -1338,9 +1331,9 @@ class _OtpBoxesState extends State<_OtpBoxes> {
                 child: Padding(
                   padding: EdgeInsets.only(right: i == _length - 1 ? 0 : 7),
                   child: Focus(
-                    onKeyEvent: (_, event) =>
-                        _handleBackspace(i, event) ? KeyEventResult.handled
-                            : KeyEventResult.ignored,
+                    onKeyEvent: (_, event) => _handleBackspace(i, event)
+                        ? KeyEventResult.handled
+                        : KeyEventResult.ignored,
                     child: TextField(
                       controller: _controllers[i],
                       focusNode: _nodes[i],
@@ -1356,16 +1349,16 @@ class _OtpBoxesState extends State<_OtpBoxes> {
                         fontWeight: FontWeight.w800,
                         color: scheme.onSurface,
                       ),
-                      inputFormatters: [
-                        FilteringTextInputFormatter.digitsOnly,
-                      ],
+                      inputFormatters: [FilteringTextInputFormatter.digitsOnly],
                       decoration: InputDecoration(
                         counterText: '',
                         filled: true,
-                        fillColor: scheme.surfaceContainerHighest
-                            .withValues(alpha: 0.3),
-                        contentPadding:
-                            const EdgeInsets.symmetric(vertical: 16),
+                        fillColor: scheme.surfaceContainerHighest.withValues(
+                          alpha: 0.3,
+                        ),
+                        contentPadding: const EdgeInsets.symmetric(
+                          vertical: 16,
+                        ),
                         border: OutlineInputBorder(
                           borderRadius: BorderRadius.circular(14),
                           borderSide: BorderSide.none,

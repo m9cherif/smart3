@@ -603,16 +603,8 @@ if ($requested === '' || in_array(strtolower($requested), ['auto', 'best', 'defa
             $chain[] = $p;
         }
     }
-    // "provider:model" or "provider/model" style overrides
-    if (!$chain && strpos($requested, ':') !== false) {
-        [$pid, $pmodel] = explode(':', $requested, 2);
-        foreach ($providers as $p) {
-            if ($p['id'] === $pid) {
-                $p['model'] = $pmodel;
-                $chain[] = $p;
-            }
-        }
-    }
+    // Arbitrary provider:model overrides are refused: they let callers
+    // drive paid/unknown models through the shared keys.
     if (!$chain) {
         ss_error('Unknown model "' . $requested . '". Use "auto" or one of the ids from /v1/models.', 404, 'model_not_found');
     }

@@ -301,7 +301,7 @@ def make_app(state) -> "FastAPI":
     @app.websocket("/ws")
     async def ws_endpoint(ws: WebSocket):
         got = ws.query_params.get("key")
-        log("WS handshake key=", repr(got), "expected=", repr(WS_KEY))
+        log("WS handshake", "key=ok" if got == WS_KEY else "key=rejected")
         if got != WS_KEY:
             await ws.close(code=4401)
             return
@@ -461,14 +461,20 @@ def ensure_cloudflared() -> Path | None:
     if bin_path.exists():
         return bin_path
     urls = [
-        "https://github.com/cloudflare/cloudflared/releases/latest/download/cloudflared-linux-amd64",
         "https://github.com/cloudflare/cloudflared/releases/download/2024.12.2/cloudflared-linux-amd64",
     ]
+    expected = "5237675a5e806120729acc78c5be02f9db5f406717699587abfa72b49b39fe40"
     for u in urls:
         try:
             req = urllib.request.Request(u, headers={"User-Agent": "curl/8"})
             with urllib.request.urlopen(req, timeout=60) as r, open(bin_path, "wb") as f:
                 f.write(r.read())
+            import hashlib
+            digest = hashlib.sha256(bin_path.read_bytes()).hexdigest()
+            if digest != expected:
+                bin_path.unlink(missing_ok=True)
+                log("cloudflared checksum mismatch:", digest)
+                continue
             bin_path.chmod(0o755)
             return bin_path
         except Exception as e:

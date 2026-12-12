@@ -830,7 +830,18 @@ if ($action === 'ping' || ($method === 'GET' && $action === '')) {
 }
 
 if ($action === 'providers') {
-    o_json(['ok' => true, 'providers' => o_providers($CONFIG)]);
+    // Never expose provider secrets to clients; only routing metadata.
+    $public = [];
+    foreach (o_providers($CONFIG) as $p) {
+        $public[] = [
+            'id' => (string) $p['id'],
+            'label' => (string) $p['label'],
+            'tier' => (string) ($p['tier'] ?? 'keyless'),
+            'timeout' => (int) ($p['timeout'] ?? 30),
+            'priority' => (int) ($p['priority'] ?? 99),
+        ];
+    }
+    o_json(['ok' => true, 'providers' => $public]);
 }
 
 if ($method !== 'POST') {
@@ -874,19 +885,18 @@ if ($base64 !== '') {
         o_error('image_base64 is not valid base64.', 400, 'bad_image');
     }
 } elseif ($url !== '') {
-    if (!preg_match('#^https?://#i', $url)) {
-        o_error('url must be an http(s) URL.', 400, 'bad_url');
-    }
-    // Fetch the image so local providers (Tesseract) and Groq can use it too.
-    [$status, $body, $ms, $err] = o_http($url, [], 20);
-    if ($err !== null || $status >= 400 || $body === '') {
-        o_error('Could not download that image.', 400, 'download_failed');
-    }
-    $bytes = $body;
-    $mime = 'image/jpeg';
-    $dataUri = 'data:' . $mime . ';base64,' . base64_encode($bytes);
+    // Remote URLs are refused: they turn OCR into an SSRF primitive.
+    o_error('Image URLs are not supported. Send image_base64 instead.', 400, 'url_not_supported');
 } else {
     o_error('Send an image: POST {"image_base64": "...", "language": "ar"}', 400, 'missing_image');
+}
+
+$info = @getimagesizefromstring($bytes);
+if (!is_array($info) || (int) $info[0] < 1 || (int) $info[1] < 1) {
+    o_error('That image could not be read.', 400, 'bad_image');
+}
+if ((int) $info[0] * (int) $info[1] > 40000000) {
+    o_error('Image dimensions are too large.', 413, 'image_too_large');
 }
 
 // Normalise once so every provider gets a decodable, small JPEG.

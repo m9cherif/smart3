@@ -346,7 +346,7 @@ if (str_contains($contentType, 'multipart/form-data')) {
         stt_error('Invalid audio_base64.');
     }
     $format = strtolower((string) ($input['format'] ?? 'wav'));
-    $rate = (int) ($input['sample_rate'] ?? $rate);
+    $rate = max(8000, min(48000, (int) ($input['sample_rate'] ?? $rate)));
     $language = strtolower(substr((string) ($input['language'] ?? $language), 0, 2)) ?: $language;
     if ($format === 'pcm_f32') {
         $rawMode = true;

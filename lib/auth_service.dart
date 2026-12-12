@@ -35,20 +35,20 @@ class AuthUser {
   final String? createdAt;
 
   factory AuthUser.fromJson(Map<String, dynamic> json) => AuthUser(
-        id: (json['id'] as num?)?.toInt() ?? 0,
-        name: (json['name'] ?? '').toString(),
-        email: (json['email'] ?? '').toString(),
-        verified: json['verified'] == true || json['verified'] == 1,
-        createdAt: json['created_at']?.toString(),
-      );
+    id: (json['id'] as num?)?.toInt() ?? 0,
+    name: (json['name'] ?? '').toString(),
+    email: (json['email'] ?? '').toString(),
+    verified: json['verified'] == true || json['verified'] == 1,
+    createdAt: json['created_at']?.toString(),
+  );
 
   Map<String, dynamic> toJson() => {
-        'id': id,
-        'name': name,
-        'email': email,
-        'verified': verified,
-        'created_at': createdAt,
-      };
+    'id': id,
+    'name': name,
+    'email': email,
+    'verified': verified,
+    'created_at': createdAt,
+  };
 
   String get initials {
     final parts = name.trim().split(RegExp(r'\s+'));
@@ -94,21 +94,21 @@ class CloudProgress {
   final String? updatedAt;
 
   factory CloudProgress.fromJson(Map<String, dynamic> json) => CloudProgress(
-        xp: (json['xp'] as num?)?.toInt() ?? 0,
-        level: (json['level'] as num?)?.toInt() ?? 1,
-        xpIntoLevel: (json['xp_into_level'] as num?)?.toInt() ?? 0,
-        xpPerLevel: (json['xp_per_level'] as num?)?.toInt() ?? 100,
-        levelProgress: (json['level_progress'] as num?)?.toDouble() ?? 0,
-        revisionCount: (json['revision_count'] as num?)?.toInt() ?? 0,
-        dictationCount: (json['dictation_count'] as num?)?.toInt() ?? 0,
-        bestScore: (json['best_score'] as num?)?.toInt() ?? 0,
-        streak: (json['streak'] as num?)?.toInt() ?? 0,
-        longestStreak: (json['longest_streak'] as num?)?.toInt() ?? 0,
-        todayXp: (json['today_xp'] as num?)?.toInt() ?? 0,
-        dailyGoal: (json['daily_goal'] as num?)?.toInt() ?? 50,
-        lastActive: json['last_active']?.toString(),
-        updatedAt: json['updated_at']?.toString(),
-      );
+    xp: (json['xp'] as num?)?.toInt() ?? 0,
+    level: (json['level'] as num?)?.toInt() ?? 1,
+    xpIntoLevel: (json['xp_into_level'] as num?)?.toInt() ?? 0,
+    xpPerLevel: (json['xp_per_level'] as num?)?.toInt() ?? 100,
+    levelProgress: (json['level_progress'] as num?)?.toDouble() ?? 0,
+    revisionCount: (json['revision_count'] as num?)?.toInt() ?? 0,
+    dictationCount: (json['dictation_count'] as num?)?.toInt() ?? 0,
+    bestScore: (json['best_score'] as num?)?.toInt() ?? 0,
+    streak: (json['streak'] as num?)?.toInt() ?? 0,
+    longestStreak: (json['longest_streak'] as num?)?.toInt() ?? 0,
+    todayXp: (json['today_xp'] as num?)?.toInt() ?? 0,
+    dailyGoal: (json['daily_goal'] as num?)?.toInt() ?? 50,
+    lastActive: json['last_active']?.toString(),
+    updatedAt: json['updated_at']?.toString(),
+  );
 }
 
 /// A row on the leaderboard.
@@ -162,12 +162,12 @@ class Achievement {
   final bool unlocked;
 
   factory Achievement.fromJson(Map<String, dynamic> json) => Achievement(
-        code: (json['code'] ?? '').toString(),
-        title: (json['title'] ?? '').toString(),
-        description: (json['desc'] ?? '').toString(),
-        icon: (json['icon'] ?? 'star').toString(),
-        unlocked: json['unlocked'] == true,
-      );
+    code: (json['code'] ?? '').toString(),
+    title: (json['title'] ?? '').toString(),
+    description: (json['desc'] ?? '').toString(),
+    icon: (json['icon'] ?? 'star').toString(),
+    unlocked: json['unlocked'] == true,
+  );
 }
 
 /// Outcome of an auth call. [error] is null on success.
@@ -279,8 +279,12 @@ class AuthService {
     if (_token != null) {
       // Push anything earned while offline before reading the server state.
       await _flushPending();
-      final refreshed =
-          await _request('me', method: 'GET', silent: true, timeout: _syncTimeout);
+      final refreshed = await _request(
+        'me',
+        method: 'GET',
+        silent: true,
+        timeout: _syncTimeout,
+      );
       if (refreshed != null && refreshed.statusCode != 401) {
         _applyPayload(refreshed.body);
         _emit();
@@ -345,7 +349,10 @@ class AuthService {
   }
 
   /// Completes email verification and signs the user in.
-  Future<AuthResult> verify({required String email, required String code}) async {
+  Future<AuthResult> verify({
+    required String email,
+    required String code,
+  }) async {
     final result = await _authAction('verify', {
       'email': email.trim().toLowerCase(),
       'code': code.trim(),
@@ -387,10 +394,12 @@ class AuthService {
   Future<AuthResult> resend({
     required String email,
     String purpose = 'verify',
+    String? password,
   }) async {
     return _authAction('resend', {
       'email': email.trim().toLowerCase(),
       'purpose': purpose,
+      if (purpose == 'login' && password != null) 'password': password,
     });
   }
 
@@ -450,8 +459,12 @@ class AuthService {
   Future<void> refresh() async {
     if (_token == null) return;
     await _flushPending();
-    final res =
-        await _request('me', method: 'GET', silent: true, timeout: _syncTimeout);
+    final res = await _request(
+      'me',
+      method: 'GET',
+      silent: true,
+      timeout: _syncTimeout,
+    );
     if (res == null) return;
     // A 401 (stale server session) never deletes the on-device session key;
     // the user keeps their local login until they sign out explicitly.
@@ -478,17 +491,19 @@ class AuthService {
     // Accumulate everything the server has not confirmed yet.
     final pending = await _loadPending();
     pending['xp_delta'] = (pending['xp_delta'] as int) + xpDelta;
-    pending['revision_delta'] = (pending['revision_delta'] as int) + revisionDelta;
+    pending['revision_delta'] =
+        (pending['revision_delta'] as int) + revisionDelta;
     pending['dictation_delta'] =
         (pending['dictation_delta'] as int) + dictationDelta;
     if (bestScore > (pending['best_score'] as int)) {
       pending['best_score'] = bestScore;
     }
 
-    final res = await _request('progress', method: 'POST', body: {
-      ...pending,
-      'source': source,
-    });
+    final res = await _request(
+      'progress',
+      method: 'POST',
+      body: {...pending, 'source': source},
+    );
     if (res == null || res.statusCode != 200) {
       // Offline or refused: keep the deltas queued for the next sync.
       await _savePending(pending);
@@ -504,7 +519,12 @@ class AuthService {
 
   /// Fetches the global leaderboard.
   Future<List<LeaderboardEntry>> fetchLeaderboard({int limit = 50}) async {
-    final res = await _request('leaderboard', method: 'GET', query: {'limit': '$limit'}, silent: true);
+    final res = await _request(
+      'leaderboard',
+      method: 'GET',
+      query: {'limit': '$limit'},
+      silent: true,
+    );
     if (res == null || res.statusCode != 200) return const [];
     final list = (res.body['leaderboard'] as List?) ?? const [];
     return list
@@ -529,14 +549,14 @@ class AuthService {
   /* internals                                                          */
   /* ------------------------------------------------------------------ */
 
-  Future<AuthResult> _authAction(String action, Map<String, dynamic> body) async {
+  Future<AuthResult> _authAction(
+    String action,
+    Map<String, dynamic> body,
+  ) async {
     final strings = AppStrings(AppController.currentLanguage);
     final res = await _request(action, method: 'POST', body: body);
     if (res == null) {
-      return AuthResult(
-        ok: false,
-        error: strings.authServerError,
-      );
+      return AuthResult(ok: false, error: strings.authServerError);
     }
     final payload = res.body;
     if (res.statusCode == 200 && payload['requires_otp'] == true) {
@@ -547,7 +567,9 @@ class AuthService {
         message: payload['message']?.toString(),
       );
     }
-    if (res.statusCode == 200 && payload['ok'] == true && payload['token'] != null) {
+    if (res.statusCode == 200 &&
+        payload['ok'] == true &&
+        payload['token'] != null) {
       _applyPayload(payload);
       return AuthResult(
         ok: true,
@@ -620,7 +642,10 @@ class AuthService {
       await prefs.setString(_userKey, jsonEncode(_user!.toJson()));
     }
     if (_progress != null) {
-      await prefs.setString(_progressKey, jsonEncode(_progressToJson(_progress!)));
+      await prefs.setString(
+        _progressKey,
+        jsonEncode(_progressToJson(_progress!)),
+      );
       // Make sure the device DB reflects this account before the UI reads it.
       await _mirrorProgressToLocal(_progress!);
     }
@@ -638,14 +663,15 @@ class AuthService {
   /* ------------------------------------------------------------------ */
 
   /// Per-account key so queued deltas are never attributed to another user.
-  String? get _pendingKey => _user == null ? null : '$_pendingPrefix${_user!.id}';
+  String? get _pendingKey =>
+      _user == null ? null : '$_pendingPrefix${_user!.id}';
 
   Map<String, dynamic> _zeroPending() => <String, dynamic>{
-        'xp_delta': 0,
-        'revision_delta': 0,
-        'dictation_delta': 0,
-        'best_score': 0,
-      };
+    'xp_delta': 0,
+    'revision_delta': 0,
+    'dictation_delta': 0,
+    'best_score': 0,
+  };
 
   Future<Map<String, dynamic>> _loadPending() async {
     final key = _pendingKey;
@@ -721,21 +747,21 @@ class AuthService {
   }
 
   Map<String, dynamic> _progressToJson(CloudProgress p) => {
-        'xp': p.xp,
-        'level': p.level,
-        'xp_into_level': p.xpIntoLevel,
-        'xp_per_level': p.xpPerLevel,
-        'level_progress': p.levelProgress,
-        'revision_count': p.revisionCount,
-        'dictation_count': p.dictationCount,
-        'best_score': p.bestScore,
-        'streak': p.streak,
-        'longest_streak': p.longestStreak,
-        'today_xp': p.todayXp,
-        'daily_goal': p.dailyGoal,
-        'last_active': p.lastActive,
-        'updated_at': p.updatedAt,
-      };
+    'xp': p.xp,
+    'level': p.level,
+    'xp_into_level': p.xpIntoLevel,
+    'xp_per_level': p.xpPerLevel,
+    'level_progress': p.levelProgress,
+    'revision_count': p.revisionCount,
+    'dictation_count': p.dictationCount,
+    'best_score': p.bestScore,
+    'streak': p.streak,
+    'longest_streak': p.longestStreak,
+    'today_xp': p.todayXp,
+    'daily_goal': p.dailyGoal,
+    'last_active': p.lastActive,
+    'updated_at': p.updatedAt,
+  };
 
   List<String> _stringList(dynamic value) {
     if (value is List) {
@@ -786,8 +812,9 @@ class AuthService {
       if (method == 'GET') {
         response = await http.get(uri, headers: headers).timeout(timeout);
       } else {
-        response =
-            await http.post(uri, headers: headers, body: jsonEncode(body ?? {})).timeout(timeout);
+        response = await http
+            .post(uri, headers: headers, body: jsonEncode(body ?? {}))
+            .timeout(timeout);
       }
       Map<String, dynamic> decoded = const {};
       if (response.body.isNotEmpty) {

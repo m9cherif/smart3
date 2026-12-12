@@ -407,17 +407,21 @@ class AIService {
 
       // Handle very long text with chunked summarization
       final chunks = _splitIntoChunks(text, 12000);
-      // Run chunk summarization in parallel for better performance
-      final chunkResults = await Future.wait(
-        chunks.take(10).map((chunk) async {
+      // Summarise in small batches: the shared router allows only a few
+      // requests per minute, so blasting 10 in parallel trips the limit.
+      final chunkResults = <String?>[];
+      final selected = chunks.take(10).toList();
+      for (var i = 0; i < selected.length; i += 4) {
+        final batch = selected.skip(i).take(4).map((chunk) async {
           try {
             return await _generateSummaryForChunk(chunk, language: language);
           } on AiException {
             // Skip failed chunks; one good chunk is enough to continue.
             return null;
           }
-        }),
-      );
+        });
+        chunkResults.addAll(await Future.wait(batch));
+      }
 
       final successfulSummaries = chunkResults.whereType<String>().toList();
 
