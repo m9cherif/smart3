@@ -41,17 +41,17 @@ jobs:
         include:
           - os: ubuntu-latest
             target: android
-            build_command: flutter build apk --release --target-platform android-arm64 --android-skip-build-dependency-validation --dart-define=CONVERT_API_KEY=${{ secrets.CONVERT_API_KEY }}
+            build_command: flutter build apk --release --target-platform android-arm64 --android-skip-build-dependency-validation --dart-define=CONVERT_API_KEY=$CONVERT_API_KEY
             artifact_path: build/app/outputs/flutter-apk/app-release.apk
             artifact_name: smart3-android-arm64
           - os: ubuntu-latest
             target: linux
-            build_command: flutter build linux --release --dart-define=CONVERT_API_KEY=${{ secrets.CONVERT_API_KEY }}
+            build_command: flutter build linux --release --dart-define=CONVERT_API_KEY=$CONVERT_API_KEY
             artifact_path: build/linux/x64/release/bundle
             artifact_name: smart3-linux-x64
           - os: windows-latest
             target: windows
-            build_command: flutter build windows --release --dart-define=CONVERT_API_KEY=${{ secrets.CONVERT_API_KEY }}
+            build_command: flutter build windows --release --dart-define=CONVERT_API_KEY=$CONVERT_API_KEY
             artifact_path: build/windows/x64/runner/Release
             artifact_name: smart3-windows-x64
     steps:
@@ -119,6 +119,7 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
+          CONVERT_API_KEY: ${{ secrets.CONVERT_API_KEY }}
         run: ${{ matrix.build_command }}
 
       - name: Package Linux AppImage (single file)
