@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "a00a1b755b35e7a52b36158ebfbc78e2fe1572cc4bcf2b2466f5754edcf858f5",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.24%2B25/smart_student_ai-1.0.24%2B25.apk",
-  "build": 25,
-  "notes": "fix(security): keep auth token in the platform keystore; build 25 android: disable backups and cleartext traffic [skip ci] security: rate-limit public routers, ",
-  "patch_from_build": 24,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.24%2B25/smart_student_ai-1.0.24%2B25-update.delta",
-  "version": "1.0.24"
+  "apk_sha256": "7e8c0ff99e95d0e2ef2585c412c2b73382889a79081ec01218eb707d6ef0ab45",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.25%2B26/smart_student_ai-1.0.25%2B26.apk",
+  "build": 26,
+  "notes": "fix(privacy): wipe local tasks and dictation on sign-out; build 26 fix(security): close audit findings (OCR key leak, SSRF, OTP, costs); build 26 security: remo",
+  "patch_from_build": 25,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.25%2B26/smart_student_ai-1.0.25%2B26-update.delta",
+  "version": "1.0.25"
 }
