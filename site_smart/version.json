@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "bc83927e1c91193f34fa2fcb6f201d233c423de6ef063dafed65ef15e9c3a252",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.23%2B24/smart_student_ai-1.0.23%2B24.apk",
-  "build": 24,
-  "notes": "fix(ocr): cap vision output tokens, reuse working model; only repair broken text [skip ci] ocr: keep Quran ayah marks on their verse line",
-  "patch_from_build": 23,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.23%2B24/smart_student_ai-1.0.23%2B24-update.delta",
-  "version": "1.0.23"
+  "apk_sha256": "a00a1b755b35e7a52b36158ebfbc78e2fe1572cc4bcf2b2466f5754edcf858f5",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.24%2B25/smart_student_ai-1.0.24%2B25.apk",
+  "build": 25,
+  "notes": "fix(security): keep auth token in the platform keystore; build 25 android: disable backups and cleartext traffic [skip ci] security: rate-limit public routers, ",
+  "patch_from_build": 24,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.24%2B25/smart_student_ai-1.0.24%2B25-update.delta",
+  "version": "1.0.24"
 }
