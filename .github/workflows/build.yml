@@ -212,6 +212,11 @@ jobs:
           [Tasks]
           Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
 
+          [InstallDelete]
+          ; Remove every file from a previous version so renamed or dropped
+          ; DLLs and EXEs never survive an update.
+          Type: filesandordirs; Name: "{app}"
+
           [Files]
           Source: "build\windows\x64\runner\Release\*"; DestDir: "{app}"; Flags: ignoreversion recursesubdirs createallsubdirs
 
@@ -221,6 +226,18 @@ jobs:
 
           [Run]
           Filename: "{app}\smart_student_ai.exe"; Description: "{cm:LaunchProgram,Smart Student AI}"; Flags: nowait postinstall skipifsilent
+
+          [UninstallDelete]
+          ; Leave nothing behind: the whole install folder, the on-device
+          ; database/settings, and any downloaded update files.
+          Type: filesandordirs; Name: "{app}"
+          Type: filesandordirs; Name: "{userappdata}\com.example\Smart Student AI"
+          Type: filesandordirs; Name: "{localappdata}\com.example\Smart Student AI"
+          Type: filesandordirs; Name: "{tmp}\smart_student_ai_updates"
+          Type: files; Name: "{tmp}\updates\update-setup.exe"
+          Type: files; Name: "{tmp}\updates\update.apk"
+          Type: files; Name: "{tmp}\updates\update.delta"
+          Type: files; Name: "{tmp}\updates\launch-update.ps1"
 
           [Code]
           function PrepareToInstall(var NeedsRestart: Boolean): String;

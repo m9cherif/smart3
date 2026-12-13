@@ -323,7 +323,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
     try {
       final info = widget.update;
       final tmpDir = await getTemporaryDirectory();
-      final updatesDir = Directory('${tmpDir.path}/updates');
+      final updatesDir = Directory('${tmpDir.path}/smart_student_ai_updates');
       await updatesDir.create(recursive: true);
       final target = File('${updatesDir.path}/update.apk');
 
