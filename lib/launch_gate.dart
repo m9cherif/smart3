@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io'
-    show Directory, File, Platform, Process, ProcessStartMode, exit;
+    show Directory, File, FileMode, Platform, Process, ProcessStartMode, exit;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -288,6 +288,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
   String _statusLabel = '';
   bool _busy = false;
   String? _apkPath;
+  String? _errorDetail;
   final MethodChannel _channel = _updaterChannel;
 
   @override
@@ -318,6 +319,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
     setState(() {
       _phase = _UpdatePhase.working;
       _progress = null;
+      _errorDetail = null;
       _statusLabel = strings.updateDownloadingLabel;
     });
     try {
@@ -333,7 +335,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
           throw StateError('no update available for this build');
         }
         final setup = File('${updatesDir.path}/update-setup.exe');
-        await _download(winUrl, setup);
+        await _downloadAsset(winUrl, setup);
         final expected = widget.update.winSha256;
         if (expected != null) {
           final digest = await sha256.bind(setup.openRead()).first;
@@ -349,11 +351,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
         // Hand off to Setup and leave. Setup force-closes any still-running
         // copy (see PrepareToInstall in the installer) before replacing files,
         // so the app never keeps its plugin DLLs locked.
-        await Process.start(setup.path, const <String>[
-          '/CLOSEAPPLICATIONS',
-          '/FORCECLOSEAPPLICATIONS',
-          '/NORESTARTAPPLICATIONS',
-        ], mode: ProcessStartMode.detached);
+        await _launchWindowsSetup(setup);
         await Future<void>.delayed(const Duration(milliseconds: 1500));
         exit(0);
       }
@@ -364,7 +362,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
       final patchUrl = info.usablePatchUrl;
       if (patchUrl != null) {
         final patchFile = File('${updatesDir.path}/update.delta');
-        await _download(patchUrl, patchFile);
+        await _downloadAsset(patchUrl, patchFile);
         if (!mounted) return;
         setState(() {
           _statusLabel = strings.updatePreparingLabel;
@@ -395,7 +393,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
         if (apkUrl == null) {
           throw StateError('no update available for this build');
         }
-        await _download(apkUrl, target);
+        await _downloadAsset(apkUrl, target);
       }
       // Verify against the manifest hash before installing anything.
       if (info.apkSha256 != null) {
@@ -414,18 +412,94 @@ class _UpdateDialogState extends State<_UpdateDialog>
       } else {
         setState(() => _phase = _UpdatePhase.permission);
       }
-    } catch (_) {
+    } catch (e, stack) {
+      _logUpdateError(e, stack);
       if (!mounted) return;
-      setState(() => _phase = _UpdatePhase.failed);
+      setState(() {
+        _phase = _UpdatePhase.failed;
+        _errorDetail = e.toString();
+      });
     } finally {
       _busy = false;
     }
   }
 
+  /// Launches the downloaded Setup through the shell. Explorer is the
+  /// fallback because some security products refuse a direct CreateProcess of
+  /// a freshly downloaded EXE but allow the normal shell hand-off.
+  Future<void> _launchWindowsSetup(File setup) async {
+    try {
+      await Process.start(setup.path, const <String>[
+        '/CLOSEAPPLICATIONS',
+        '/FORCECLOSEAPPLICATIONS',
+        '/NORESTARTAPPLICATIONS',
+      ], mode: ProcessStartMode.detached);
+      return;
+    } catch (_) {
+      await Process.start('explorer.exe', <String>[
+        setup.path,
+      ], mode: ProcessStartMode.detached);
+    }
+  }
+
+  void _logUpdateError(Object error, StackTrace stack) {
+    try {
+      final log = File(
+        '${Directory.systemTemp.path}/smart_student_ai_update_error.log',
+      );
+      log.writeAsStringSync(
+        '${DateTime.now().toIso8601String()} ${widget.update.latestVersion}\n'
+        '$error\n$stack\n\n',
+        mode: FileMode.append,
+        flush: true,
+      );
+    } catch (_) {
+      // Diagnostics are optional; never hide the original failure.
+    }
+  }
+
+  static const String _mirrorPrefix =
+      'https://smart.chrif.net/download.php?url=';
+
+  bool _isReleaseAsset(String url) =>
+      url.startsWith('https://github.com/m9cherif/smart3/releases/download/');
+
+  /// GitHub is unreachable on some school networks. Try the smart.chrif.net
+  /// relay first, then the original URL, so the update still completes.
+  Future<void> _downloadAsset(String url, File into) async {
+    if (_isReleaseAsset(url)) {
+      try {
+        await _download('$_mirrorPrefix${Uri.encodeComponent(url)}', into);
+        return;
+      } catch (_) {
+        // Fall back to GitHub directly.
+      }
+    }
+    await _download(url, into);
+  }
+
   Future<void> _download(String url, File into) async {
+    Object? lastError;
+    for (var attempt = 0; attempt < 2; attempt++) {
+      try {
+        await _downloadOnce(url, into);
+        return;
+      } catch (e) {
+        lastError = e;
+        if (attempt == 0) {
+          await Future<void>.delayed(const Duration(milliseconds: 900));
+        }
+      }
+    }
+    throw lastError ?? StateError('download failed');
+  }
+
+  Future<void> _downloadOnce(String url, File into) async {
     final client = http.Client();
     try {
-      final response = await client.send(http.Request('GET', Uri.parse(url)));
+      final response = await client
+          .send(http.Request('GET', Uri.parse(url)))
+          .timeout(const Duration(seconds: 25));
       if (response.statusCode != 200) {
         await response.stream.drain<void>();
         throw StateError('download failed (HTTP ${response.statusCode})');
@@ -434,7 +508,9 @@ class _UpdateDialogState extends State<_UpdateDialog>
       var received = 0;
       final sink = into.openWrite();
       try {
-        await for (final chunk in response.stream) {
+        await for (final chunk in response.stream.timeout(
+          const Duration(seconds: 30),
+        )) {
           sink.add(chunk);
           received += chunk.length;
           if (mounted && total > 0) {
@@ -552,6 +628,13 @@ class _UpdateDialogState extends State<_UpdateDialog>
           if (_phase == _UpdatePhase.working) ...[
             const SizedBox(height: 14),
             LinearProgressIndicator(value: _progress),
+          ],
+          if (_phase == _UpdatePhase.failed && _errorDetail != null) ...[
+            const SizedBox(height: 10),
+            Text(
+              _errorDetail!,
+              style: TextStyle(fontSize: 11, color: colorScheme.error),
+            ),
           ],
         ],
       ),
