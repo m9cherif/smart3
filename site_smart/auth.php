@@ -222,10 +222,6 @@ function a_issue_otp(PDO $pdo, string $email, string $purpose): string
     $ttl = (int) ($GLOBALS['CONFIG']['mail']['otp_ttl'] ?? 600);
     $code = a_gen_code($length);
 
-    // Only the newest code may be used.
-    $pdo->prepare('UPDATE otps SET consumed = 1 WHERE email = ? AND purpose = ? AND consumed = 0')
-        ->execute([$email, $purpose]);
-
     $stmt = $pdo->prepare(
         'INSERT INTO otps (email, code_hash, purpose, attempts, consumed, expires_at, created_at)
          VALUES (?, ?, ?, 0, 0, ?, ?)'
@@ -245,25 +241,51 @@ function a_issue_otp(PDO $pdo, string $email, string $purpose): string
  * Validates an OTP for the given purpose and marks it consumed.
  * Sends the matching error response (and exits) when the code is not valid.
  */
-function a_consume_otp(PDO $pdo, string $email, string $purpose, string $code): array
+function a_consume_otp(PDO $pdo, string $email, string $purpose, string $code, string $noCodeMessage = 'No active code. Please request a new one.'): array
 {
     $stmt = $pdo->prepare(
-        'SELECT * FROM otps WHERE email = ? AND purpose = ? AND consumed = 0 ORDER BY id DESC LIMIT 1'
+        'SELECT * FROM otps WHERE email = ? AND purpose = ? AND consumed = 0 ORDER BY id DESC'
     );
     $stmt->execute([$email, $purpose]);
-    $otp = $stmt->fetch();
-    if (!$otp) a_error('No active code. Please request a new one.', 400, 'no_otp');
-    if (strtotime((string) $otp['expires_at']) < time()) a_error('This code has expired. Request a new one.', 400, 'otp_expired');
-    $claim = $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND consumed = 0 AND attempts < 8');
-    $claim->execute([$otp['id']]);
-    if ((int) $claim->rowCount() !== 1) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
-    if (!hash_equals((string) $otp['code_hash'], hash('sha256', $code))) {
+    $rows = $stmt->fetchAll();
+    if (!$rows) a_error($noCodeMessage, 400, 'no_otp');
+
+    // Emails can arrive out of order, so any unexpired unused code is valid.
+    $now = time();
+    $active = [];
+    $hasUnexpired = false;
+    foreach ($rows as $row) {
+        if (strtotime((string) $row['expires_at']) < $now) continue;
+        $hasUnexpired = true;
+        if ((int) $row['attempts'] < 8) $active[] = $row;
+    }
+    if (!$active) {
+        if (!$hasUnexpired) a_error('This code has expired. Request a new one.', 400, 'otp_expired');
+        a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
+    }
+
+    $hash = hash('sha256', $code);
+    $match = null;
+    foreach ($active as $row) {
+        if (hash_equals((string) $row['code_hash'], $hash)) {
+            $match = $row;
+            break;
+        }
+    }
+    if ($match === null) {
+        $ids = array_map(static fn(array $r): int => (int) $r['id'], $active);
+        $marks = implode(',', array_fill(0, count($ids), '?'));
+        $pdo->prepare("UPDATE otps SET attempts = attempts + 1 WHERE id IN ($marks)")->execute($ids);
         a_error('Incorrect code. Please try again.', 400, 'bad_code');
     }
-    $consume = $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ? AND consumed = 0');
-    $consume->execute([$otp['id']]);
-    if ((int) $consume->rowCount() !== 1) a_error('This code was already used. Request a new one.', 400, 'otp_used');
-    return $otp;
+
+    $claim = $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND consumed = 0 AND attempts < 8');
+    $claim->execute([$match['id']]);
+    if ((int) $claim->rowCount() !== 1) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
+    $consume = $pdo->prepare('UPDATE otps SET consumed = 1 WHERE email = ? AND purpose = ? AND consumed = 0');
+    $consume->execute([$email, $purpose]);
+    if ((int) $consume->rowCount() < 1) a_error('This code was already used. Request a new one.', 400, 'otp_used');
+    return $match;
 }
 
 /** Sends the OTP email. Returns true when the mail transport accepted it. */
@@ -675,23 +697,7 @@ switch ($action) {
         $code = a_str($in, 'code');
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $code === '') a_error('Email and code are required.');
 
-        $stmt = $pdo->prepare(
-            'SELECT * FROM otps WHERE email = ? AND purpose = ? AND consumed = 0 ORDER BY id DESC LIMIT 1'
-        );
-        $stmt->execute([$email, 'verify']);
-        $otp = $stmt->fetch();
-        if (!$otp) a_error('No active code. Please request a new one.', 400, 'no_otp');
-        if (strtotime((string) $otp['expires_at']) < time()) a_error('This code has expired. Request a new one.', 400, 'otp_expired');
-        $claim = $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND consumed = 0 AND attempts < 8');
-        $claim->execute([$otp['id']]);
-        if ((int) $claim->rowCount() !== 1) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
-        if (!hash_equals((string) $otp['code_hash'], hash('sha256', $code))) {
-            a_error('Incorrect code. Please try again.', 400, 'bad_code');
-        }
-
-        $consume = $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ? AND consumed = 0');
-        $consume->execute([$otp['id']]);
-        if ((int) $consume->rowCount() !== 1) a_error('This code was already used. Request a new one.', 400, 'otp_used');
+        a_consume_otp($pdo, $email, 'verify', $code);
         $pdo->prepare('UPDATE users SET verified = 1, updated_at = ? WHERE email = ?')->execute([gmdate('Y-m-d H:i:s'), $email]);
         $stmt = $pdo->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
         $stmt->execute([$email]);
@@ -855,21 +861,7 @@ switch ($action) {
         if (!filter_var($email, FILTER_VALIDATE_EMAIL) || $code === '') a_error('Email and code are required.');
         if (strlen($password) < 8) a_error('Password must be at least 8 characters.');
 
-        $stmt = $pdo->prepare('SELECT * FROM otps WHERE email = ? AND purpose = ? AND consumed = 0 ORDER BY id DESC LIMIT 1');
-        $stmt->execute([$email, 'reset']);
-        $otp = $stmt->fetch();
-        if (!$otp) a_error('No active reset code. Please request a new one.', 400, 'no_otp');
-        if (strtotime((string) $otp['expires_at']) < time()) a_error('This code has expired. Request a new one.', 400, 'otp_expired');
-        $claim = $pdo->prepare('UPDATE otps SET attempts = attempts + 1 WHERE id = ? AND consumed = 0 AND attempts < 8');
-        $claim->execute([$otp['id']]);
-        if ((int) $claim->rowCount() !== 1) a_error('Too many attempts. Request a new code.', 429, 'too_many_attempts');
-        if (!hash_equals((string) $otp['code_hash'], hash('sha256', $code))) {
-            a_error('Incorrect code. Please try again.', 400, 'bad_code');
-        }
-
-        $consume = $pdo->prepare('UPDATE otps SET consumed = 1 WHERE id = ? AND consumed = 0');
-        $consume->execute([$otp['id']]);
-        if ((int) $consume->rowCount() !== 1) a_error('This code was already used. Request a new one.', 400, 'otp_used');
+        a_consume_otp($pdo, $email, 'reset', $code, 'No active reset code. Please request a new one.');
         $pdo->prepare('UPDATE users SET password_hash = ?, verified = 1, updated_at = ? WHERE email = ?')
             ->execute([password_hash($password, PASSWORD_DEFAULT), gmdate('Y-m-d H:i:s'), $email]);
         // Invalidate old sessions for safety.
