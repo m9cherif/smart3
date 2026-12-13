@@ -1,15 +1,15 @@
 {
-  "apk_sha256": "9337d72f7edc13eaf5c1b0fb078a8d302abd214338524d7a1c936908c292a7b8",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.31%2B32/smart_student_ai-1.0.31%2B32.apk",
-  "build": 32,
-  "notes": "style(updater): drop redundant interpolation braces fix(updater): import pid for the Windows launch helper fix(windows): let Setup replace locked DLLs during up",
-  "patch_from_build": 31,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.31%2B32/smart_student_ai-1.0.31%2B32-update.delta",
+  "apk_sha256": "2c6b43445b173767e1cefa999877b76386b187f0cc508fb03d608b51e2df9e08",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33.apk",
+  "build": 33,
+  "notes": "fix: paste full email codes and keep login usable without the device DB fix(auth): accept any active email code",
+  "patch_from_build": 32,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-update.delta",
   "patches": {
-    "29": "https://github.com/m9cherif/smart3/releases/download/v1.0.31%2B32/smart_student_ai-1.0.31%2B32-from-29-update.delta",
-    "30": "https://github.com/m9cherif/smart3/releases/download/v1.0.31%2B32/smart_student_ai-1.0.31%2B32-from-30-update.delta"
+    "30": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-from-30-update.delta",
+    "31": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-from-31-update.delta"
   },
-  "version": "1.0.31",
-  "win_sha256": "0ffad63e6cdb758a4b7af4b11367d48226eabf02212b64b7ddffd135d80191c3",
-  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.31%2B32/smart_student_ai-1.0.31%2B32-windows-x64-setup.exe"
+  "version": "1.0.32",
+  "win_sha256": "f5c5e50f4cbbcf95c5ca97c3c0952edb260e17b439c4f373c78e08c71513c1ba",
+  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-windows-x64-setup.exe"
 }
