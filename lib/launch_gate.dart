@@ -1,5 +1,6 @@
 import 'dart:convert';
-import 'dart:io' show Directory, File, Platform, Process, ProcessStartMode, exit;
+import 'dart:io'
+    show Directory, File, Platform, Process, ProcessStartMode, exit;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -116,6 +117,7 @@ class _UpdateInfo {
     this.apkSha256,
     this.patchUrl,
     this.patchFromBuild,
+    this.patchUrls = const {},
     this.winUrl,
     this.winSha256,
   });
@@ -128,14 +130,26 @@ class _UpdateInfo {
   final String? apkSha256;
   final String? patchUrl;
   final int? patchFromBuild;
+
+  /// Deltas keyed by the installed build they apply to, so phones that skip
+  /// one or more releases can still update with a small patch.
+  final Map<int, String> patchUrls;
   final String? winUrl;
   final String? winSha256;
 
   /// The delta is only valid when it was built from the build we are running.
-  bool get hasUsablePatch =>
-      patchUrl != null &&
-      patchUrl!.isNotEmpty &&
-      patchFromBuild == currentBuild;
+  String? get usablePatchUrl {
+    final mapped = patchUrls[currentBuild];
+    if (mapped != null && mapped.isNotEmpty) return mapped;
+    if (patchUrl != null &&
+        patchUrl!.isNotEmpty &&
+        patchFromBuild == currentBuild) {
+      return patchUrl;
+    }
+    return null;
+  }
+
+  bool get hasUsablePatch => usablePatchUrl != null;
 }
 
 /// Startup gate: on Android and Windows, checks the website for a newer
@@ -181,6 +195,7 @@ class _LaunchGateState extends State<LaunchGate> {
               apkSha256: _optionalString(data['apk_sha256']),
               patchUrl: _optionalString(data['patch_url']),
               patchFromBuild: int.tryParse('${data['patch_from_build']}'),
+              patchUrls: _parsePatchUrls(data['patches']),
               winUrl: _optionalString(data['win_url']),
               winSha256: _optionalString(data['win_sha256']),
             );
@@ -205,8 +220,9 @@ class _LaunchGateState extends State<LaunchGate> {
       _checking = false;
     });
     if (update != null) {
-      WidgetsBinding.instance
-          .addPostFrameCallback((_) => _showUpdateDialog(update!));
+      WidgetsBinding.instance.addPostFrameCallback(
+        (_) => _showUpdateDialog(update!),
+      );
     }
   }
 
@@ -235,6 +251,19 @@ class _LaunchGateState extends State<LaunchGate> {
 
 String? _optionalString(Object? value) =>
     value is String && value.isNotEmpty ? value : null;
+
+/// Parses the manifest's `patches` object: {"28": "https://...delta"}.
+Map<int, String> _parsePatchUrls(Object? value) {
+  if (value is! Map) return const {};
+  final patches = <int, String>{};
+  value.forEach((key, url) {
+    final build = int.tryParse('$key');
+    if (build != null && url is String && url.isNotEmpty) {
+      patches[build] = url;
+    }
+  });
+  return patches;
+}
 
 enum _UpdatePhase { idle, working, permission, install, failed }
 
@@ -276,7 +305,8 @@ class _UpdateDialogState extends State<_UpdateDialog>
   @override
   void didChangeAppLifecycleState(AppLifecycleState state) {
     // Back from the "install unknown apps" settings screen: continue.
-    if (state == AppLifecycleState.resumed && _phase == _UpdatePhase.permission) {
+    if (state == AppLifecycleState.resumed &&
+        _phase == _UpdatePhase.permission) {
       _checkPermissionAndInstall();
     }
   }
@@ -330,9 +360,10 @@ class _UpdateDialogState extends State<_UpdateDialog>
       // Prefer the delta (typically ~1% of the APK); when no patch exists for
       // this installed build, fall back to the full APK so any older version
       // can still reach the latest one.
-      if (info.hasUsablePatch) {
+      final patchUrl = info.usablePatchUrl;
+      if (patchUrl != null) {
         final patchFile = File('${updatesDir.path}/update.delta');
-        await _download(info.patchUrl!, patchFile);
+        await _download(patchUrl, patchFile);
         if (!mounted) return;
         setState(() {
           _statusLabel = strings.updatePreparingLabel;
@@ -341,8 +372,9 @@ class _UpdateDialogState extends State<_UpdateDialog>
         // Rebuild the new APK from the installed one + delta. Streamed so
         // the ~25 MB APK is never held in memory (which would get the app
         // silently killed on low-memory phones).
-        final installedPath =
-            await _channel.invokeMethod<String>('getInstalledApkPath');
+        final installedPath = await _channel.invokeMethod<String>(
+          'getInstalledApkPath',
+        );
         if (installedPath == null) {
           throw StateError('installed APK path unavailable');
         }
@@ -366,8 +398,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
       }
       // Verify against the manifest hash before installing anything.
       if (info.apkSha256 != null) {
-        final digest =
-            await sha256.bind(target.openRead()).first;
+        final digest = await sha256.bind(target.openRead()).first;
         if (digest.toString() != info.apkSha256) {
           throw StateError('update verification failed');
         }
@@ -393,8 +424,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
   Future<void> _download(String url, File into) async {
     final client = http.Client();
     try {
-      final response =
-          await client.send(http.Request('GET', Uri.parse(url)));
+      final response = await client.send(http.Request('GET', Uri.parse(url)));
       if (response.statusCode != 200) {
         await response.stream.drain<void>();
         throw StateError('download failed (HTTP ${response.statusCode})');

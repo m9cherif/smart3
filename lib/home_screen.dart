@@ -186,9 +186,20 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
         );
       }
 
+      // Dictated notes follow the document text when one is loaded, so an
+      // Arabic text is recognised as Arabic even in a French UI.
+      final hubText = _inputTextController.text.trim();
+      final speechLanguage = hubText.isEmpty
+          ? AppScope.of(context).language
+          : AIService.detectTextLanguage(hubText);
+      final speechLocale = switch (speechLanguage) {
+        AppLanguage.arabic => const Locale('ar'),
+        AppLanguage.french => const Locale('fr'),
+        AppLanguage.english => const Locale('en'),
+      };
       final text = await _speechService.recordRealtime(
         maxDuration: const Duration(seconds: 30),
-        locale: AppScope.of(context).locale,
+        locale: speechLocale,
         onText: (value) {
           _sourcesKey.currentState?.updateLiveText(value);
         },

@@ -406,7 +406,7 @@ jobs:
           flutter-version: '3.47.9'
           cache: true
 
-      - name: Generate update delta
+      - name: Generate update deltas
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
@@ -415,33 +415,43 @@ jobs:
         run: |
           set -euo pipefail
           echo "PATCH_FROM_BUILD=0" >> "$GITHUB_ENV"
-          rm -f "dist/smart_student_ai-${VERSION}-update.delta"
+          rm -f dist/*-update.delta
 
-          # Previous release (any tag but ours) provides the old APK.
-          PREV_TAG=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50" \
-            --jq '.[].tag_name' | grep -vx "${TAG}" | head -n 1 || true)
+          # Every recent release (up to 3) provides an old APK, so phones that
+          # skipped a build can still update with a small delta.
+          TAGS=$(gh api "repos/${GITHUB_REPOSITORY}/releases?per_page=50" \
+            --jq '.[].tag_name' | grep -vx "${TAG}" || true)
+          PREV_TAG=$(echo "$TAGS" | head -n 1)
           echo "PREV_TAG=${PREV_TAG}" >> "$GITHUB_ENV"
           [ -z "$PREV_TAG" ] && { echo "No previous release: skipping delta"; exit 0; }
 
-          mkdir -p prev
-          if ! gh release download "$PREV_TAG" --repo "$GITHUB_REPOSITORY" \
-              --pattern '*.apk' --dir prev 2>/dev/null; then
-            echo "Previous release has no APK: skipping delta"
-            exit 0
-          fi
-          PREV_APK=$(ls prev/*.apk | head -n 1)
-
-          # The delta only applies from the build of that previous release.
-          PREV_VER="${PREV_TAG#v}"
-          PREV_BUILD="${PREV_VER##*+}"
-          [ "$PREV_BUILD" = "$PREV_VER" ] && PREV_BUILD=0
-
           flutter pub get
-          dart run tool/make_delta.dart "$PREV_APK" \
-            "dist/smart_student_ai-${VERSION}.apk" \
-            "dist/smart_student_ai-${VERSION}-update.delta"
-          gh release upload "$TAG" "dist/smart_student_ai-${VERSION}-update.delta" --clobber
-          echo "PATCH_FROM_BUILD=${PREV_BUILD}" >> "$GITHUB_ENV"
+          mkdir -p prev
+          n=0
+          for OLD_TAG in $TAGS; do
+            n=$((n + 1))
+            [ "$n" -gt 3 ] && break
+            DIR="prev/${n}"
+            mkdir -p "$DIR"
+            if ! gh release download "$OLD_TAG" --repo "$GITHUB_REPOSITORY" \
+                --pattern '*.apk' --dir "$DIR" 2>/dev/null; then
+              echo "${OLD_TAG} has no APK: skipping delta"
+              continue
+            fi
+            OLD_APK=$(ls "$DIR"/*.apk | head -n 1)
+            OLD_VER="${OLD_TAG#v}"
+            OLD_BUILD="${OLD_VER##*+}"
+            [ "$OLD_BUILD" = "$OLD_VER" ] && continue
+            if [ "$n" -eq 1 ]; then
+              OUT="dist/smart_student_ai-${VERSION}-update.delta"
+              echo "PATCH_FROM_BUILD=${OLD_BUILD}" >> "$GITHUB_ENV"
+            else
+              OUT="dist/smart_student_ai-${VERSION}-from-${OLD_BUILD}-update.delta"
+            fi
+            dart run tool/make_delta.dart "$OLD_APK" \
+              "dist/smart_student_ai-${VERSION}.apk" "$OUT"
+            gh release upload "$TAG" "$OUT" --clobber
+          done
 
       # Keeps site_smart/version.json in step with the release: version,
       # build, APK hash and delta URL. GITHUB_TOKEN pushes never re-trigger
@@ -471,10 +481,18 @@ jobs:
           APK_URL=$(echo "$REL" | jq -r \
             '.assets[] | select(.name|endswith(".apk")) | .browser_download_url' \
             | head -n 1)
-          PATCH_URL=$(echo "$REL" | jq -r \
-            '.assets[] | select(.name|endswith("-update.delta")) | .browser_download_url' \
+          PATCH_URL=$(echo "$REL" | jq -r --arg n \
+            "smart_student_ai-${VERSION}-update.delta" \
+            '.assets[] | select(.name == $n) | .browser_download_url' \
             | head -n 1 || true)
           { [ -z "$PATCH_URL" ] || [ "$PATCH_URL" = "null" ]; } && PATCH_URL=""
+          # Deltas from older builds, keyed by installed build number.
+          PATCHES_JSON=$(echo "$REL" | jq -c '
+            [ .assets[]
+              | select(.name | test("-[0-9]+-update\\.delta$"))
+              | (.name | capture("-(?<build>[0-9]+)-update\\.delta$")) as $m
+              | { key: $m.build, value: .browser_download_url } ]
+            | from_entries')
           WIN_URL=$(echo "$REL" | jq -r \
             '.assets[] | select(.name|endswith("-setup.exe")) | .browser_download_url' \
             | head -n 1)
@@ -504,11 +522,13 @@ jobs:
             --arg notes "$NOTES" \
             --arg patch_url "$PATCH_URL" \
             --argjson patch_from_build "${PATCH_FROM_BUILD:-0}" \
+            --argjson patches "$PATCHES_JSON" \
             --arg win_url "$WIN_URL" \
             --arg win_sha256 "$WIN_SHA256" \
             '{version: $version, build: $build, apk_url: $apk_url,
               apk_sha256: $apk_sha256, notes: $notes,
               patch_url: $patch_url, patch_from_build: $patch_from_build,
+              patches: $patches,
               win_url: $win_url, win_sha256: $win_sha256}' \
             | jq -S . > /tmp/version.json.new
 
