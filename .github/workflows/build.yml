@@ -204,6 +204,10 @@ jobs:
           SetupIconFile=windows\runner\resources\app_icon.ico
           UninstallDisplayIcon={app}\smart_student_ai.exe
           WizardStyle=modern
+          ; The running app locks its DLLs; force Setup to close it and do
+          ; not let Restart Manager relaunch the old build mid-install.
+          CloseApplications=force
+          RestartApplications=no
 
           [Tasks]
           Name: "desktopicon"; Description: "{cm:CreateDesktopIcon}"; GroupDescription: "{cm:AdditionalIcons}"; Flags: unchecked
@@ -217,6 +221,19 @@ jobs:
 
           [Run]
           Filename: "{app}\smart_student_ai.exe"; Description: "{cm:LaunchProgram,Smart Student AI}"; Flags: nowait postinstall skipifsilent
+
+          [Code]
+          function PrepareToInstall(var NeedsRestart: Boolean): String;
+          var
+            ResultCode: Integer;
+          begin
+            // Belt and braces: terminate any leftover app process so every
+            // plugin DLL can be replaced, even if Restart Manager missed it.
+            Exec('taskkill.exe', '/F /IM smart_student_ai.exe /T', '',
+              SW_HIDE, ewWaitUntilTerminated, ResultCode);
+            Sleep(1500);
+            Result := '';
+          end;
           "@
           Set-Content -Path installer.iss -Value $iss -Encoding ASCII
           $iscc = "C:\Program Files (x86)\Inno Setup 6\ISCC.exe"

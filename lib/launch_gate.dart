@@ -346,14 +346,30 @@ class _UpdateDialogState extends State<_UpdateDialog>
           _statusLabel = widget.strings.updateReadyText;
           _progress = null;
         });
-        // Hand the verified installer to Windows, then quit so it can replace
-        // the running executable. The installer relaunches the app.
-        await Process.start(
-          setup.path,
-          const [],
-          mode: ProcessStartMode.detached,
+        // Launch the installer only after this process has fully exited:
+        // Windows keeps every plugin DLL locked until then, which made
+        // Setup fail with "DeleteFile failed; code 5". A hidden PowerShell
+        // helper waits on our PID and then starts the verified installer.
+        final launcher = File('${updatesDir.path}/launch-update.ps1');
+        final setupPath = setup.path.replaceAll("'", "''");
+        await launcher.writeAsString(
+          'Wait-Process -Id $pid -Timeout 20 -ErrorAction SilentlyContinue\n'
+          'if (Get-Process -Id $pid -ErrorAction SilentlyContinue) '
+          '{ Stop-Process -Id $pid -Force }\n'
+          "Start-Process -FilePath '${setupPath}' -ArgumentList "
+          "'/CLOSEAPPLICATIONS','/FORCECLOSEAPPLICATIONS',"
+          "'/NORESTARTAPPLICATIONS'\n",
+          flush: true,
         );
-        await Future<void>.delayed(const Duration(milliseconds: 600));
+        await Process.start('powershell.exe', <String>[
+          '-NoProfile',
+          '-WindowStyle',
+          'Hidden',
+          '-ExecutionPolicy',
+          'Bypass',
+          '-File',
+          launcher.path,
+        ], mode: ProcessStartMode.detached);
         exit(0);
       }
 
