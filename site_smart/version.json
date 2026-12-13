@@ -1,9 +1,11 @@
 {
-  "apk_sha256": "17b11abcebd6ae6ca009fb333d5efd408580a5343354e305dfa1fb9f7b09f4e5",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.26%2B27/smart_student_ai-1.0.26%2B27.apk",
-  "build": 27,
-  "notes": "feat(convert): parse ToUnicode CMaps, decode filter chains, fix Arabic PDF order feat(convert): keyless PDF/DOCX/DOC/ODT text router; drop PDF.co",
-  "patch_from_build": 26,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.26%2B27/smart_student_ai-1.0.26%2B27-update.delta",
-  "version": "1.0.26"
+  "apk_sha256": "6cf63d530978a71890cdfd53b4429b7bf9753e429e0d66ee7ac43984c9a4e789",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.27%2B28/smart_student_ai-1.0.27%2B28.apk",
+  "build": 28,
+  "notes": "feat(updater): Windows update popup with verified installer download",
+  "patch_from_build": 27,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.27%2B28/smart_student_ai-1.0.27%2B28-update.delta",
+  "version": "1.0.27",
+  "win_sha256": "e3c5eebc780c4bb3f4a40c57a37d614b6d34b504031c78f214bff17262660ae8",
+  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.27%2B28/smart_student_ai-1.0.27%2B28-windows-x64-setup.exe"
 }
