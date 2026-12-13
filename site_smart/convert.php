@@ -107,6 +107,33 @@ function cv_utf8(string $s): string
     return is_string($fixed) ? $fixed : '';
 }
 
+function cv_reverse_utf8(string $s): string
+{
+    $chars = preg_split('//u', $s, -1, PREG_SPLIT_NO_EMPTY);
+    if (!is_array($chars)) {
+        return $s;
+    }
+    return implode('', array_reverse($chars));
+}
+
+function cv_fix_rtl(string $text): string
+{
+    $lines = preg_split('/\n/', $text) ?: [];
+    foreach ($lines as $i => $line) {
+        $rtl = preg_match_all('/[\x{0600}-\x{06FF}\x{0750}-\x{077F}\x{08A0}-\x{08FF}\x{FB50}-\x{FDFF}\x{FE70}-\x{FEFF}]/u', $line) ?: 0;
+        $latin = preg_match_all('/[A-Za-z]/', $line) ?: 0;
+        if ($rtl < 3 || $rtl < $latin * 2) {
+            continue;
+        }
+        $rev = cv_reverse_utf8($line);
+        $rev = preg_replace_callback('/[A-Za-z0-9\x{00C0}-\x{024F}]+/u', static function ($m) {
+            return cv_reverse_utf8($m[0]);
+        }, $rev) ?? $rev;
+        $lines[$i] = $rev;
+    }
+    return implode("\n", $lines);
+}
+
 function cv_clean(string $t): string
 {
     $t = cv_utf8($t);
@@ -114,6 +141,12 @@ function cv_clean(string $t): string
     $t = preg_replace('/[\x00-\x08\x0B\x0C\x0E-\x1F\x7F]/u', '', $t) ?? $t;
     $t = preg_replace('/[ \t]+\n/', "\n", $t) ?? $t;
     $t = preg_replace('/\n{3,}/', "\n\n", $t) ?? $t;
+    if (class_exists('Normalizer')) {
+        $normalized = @Normalizer::normalize($t, Normalizer::FORM_KC);
+        if (is_string($normalized) && $normalized !== '') {
+            $t = $normalized;
+        }
+    }
     $t = trim($t);
     if ($t !== '' && mb_strlen($t, 'UTF-8') > CV_MAX_TEXT_CHARS) {
         $t = mb_substr($t, 0, CV_MAX_TEXT_CHARS, 'UTF-8');
@@ -271,9 +304,12 @@ function cv_pdf_unescape(string $s): string
     return $out;
 }
 
-function cv_pdf_hex(string $hex): string
+function cv_utf16be_hex(string $hex): string
 {
     $hex = preg_replace('/[^0-9A-Fa-f]/', '', $hex) ?? '';
+    if ($hex === '') {
+        return '';
+    }
     if (strlen($hex) % 2) {
         $hex .= '0';
     }
@@ -281,46 +317,190 @@ function cv_pdf_hex(string $hex): string
     if (!is_string($raw) || $raw === '') {
         return '';
     }
-    if (strncmp($raw, "\xFE\xFF", 2) === 0) {
-        $u = @iconv('UTF-16BE', 'UTF-8//IGNORE', substr($raw, 2));
-        return is_string($u) ? $u : '';
-    }
-    return cv_utf8($raw);
+    $u = @iconv('UTF-16BE', 'UTF-8//IGNORE', $raw);
+    return is_string($u) ? $u : cv_utf8($raw);
 }
 
-function cv_pdf_text_block(string $block): string
+function cv_utf16be_add(string $hex, int $delta): string
 {
-    $block = preg_replace('/\b(?:Td|TD|T\*)\b/', "\n", $block) ?? $block;
-    $lines = preg_split('/\n/', $block) ?: [];
-    $out = [];
-    foreach ($lines as $line) {
-        if (!preg_match_all('/\((?:\\\\.|[^\\\\()])*\)|<[0-9A-Fa-f\s]+>/s', $line, $m)) {
-            continue;
+    $hex = preg_replace('/[^0-9A-Fa-f]/', '', $hex) ?? '';
+    if (strlen($hex) % 2) {
+        $hex .= '0';
+    }
+    $raw = hex2bin($hex);
+    if (!is_string($raw) || $raw === '') {
+        return $hex;
+    }
+    $units = array_values(unpack('n*', $raw) ?: []);
+    if ($units === []) {
+        return $hex;
+    }
+    $units[count($units) - 1] = ($units[count($units) - 1] + $delta) & 0xFFFF;
+    $out = '';
+    foreach ($units as $u) {
+        $out .= pack('n', $u);
+    }
+    return strtoupper(bin2hex($out));
+}
+
+function cv_score(string $s): float
+{
+    if ($s === '') {
+        return -1000.0;
+    }
+    $letters = preg_match_all('/\p{L}/u', $s) ?: 0;
+    $marks = preg_match_all('/\p{M}/u', $s) ?: 0;
+    $spaces = preg_match_all('/\s/u', $s) ?: 0;
+    $bad = preg_match_all('/[\p{Cc}\p{Co}\p{Cn}\p{Cf}]/u', $s) ?: 0;
+    return $letters + 0.3 * $marks + 0.1 * $spaces - 4.0 * $bad;
+}
+
+function cv_map_apply(string $bytes, array $cmap, int $codeLen): ?string
+{
+    if ($codeLen < 1 || $codeLen > 4) {
+        return null;
+    }
+    $len = strlen($bytes);
+    if ($len === 0 || $len % $codeLen !== 0) {
+        return null;
+    }
+    $out = '';
+    for ($i = 0; $i < $len; $i += $codeLen) {
+        $key = $codeLen . ':' . strtoupper(bin2hex(substr($bytes, $i, $codeLen)));
+        if (!isset($cmap[$key])) {
+            return null;
         }
-        $parts = [];
-        foreach ($m[0] as $tok) {
-            if ($tok[0] === '(') {
-                $parts[] = cv_pdf_unescape(substr($tok, 1, -1));
-            } else {
-                $parts[] = cv_pdf_hex($tok);
+        $out .= $cmap[$key];
+    }
+    return $out;
+}
+
+function cv_pdf_best_decode(string $bytes, array $cmaps, bool $isHex): string
+{
+    $candidates = [cv_utf8($bytes)];
+    if ($isHex) {
+        $candidates[] = cv_utf16be_hex($bytes);
+    }
+    foreach ($cmaps as $cmap) {
+        foreach ($cmap['lens'] as $l) {
+            $t = cv_map_apply($bytes, $cmap['map'], $l);
+            if ($t !== null) {
+                $candidates[] = $t;
             }
         }
-        $txt = implode('', $parts);
-        if (trim($txt) !== '') {
-            $out[] = $txt;
+    }
+    $best = $candidates[0] ?? '';
+    $bestScore = -1e9;
+    foreach ($candidates as $c) {
+        $score = cv_score($c);
+        if ($score > $bestScore) {
+            $bestScore = $score;
+            $best = $c;
         }
     }
-    return implode("\n", $out);
+    return $best;
 }
 
-function cv_pdf_scan(string $bytes): string
+function cv_pdf_parse_cmap(string $s): ?array
 {
-    $out = [];
+    if (strpos($s, 'begincmap') === false) {
+        return null;
+    }
+    $lens = [];
+    if (preg_match('~begincodespacerange(.*?)endcodespacerange~s', $s, $cs)) {
+        if (preg_match_all('~<([0-9A-Fa-f]+)>~', $cs[1], $mm)) {
+            foreach ($mm[1] as $h) {
+                $l = intdiv(strlen($h), 2);
+                if ($l >= 1 && $l <= 4) {
+                    $lens[$l] = true;
+                }
+            }
+        }
+    }
+    if ($lens === []) {
+        $lens = [1 => true, 2 => true];
+    }
+    $map = [];
+    $budget = 200000;
+    if (preg_match_all('~beginbfchar(.*?)endbfchar~s', $s, $blocks)) {
+        foreach ($blocks[1] as $block) {
+            if ($budget <= 0) {
+                break;
+            }
+            if (preg_match_all('~<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]*)>~', $block, $pairs, PREG_SET_ORDER)) {
+                foreach ($pairs as $pair) {
+                    $srcLen = strlen($pair[1]) / 2;
+                    if ($srcLen < 1 || $srcLen > 4) {
+                        continue;
+                    }
+                    $map[$srcLen . ':' . strtoupper($pair[1])] = cv_utf16be_hex($pair[2]);
+                    if (--$budget <= 0) {
+                        break 2;
+                    }
+                }
+            }
+        }
+    }
+    if ($budget > 0 && preg_match_all('~beginbfrange(.*?)endbfrange~s', $s, $blocks)) {
+        foreach ($blocks[1] as $block) {
+            if (!preg_match_all('~<([0-9A-Fa-f]+)>\s*<([0-9A-Fa-f]+)>\s*(<([0-9A-Fa-f]+)>|\[(.*?)\])~s', $block, $ranges, PREG_SET_ORDER)) {
+                continue;
+            }
+            foreach ($ranges as $r) {
+                $srcLen = strlen($r[1]) / 2;
+                if ($srcLen < 1 || $srcLen > 4) {
+                    continue;
+                }
+                $lo = hexdec($r[1]);
+                $hi = hexdec($r[2]);
+                if ($hi < $lo || $hi - $lo > 65535) {
+                    continue;
+                }
+                if (($r[3][0] ?? '') === '<') {
+                    $startHex = $r[4];
+                    for ($code = $lo; $code <= $hi; $code++) {
+                        $map[$srcLen . ':' . strtoupper(str_pad(dechex($code), $srcLen * 2, '0', STR_PAD_LEFT))]
+                            = cv_utf16be_hex(cv_utf16be_add($startHex, $code - $lo));
+                        if (--$budget <= 0) {
+                            break 3;
+                        }
+                    }
+                } else {
+                    if (preg_match_all('~<([0-9A-Fa-f]*)>~', $r[5], $dst)) {
+                        foreach ($dst[1] as $k => $d) {
+                            $code = $lo + $k;
+                            if ($code > $hi) {
+                                break;
+                            }
+                            $map[$srcLen . ':' . strtoupper(str_pad(dechex($code), $srcLen * 2, '0', STR_PAD_LEFT))]
+                                = cv_utf16be_hex($d);
+                            if (--$budget <= 0) {
+                                break 3;
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+    if ($map === []) {
+        return null;
+    }
+    return ['lens' => array_keys($lens), 'map' => $map];
+}
+
+function cv_pdf_streams(string $bytes): Generator
+{
     $off = 0;
     $decodedTotal = 0;
     $len = strlen($bytes);
     while ($off < $len && ($s = strpos($bytes, 'stream', $off)) !== false) {
-        $dict = substr($bytes, max(0, $s - 900), min(900, $s));
+        $objStart = 0;
+        $lastEnd = strrpos(substr($bytes, 0, $s), 'endobj');
+        if ($lastEnd !== false) {
+            $objStart = $lastEnd + 6;
+        }
+        $dict = substr($bytes, $objStart, $s - $objStart);
         $start = $s + 6;
         if (substr($bytes, $start, 2) === "\r\n") {
             $start += 2;
@@ -337,12 +517,21 @@ function cv_pdf_scan(string $bytes): string
             continue;
         }
         $decoded = null;
-        if (stripos($dict, 'FlateDecode') !== false) {
+        $flate = stripos($dict, 'FlateDecode') !== false;
+        $a85 = stripos($dict, 'ASCII85Decode') !== false;
+        if ($a85) {
+            $decoded = cv_ascii85($data);
+            $data = is_string($decoded) ? $decoded : $data;
+            $decoded = null;
+        }
+        if ($flate) {
             $decoded = @gzuncompress($data);
             if ($decoded === false) {
                 $decoded = @gzinflate($data);
             }
-        } elseif (stripos($dict, 'ASCII85Decode') !== false) {
+        }
+        if ((!is_string($decoded) || $decoded === '') && $a85 === false
+            && preg_match('/^[\x20-\x7E\r\n\t]{8,}$/', $data)) {
             $decoded = cv_ascii85($data);
         }
         if (!is_string($decoded) || $decoded === '') {
@@ -352,12 +541,69 @@ function cv_pdf_scan(string $bytes): string
         if ($decodedTotal > CV_MAX_PDF_DECODED) {
             break;
         }
+        yield $decoded;
+    }
+}
+
+function cv_pdf_text_block(string $block, array $cmaps): string
+{
+    $block = preg_replace('/\b(?:Td|TD|T\*)\b/', "\n", $block) ?? $block;
+    $lines = preg_split('/\n/', $block) ?: [];
+    $out = [];
+    foreach ($lines as $line) {
+        if (!preg_match_all('/\((?:\\\\.|[^\\\\()])*\)|<[0-9A-Fa-f\s]+>/s', $line, $m)) {
+            continue;
+        }
+        $parts = [];
+        foreach ($m[0] as $tok) {
+            if ($tok[0] === '(') {
+                $parts[] = cv_pdf_best_decode(cv_pdf_unescape(substr($tok, 1, -1)), $cmaps, false);
+            } else {
+                $hex = preg_replace('/[^0-9A-Fa-f]/', '', $tok) ?? '';
+                if (strlen($hex) % 2) {
+                    $hex .= '0';
+                }
+                $raw = hex2bin($hex);
+                if (is_string($raw) && $raw !== '') {
+                    $parts[] = cv_pdf_best_decode($raw, $cmaps, true);
+                }
+            }
+        }
+        $txt = implode('', $parts);
+        if (trim($txt) !== '') {
+            $out[] = $txt;
+        }
+    }
+    return implode("\n", $out);
+}
+
+function cv_pdf_scan(string $bytes): string
+{
+    $cmaps = [];
+    foreach (cv_pdf_streams($bytes) as $decoded) {
+        if (strpos($decoded, 'begincmap') === false) {
+            continue;
+        }
+        $cmap = cv_pdf_parse_cmap($decoded);
+        if ($cmap !== null) {
+            $cmaps[] = $cmap;
+        }
+        if (count($cmaps) >= 64) {
+            break;
+        }
+    }
+
+    $out = [];
+    foreach (cv_pdf_streams($bytes) as $decoded) {
+        if (strpos($decoded, 'begincmap') !== false) {
+            continue;
+        }
         if (strpos($decoded, 'BT') === false && stripos($decoded, 'Tj') === false && stripos($decoded, 'TJ') === false) {
             continue;
         }
         if (preg_match_all('/BT(.*?)ET/s', $decoded, $blocks)) {
             foreach ($blocks[1] as $block) {
-                $t = cv_pdf_text_block($block);
+                $t = cv_pdf_text_block($block, $cmaps);
                 if ($t !== '') {
                     $out[] = $t;
                 }
@@ -665,7 +911,7 @@ try {
     }
 
     if ($kind === 'pdf') {
-        $text = cv_pdf_scan($bytes);
+        $text = cv_fix_rtl(cv_pdf_scan($bytes));
     } elseif ($kind === 'docx' || $kind === 'odt') {
         $text = cv_zip_text($tmp, $kind);
     } else {

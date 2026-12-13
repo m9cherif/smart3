@@ -72,3 +72,6 @@ tarteel/notebook_min.ipynb
 tarteel/notebook_cpu.ipynb
 tarteel/run_local.sh
 tarteel/watchdog.sh
+
+# convert runtime rate-limit state
+site_smart/runtime/*.json
