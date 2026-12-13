@@ -1,15 +1,15 @@
 {
-  "apk_sha256": "25de5c9f29efd90140ccf3474e4f9eb492f93d3113cf8f2a799e07f21e596443",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.35%2B36/smart_student_ai-1.0.35%2B36.apk",
-  "build": 36,
-  "notes": "Update XP card in real time; serialize cloud progress sync",
-  "patch_from_build": 35,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.35%2B36/smart_student_ai-1.0.35%2B36-update.delta",
+  "apk_sha256": "90036440729190e436b88b7c4346df992455954097080955f66d07b936819756",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.36%2B37/smart_student_ai-1.0.36%2B37.apk",
+  "build": 37,
+  "notes": "fix: relay release downloads and surface update errors",
+  "patch_from_build": 36,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.36%2B37/smart_student_ai-1.0.36%2B37-update.delta",
   "patches": {
-    "33": "https://github.com/m9cherif/smart3/releases/download/v1.0.35%2B36/smart_student_ai-1.0.35%2B36-from-33-update.delta",
-    "34": "https://github.com/m9cherif/smart3/releases/download/v1.0.35%2B36/smart_student_ai-1.0.35%2B36-from-34-update.delta"
+    "34": "https://github.com/m9cherif/smart3/releases/download/v1.0.36%2B37/smart_student_ai-1.0.36%2B37-from-34-update.delta",
+    "35": "https://github.com/m9cherif/smart3/releases/download/v1.0.36%2B37/smart_student_ai-1.0.36%2B37-from-35-update.delta"
   },
-  "version": "1.0.35",
-  "win_sha256": "b7dec9e3c4127c841d304b6bae656a9499027f149af9f8b5a5c4dbaf288219cb",
-  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.35%2B36/smart_student_ai-1.0.35%2B36-windows-x64-setup.exe"
+  "version": "1.0.36",
+  "win_sha256": "7c72ecbc4500611883c642952c72621a975415269e5406bb9d8b12169f005c0a",
+  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.36%2B37/smart_student_ai-1.0.36%2B37-windows-x64-setup.exe"
 }
