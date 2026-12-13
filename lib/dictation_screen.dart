@@ -79,10 +79,14 @@ class _DictationScreenState extends State<DictationScreen>
     unawaited(DictationFeedback.playStart());
 
     try {
-      final controller = AppScope.of(context);
+      final sttLocale = switch (AIService.detectTextLanguage(_sourceText)) {
+        AppLanguage.arabic => const Locale('ar'),
+        AppLanguage.french => const Locale('fr'),
+        AppLanguage.english => const Locale('en'),
+      };
       final speech = await _speechService.recordRealtime(
         maxDuration: const Duration(seconds: 60),
-        locale: controller.locale,
+        locale: sttLocale,
         onText: (text) {
           if (!mounted) return;
           final cue = _monitor?.update(text);

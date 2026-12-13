@@ -240,7 +240,6 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     try {
       final summary = await AIService.generateSummary(
         _inputTextController.text,
-        language: AppScope.of(context).language,
       );
 
       if (mounted) {
@@ -298,10 +297,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     });
 
     try {
-      final quizData = await AIService.generateQuiz(
-        _inputTextController.text,
-        language: AppScope.of(context).language,
-      );
+      final quizData = await AIService.generateQuiz(_inputTextController.text);
 
       if (mounted && quizData.isNotEmpty) {
         showDialog(

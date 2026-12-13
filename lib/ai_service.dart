@@ -131,9 +131,7 @@ class AIService {
     try {
       if (!await file.exists()) {
         final ext = p.extension(file.path).replaceFirst('.', '');
-        throw AiException(
-          _s.fileNotFoundFmt(ext.isEmpty ? file.path : ext),
-        );
+        throw AiException(_s.fileNotFoundFmt(ext.isEmpty ? file.path : ext));
       }
 
       final request = http.MultipartRequest('POST', Uri.parse(_convertUrl));
@@ -195,16 +193,13 @@ class AIService {
   }
 
   // Process any document (PDF, Docx, Text) with AI to get a summary
-  static Future<String> processDocumentSummary(
-    File file, {
-    AppLanguage language = AppLanguage.english,
-  }) async {
+  static Future<String> processDocumentSummary(File file) async {
     try {
       final extractedText = await extractTextFromFile(file);
       if (extractedText.trim().isEmpty) {
         return _s.noReadableText;
       }
-      return await generateSummary(extractedText, language: language);
+      return await generateSummary(extractedText);
     } on AiException catch (e) {
       return e.message;
     } catch (e) {
@@ -214,15 +209,14 @@ class AIService {
 
   // Process any document (PDF, Docx, Text) with AI to get a quiz
   static Future<List<Map<String, dynamic>>> processDocumentQuiz(
-    File file, {
-    AppLanguage language = AppLanguage.english,
-  }) async {
+    File file,
+  ) async {
     try {
       final extractedText = await extractTextFromFile(file);
       if (extractedText.trim().isEmpty) {
         return [];
       }
-      return await generateQuiz(extractedText, language: language);
+      return await generateQuiz(extractedText);
     } catch (e) {
       return [];
     }
@@ -371,10 +365,43 @@ class AIService {
     }
   }
 
-  static Future<String> generateSummary(
-    String text, {
-    AppLanguage language = AppLanguage.english,
-  }) async {
+  /// Guesses the language of [text] so generated study material follows the
+  /// document, not the app's UI language.
+  static AppLanguage detectTextLanguage(String text) {
+    final sample = text.length > 4000 ? text.substring(0, 4000) : text;
+    final letter = RegExp(r'[A-Za-z\u00C0-\u024F\u0600-\u06FF]');
+    final arabic = RegExp(r'[\u0600-\u06FF]');
+    var total = 0;
+    var arabicCount = 0;
+    var frenchMarks = 0;
+    for (final rune in sample.runes) {
+      final ch = String.fromCharCode(rune);
+      if (!letter.hasMatch(ch)) continue;
+      total++;
+      if (arabic.hasMatch(ch)) {
+        arabicCount++;
+      } else if ('àâäçéèêëîïôöùûüÿœæ'.contains(ch.toLowerCase())) {
+        frenchMarks++;
+      }
+    }
+    if (total == 0) return AppLanguage.english;
+    if (arabicCount >= total * 0.3) return AppLanguage.arabic;
+    final lower = sample.toLowerCase();
+    final frenchWords = RegExp(
+      r'\b(le|la|les|des|une|est|dans|pour|avec|sur|pas|que|qui|aux|du|ce|cette|nous|vous|ils|elles|et|en|un|au)\b',
+    ).allMatches(lower).length;
+    if (frenchMarks >= 3 || frenchWords >= 12) return AppLanguage.french;
+    return AppLanguage.english;
+  }
+
+  static String _languageName(AppLanguage language) => switch (language) {
+    AppLanguage.arabic => 'Arabic',
+    AppLanguage.french => 'French',
+    AppLanguage.english => 'English',
+  };
+
+  static Future<String> generateSummary(String text) async {
+    final language = detectTextLanguage(text);
     try {
       if (text.length <= 15000) {
         return await _generateSummaryForChunk(text, language: language);
@@ -422,11 +449,7 @@ class AIService {
     bool isFinal = false,
     AppLanguage language = AppLanguage.english,
   }) async {
-    final languageName = language == AppLanguage.arabic
-        ? 'Arabic'
-        : language == AppLanguage.french
-        ? 'French'
-        : 'English';
+    final languageName = _languageName(language);
 
     final response = await _chatCompletionText(
       messages: [
@@ -462,10 +485,8 @@ class AIService {
     return chunks;
   }
 
-  static Future<List<Map<String, dynamic>>> generateQuiz(
-    String text, {
-    AppLanguage language = AppLanguage.english,
-  }) async {
+  static Future<List<Map<String, dynamic>>> generateQuiz(String text) async {
+    final languageName = _languageName(detectTextLanguage(text));
     try {
       String quizInputText = text;
       if (text.length > 15000) {
@@ -491,7 +512,7 @@ class AIService {
           {
             'role': 'user',
             'content':
-                'Based on the following text, create a quiz with 5 multiple-choice questions in the same language as the text provided. Each question should test important concepts from the text, have 4 options (A, B, C, D), and include the correct answer at the end.\n\nReturn the response as a JSON array of questions with this format:\n[\n  {\n    "question": "The question text here",\n    "options": ["Option A", "Option B", "Option C", "Option D"],\n    "correct_answer": 0\n  }\n]\n\nIMPORTANT: Return ONLY the JSON array. Each question must be an object with exactly "question", "options", and "correct_answer" fields. Use 0 for A, 1 for B, 2 for C, and 3 for D as the correct_answer index.\n\nText for quiz:\n$quizInputText',
+                'Based on the following text, create a quiz with 5 multiple-choice questions written in $languageName (the language of the text). Each question should test important concepts from the text, have 4 options (A, B, C, D), and include the correct answer at the end.\n\nReturn the response as a JSON array of questions with this format:\n[\n  {\n    "question": "The question text here",\n    "options": ["Option A", "Option B", "Option C", "Option D"],\n    "correct_answer": 0\n  }\n]\n\nIMPORTANT: Return ONLY the JSON array. Each question must be an object with exactly "question", "options", and "correct_answer" fields. Use 0 for A, 1 for B, 2 for C, and 3 for D as the correct_answer index.\n\nText for quiz:\n$quizInputText',
           },
         ],
         groqModel: 'qwen/qwen3.8-27b',
@@ -606,7 +627,6 @@ class AIService {
   /// deterministic heuristic is used if the AI call fails.
   static Future<DictationPassage> chooseDictationPassage(
     String text, {
-    String language = 'en',
     int targetChars = 650,
   }) async {
     final cleaned = _tidySourceText(text);
@@ -624,11 +644,7 @@ class AIService {
       );
     }
 
-    final langName = switch (language) {
-      'ar' => 'Arabic',
-      'fr' => 'French',
-      _ => 'English',
-    };
+    final langName = _languageName(detectTextLanguage(cleaned));
     final minChars = (targetChars * 0.65).round();
     final maxChars = (targetChars * 1.5).round();
 
@@ -724,11 +740,7 @@ $cleaned
       return stripOcrNoise(tidied);
     }
 
-    final langName = switch (language) {
-      'ar' => 'Arabic',
-      'fr' => 'French',
-      _ => 'English',
-    };
+    final langName = _languageName(detectTextLanguage(tidied));
 
     const system =
         'You are a careful OCR proof-reader. '

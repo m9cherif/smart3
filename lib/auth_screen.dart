@@ -1,5 +1,3 @@
-import 'dart:ui';
-
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 
@@ -520,58 +518,55 @@ class _AuthScreenState extends State<AuthScreen>
               ),
             ],
           ),
-          child: BackdropFilter(
-            filter: ImageFilter.blur(sigmaX: 14, sigmaY: 14),
-            child: AnimatedSize(
-              duration: const Duration(milliseconds: 240),
-              curve: Curves.easeInOut,
-              alignment: Alignment.topCenter,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  if (!compactHeader) ...[
-                    _ModeBadge(mode: _mode),
-                    const SizedBox(height: 18),
-                  ],
-                  Text(
-                    title,
-                    style: textTheme.headlineSmall?.copyWith(
-                      fontWeight: FontWeight.w900,
-                      letterSpacing: -0.6,
-                    ),
-                  ),
-                  const SizedBox(height: 8),
-                  Text(
-                    subtitle,
-                    style: textTheme.bodyMedium?.copyWith(
-                      height: 1.5,
-                      color: colorScheme.onSurface.withValues(alpha: 0.62),
-                    ),
-                  ),
-                  if (_mode == _AuthMode.loginOtp ||
-                      _mode == _AuthMode.verify) ...[
-                    const SizedBox(height: 14),
-                    _EmailChip(email: _pendingEmail ?? _emailController.text),
-                  ],
-                  const SizedBox(height: 20),
-                  if (_errorMessage != null)
-                    _banner(_errorMessage!, isError: true),
-                  if (_infoMessage != null)
-                    _banner(_infoMessage!, isError: false),
-                  Form(
-                    key: _formKey,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.stretch,
-                      children: _buildFields(colorScheme),
-                    ),
-                  ),
-                  const SizedBox(height: 24),
-                  _buildPrimaryButton(colorScheme),
-                  const SizedBox(height: 10),
-                  _buildSecondaryActions(textTheme, colorScheme),
+          child: AnimatedSize(
+            duration: const Duration(milliseconds: 240),
+            curve: Curves.easeInOut,
+            alignment: Alignment.topCenter,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                if (!compactHeader) ...[
+                  _ModeBadge(mode: _mode),
+                  const SizedBox(height: 18),
                 ],
-              ),
+                Text(
+                  title,
+                  style: textTheme.headlineSmall?.copyWith(
+                    fontWeight: FontWeight.w900,
+                    letterSpacing: -0.6,
+                  ),
+                ),
+                const SizedBox(height: 8),
+                Text(
+                  subtitle,
+                  style: textTheme.bodyMedium?.copyWith(
+                    height: 1.5,
+                    color: colorScheme.onSurface.withValues(alpha: 0.62),
+                  ),
+                ),
+                if (_mode == _AuthMode.loginOtp ||
+                    _mode == _AuthMode.verify) ...[
+                  const SizedBox(height: 14),
+                  _EmailChip(email: _pendingEmail ?? _emailController.text),
+                ],
+                const SizedBox(height: 20),
+                if (_errorMessage != null)
+                  _banner(_errorMessage!, isError: true),
+                if (_infoMessage != null)
+                  _banner(_infoMessage!, isError: false),
+                Form(
+                  key: _formKey,
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: _buildFields(colorScheme),
+                  ),
+                ),
+                const SizedBox(height: 24),
+                _buildPrimaryButton(colorScheme),
+                const SizedBox(height: 10),
+                _buildSecondaryActions(textTheme, colorScheme),
+              ],
             ),
           ),
         ),
