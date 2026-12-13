@@ -356,7 +356,7 @@ class _UpdateDialogState extends State<_UpdateDialog>
           'Wait-Process -Id $pid -Timeout 20 -ErrorAction SilentlyContinue\n'
           'if (Get-Process -Id $pid -ErrorAction SilentlyContinue) '
           '{ Stop-Process -Id $pid -Force }\n'
-          "Start-Process -FilePath '${setupPath}' -ArgumentList "
+          "Start-Process -FilePath '$setupPath' -ArgumentList "
           "'/CLOSEAPPLICATIONS','/FORCECLOSEAPPLICATIONS',"
           "'/NORESTARTAPPLICATIONS'\n",
           flush: true,
