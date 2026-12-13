@@ -554,6 +554,21 @@ class AppStrings {
   String get dictationCamera =>
       _pick(en: 'Use camera', fr: 'Camera', ar: 'استخدم الكاميرا');
 
+  String get cameraUnavailable => _pick(
+    en: 'No camera is available on this device.',
+    fr: 'Aucune camera n est disponible sur cet appareil.',
+    ar: 'لا توجد كاميرا متوفرة على هذا الجهاز.',
+  );
+
+  String get cameraTakePhoto =>
+      _pick(en: 'Take photo', fr: 'Prendre la photo', ar: 'التقط الصورة');
+
+  String get cameraCaptureFailed => _pick(
+    en: 'Could not take the photo. Try again.',
+    fr: 'Impossible de prendre la photo. Reessaie.',
+    ar: 'تعذر التقاط الصورة. حاول مجدداً.',
+  );
+
   String get dictationGallery =>
       _pick(en: 'Use gallery', fr: 'Galerie', ar: 'استخدم المعرض');
 
@@ -1010,12 +1025,6 @@ class AppStrings {
 
   String get signOutConfirm =>
       _pick(en: 'Sign out', fr: 'Se deconnecter', ar: 'تسجيل الخروج');
-
-  String get signOutOffline => _pick(
-    en: 'You need an internet connection to sign out.',
-    fr: 'Une connexion internet est requise pour se deconnecter.',
-    ar: 'تحتاج إلى اتصال بالإنترنت لتسجيل الخروج.',
-  );
 
   String get noFileSelected => _pick(
     en: 'No file selected.',

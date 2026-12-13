@@ -6,6 +6,7 @@ import 'package:image_picker/image_picker.dart';
 
 import 'package:smart_student_ai/ai_service.dart';
 import 'package:smart_student_ai/app_strings.dart';
+import 'package:smart_student_ai/desktop_camera.dart';
 import 'package:smart_student_ai/google_ocr_service.dart';
 
 enum SourceKind { photo, file, manual }
@@ -149,6 +150,13 @@ class SourceTextPanelState extends State<SourceTextPanel> {
   Future<void> _pickImages(ImageSource source) async {
     final strings = AppStrings.of(context);
     final messenger = ScaffoldMessenger.of(context);
+
+    if (source == ImageSource.camera && hasDesktopCameraCapture) {
+      final path = await capturePhotoFromDesktopCamera(context);
+      if (!mounted || path == null) return;
+      await _addSource(SourceKind.photo, path: path);
+      return;
+    }
 
     List<XFile> files = <XFile>[];
     try {

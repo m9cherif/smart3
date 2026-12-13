@@ -121,19 +121,13 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
       ),
     );
     if (confirm ?? false) {
-      final signedOut = await AuthService.instance.logout();
-      if (signedOut) {
-        // Privacy: the next person on this device must not see the previous
-        // account's local tasks, dictation history or progress rows.
-        try {
-          await DatabaseService.instance.formatDatabase();
-        } catch (_) {}
-      }
-      if (!signedOut && mounted) {
-        ScaffoldMessenger.of(
-          context,
-        ).showSnackBar(SnackBar(content: Text(strings.signOutOffline)));
-      }
+      // Works offline: the local session is always cleared.
+      await AuthService.instance.logout();
+      // Privacy: the next person on this device must not see the previous
+      // account's local tasks, dictation history or progress rows.
+      try {
+        await DatabaseService.instance.formatDatabase();
+      } catch (_) {}
     }
   }
 

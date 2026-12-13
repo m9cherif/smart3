@@ -421,24 +421,22 @@ class AuthService {
     });
   }
 
-  /// Signs out locally and invalidates the session on the server.
+  /// Signs out locally and, when possible, invalidates the server session.
   ///
-  /// Returns `false` when the device is offline (the server could not be
-  /// reached). In that case the session is kept so the user stays signed in and
-  /// never ends up logged out while unreachable.
+  /// Signing out never needs a network connection: the server call is best
+  /// effort, and the on-device session is always cleared.
   Future<bool> logout({bool notifyServer = true}) async {
     if (notifyServer && _token != null) {
-      // Push anything earned offline before the session is invalidated.
-      await _flushPending();
-      final res = await _request(
-        'logout',
-        method: 'POST',
-        body: const {},
-        timeout: _syncTimeout,
-      );
-      if (res == null) {
-        // No HTTP response at all: we are offline, so refuse to sign out.
-        return false;
+      try {
+        // Short timeout: signing out must stay instant even when offline.
+        await _request(
+          'logout',
+          method: 'POST',
+          body: const {},
+          timeout: const Duration(seconds: 3),
+        );
+      } catch (_) {
+        // Offline or server unreachable: still sign out locally.
       }
     }
     _token = null;
