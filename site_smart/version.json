@@ -1,11 +1,11 @@
 {
-  "apk_sha256": "6cf63d530978a71890cdfd53b4429b7bf9753e429e0d66ee7ac43984c9a4e789",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.27%2B28/smart_student_ai-1.0.27%2B28.apk",
-  "build": 28,
-  "notes": "feat(updater): Windows update popup with verified installer download",
-  "patch_from_build": 27,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.27%2B28/smart_student_ai-1.0.27%2B28-update.delta",
-  "version": "1.0.27",
-  "win_sha256": "e3c5eebc780c4bb3f4a40c57a37d614b6d34b504031c78f214bff17262660ae8",
-  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.27%2B28/smart_student_ai-1.0.27%2B28-windows-x64-setup.exe"
+  "apk_sha256": "d23c4f135f0e3a39b9a3280f4472294681f4b7b101a4d8b1b9a9e4ffaf74b778",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.28%2B29/smart_student_ai-1.0.28%2B29.apk",
+  "build": 29,
+  "notes": "fix(study): follow document language for summary, quiz and dictation",
+  "patch_from_build": 28,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.28%2B29/smart_student_ai-1.0.28%2B29-update.delta",
+  "version": "1.0.28",
+  "win_sha256": "6e37428cb95c00ca73b1acf530ffe2cf4ad590ad62d5185c2732a9521f3fb88f",
+  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.28%2B29/smart_student_ai-1.0.28%2B29-windows-x64-setup.exe"
 }
