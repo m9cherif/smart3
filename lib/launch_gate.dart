@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io'
-    show Directory, File, Platform, Process, ProcessStartMode, exit, pid;
+    show Directory, File, Platform, Process, ProcessStartMode, exit;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -346,30 +346,15 @@ class _UpdateDialogState extends State<_UpdateDialog>
           _statusLabel = widget.strings.updateReadyText;
           _progress = null;
         });
-        // Launch the installer only after this process has fully exited:
-        // Windows keeps every plugin DLL locked until then, which made
-        // Setup fail with "DeleteFile failed; code 5". A hidden PowerShell
-        // helper waits on our PID and then starts the verified installer.
-        final launcher = File('${updatesDir.path}/launch-update.ps1');
-        final setupPath = setup.path.replaceAll("'", "''");
-        await launcher.writeAsString(
-          'Wait-Process -Id $pid -Timeout 20 -ErrorAction SilentlyContinue\n'
-          'if (Get-Process -Id $pid -ErrorAction SilentlyContinue) '
-          '{ Stop-Process -Id $pid -Force }\n'
-          "Start-Process -FilePath '$setupPath' -ArgumentList "
-          "'/CLOSEAPPLICATIONS','/FORCECLOSEAPPLICATIONS',"
-          "'/NORESTARTAPPLICATIONS'\n",
-          flush: true,
-        );
-        await Process.start('powershell.exe', <String>[
-          '-NoProfile',
-          '-WindowStyle',
-          'Hidden',
-          '-ExecutionPolicy',
-          'Bypass',
-          '-File',
-          launcher.path,
+        // Hand off to Setup and leave. Setup force-closes any still-running
+        // copy (see PrepareToInstall in the installer) before replacing files,
+        // so the app never keeps its plugin DLLs locked.
+        await Process.start(setup.path, const <String>[
+          '/CLOSEAPPLICATIONS',
+          '/FORCECLOSEAPPLICATIONS',
+          '/NORESTARTAPPLICATIONS',
         ], mode: ProcessStartMode.detached);
+        await Future<void>.delayed(const Duration(milliseconds: 1500));
         exit(0);
       }
 
