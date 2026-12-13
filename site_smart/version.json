@@ -1,15 +1,15 @@
 {
-  "apk_sha256": "d6b6f23d86aae5e7df6914cf6f0e51bc88ffea1d1a070c598424d9b5daca1c9d",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.29%2B30/smart_student_ai-1.0.29%2B30.apk",
-  "build": 30,
-  "notes": "feat(updates): delta from skipped builds and document-language voice input",
-  "patch_from_build": 29,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.29%2B30/smart_student_ai-1.0.29%2B30-update.delta",
+  "apk_sha256": "2e0e56e8ab34e89f8c3bdf081eaf8d328b7f47456efa3f3a6a5d1be0e696507d",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.30%2B31/smart_student_ai-1.0.30%2B31.apk",
+  "build": 31,
+  "notes": "fix: sign out offline and capture camera photos on Windows",
+  "patch_from_build": 30,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.30%2B31/smart_student_ai-1.0.30%2B31-update.delta",
   "patches": {
-    "27": "https://github.com/m9cherif/smart3/releases/download/v1.0.29%2B30/smart_student_ai-1.0.29%2B30-from-27-update.delta",
-    "28": "https://github.com/m9cherif/smart3/releases/download/v1.0.29%2B30/smart_student_ai-1.0.29%2B30-from-28-update.delta"
+    "28": "https://github.com/m9cherif/smart3/releases/download/v1.0.30%2B31/smart_student_ai-1.0.30%2B31-from-28-update.delta",
+    "29": "https://github.com/m9cherif/smart3/releases/download/v1.0.30%2B31/smart_student_ai-1.0.30%2B31-from-29-update.delta"
   },
-  "version": "1.0.29",
-  "win_sha256": "ddc44f77433d507202b3f5690b1304ff06ab0fc52adbbb7e241027c6c5995cf3",
-  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.29%2B30/smart_student_ai-1.0.29%2B30-windows-x64-setup.exe"
+  "version": "1.0.30",
+  "win_sha256": "07c9369143f1a2878e361bc13724a0972b904eba2dcada6eb3e86e8d5514a24d",
+  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.30%2B31/smart_student_ai-1.0.30%2B31-windows-x64-setup.exe"
 }
