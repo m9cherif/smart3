@@ -1,15 +1,15 @@
 {
-  "apk_sha256": "2c6b43445b173767e1cefa999877b76386b187f0cc508fb03d608b51e2df9e08",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33.apk",
-  "build": 33,
-  "notes": "fix: paste full email codes and keep login usable without the device DB fix(auth): accept any active email code",
-  "patch_from_build": 32,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-update.delta",
+  "apk_sha256": "d460b395a9dd9560be3d272d584910f02a9e7e7867726978c3006d56d0c715dd",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34.apk",
+  "build": 34,
+  "notes": "fix(windows): launch Setup directly instead of via a PowerShell helper",
+  "patch_from_build": 33,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-update.delta",
   "patches": {
-    "30": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-from-30-update.delta",
-    "31": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-from-31-update.delta"
+    "31": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-from-31-update.delta",
+    "32": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-from-32-update.delta"
   },
-  "version": "1.0.32",
-  "win_sha256": "f5c5e50f4cbbcf95c5ca97c3c0952edb260e17b439c4f373c78e08c71513c1ba",
-  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.32%2B33/smart_student_ai-1.0.32%2B33-windows-x64-setup.exe"
+  "version": "1.0.33",
+  "win_sha256": "a3e750d5d15d6ef1852744678cbcc7f494ad0a86cf59ba679087d9d2206d553d",
+  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-windows-x64-setup.exe"
 }
