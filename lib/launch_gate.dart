@@ -1,6 +1,6 @@
 import 'dart:convert';
 import 'dart:io'
-    show Directory, File, Platform, Process, ProcessStartMode, exit;
+    show Directory, File, Platform, Process, ProcessStartMode, exit, pid;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
