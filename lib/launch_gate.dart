@@ -1,5 +1,5 @@
 import 'dart:convert';
-import 'dart:io' show Directory, File, Platform;
+import 'dart:io' show Directory, File, Platform, Process, ProcessStartMode, exit;
 
 import 'package:crypto/crypto.dart';
 import 'package:flutter/material.dart';
@@ -13,7 +13,7 @@ import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/auth_wrapper.dart';
 import 'package:smart_student_ai/update/delta.dart';
 
-/// Startup manifest published with the Android APK (site_smart/version.json).
+/// Startup manifest published with the release assets (site_smart/version.json).
 const String kVersionManifestUrl = 'https://smart.chrif.net/version.json';
 
 /// Native helpers (MainActivity) for the in-app updater: locating the
@@ -116,6 +116,8 @@ class _UpdateInfo {
     this.apkSha256,
     this.patchUrl,
     this.patchFromBuild,
+    this.winUrl,
+    this.winSha256,
   });
 
   final String latestVersion;
@@ -126,6 +128,8 @@ class _UpdateInfo {
   final String? apkSha256;
   final String? patchUrl;
   final int? patchFromBuild;
+  final String? winUrl;
+  final String? winSha256;
 
   /// The delta is only valid when it was built from the build we are running.
   bool get hasUsablePatch =>
@@ -134,9 +138,9 @@ class _UpdateInfo {
       patchFromBuild == currentBuild;
 }
 
-/// Startup gate: on Android, checks the website for a newer APK before
-/// continuing; any network problem fails open. When an update is required a
-/// blocking dialog (Update only) is shown over the loading screen.
+/// Startup gate: on Android and Windows, checks the website for a newer
+/// build before continuing; any network problem fails open. When an update is
+/// required a blocking dialog (Update only) is shown over the loading screen.
 class LaunchGate extends StatefulWidget {
   const LaunchGate({super.key});
 
@@ -156,8 +160,8 @@ class _LaunchGateState extends State<LaunchGate> {
 
   Future<void> _checkForUpdate() async {
     _UpdateInfo? update;
-    // The manifest describes the Android APK, so only Android checks it.
-    if (Platform.isAndroid) {
+    // The manifest describes the Android APK and the Windows installer.
+    if (Platform.isAndroid || Platform.isWindows) {
       try {
         final info = await PackageInfo.fromPlatform();
         final currentBuild = int.tryParse(info.buildNumber) ?? 0;
@@ -177,11 +181,16 @@ class _LaunchGateState extends State<LaunchGate> {
               apkSha256: _optionalString(data['apk_sha256']),
               patchUrl: _optionalString(data['patch_url']),
               patchFromBuild: int.tryParse('${data['patch_from_build']}'),
+              winUrl: _optionalString(data['win_url']),
+              winSha256: _optionalString(data['win_sha256']),
             );
-            // Any installed version may update: use the delta when one was
-            // built from this exact build, otherwise fall back to the full APK.
-            if (remoteBuild > currentBuild &&
-                (candidate.hasUsablePatch || candidate.apkUrl != null)) {
+            final available = Platform.isWindows
+                ? candidate.winUrl != null
+                // Any installed version may update: use the delta when one was
+                // built from this exact build, otherwise fall back to the full
+                // APK.
+                : (candidate.hasUsablePatch || candidate.apkUrl != null);
+            if (remoteBuild > currentBuild && available) {
               update = candidate;
             }
           }
@@ -287,6 +296,36 @@ class _UpdateDialogState extends State<_UpdateDialog>
       final updatesDir = Directory('${tmpDir.path}/updates');
       await updatesDir.create(recursive: true);
       final target = File('${updatesDir.path}/update.apk');
+
+      if (Platform.isWindows) {
+        final winUrl = widget.update.winUrl;
+        if (winUrl == null) {
+          throw StateError('no update available for this build');
+        }
+        final setup = File('${updatesDir.path}/update-setup.exe');
+        await _download(winUrl, setup);
+        final expected = widget.update.winSha256;
+        if (expected != null) {
+          final digest = await sha256.bind(setup.openRead()).first;
+          if (digest.toString() != expected) {
+            throw StateError('update verification failed');
+          }
+        }
+        if (!mounted) return;
+        setState(() {
+          _statusLabel = widget.strings.updateReadyText;
+          _progress = null;
+        });
+        // Hand the verified installer to Windows, then quit so it can replace
+        // the running executable. The installer relaunches the app.
+        await Process.start(
+          setup.path,
+          const [],
+          mode: ProcessStartMode.detached,
+        );
+        await Future<void>.delayed(const Duration(milliseconds: 600));
+        exit(0);
+      }
 
       // Prefer the delta (typically ~1% of the APK); when no patch exists for
       // this installed build, fall back to the full APK so any older version

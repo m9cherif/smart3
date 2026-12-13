@@ -460,6 +460,8 @@ jobs:
 
           APK="dist/smart_student_ai-${VERSION}.apk"
           SHA256=$(sha256sum "$APK" | cut -d' ' -f1)
+          WIN="dist/smart_student_ai-${VERSION}-windows-x64-setup.exe"
+          WIN_SHA256=$(sha256sum "$WIN" | cut -d' ' -f1)
 
           # Fetch this release by tag instead of listing releases: the list
           # endpoint is eventually consistent and can still omit a release
@@ -473,6 +475,10 @@ jobs:
             '.assets[] | select(.name|endswith("-update.delta")) | .browser_download_url' \
             | head -n 1 || true)
           { [ -z "$PATCH_URL" ] || [ "$PATCH_URL" = "null" ]; } && PATCH_URL=""
+          WIN_URL=$(echo "$REL" | jq -r \
+            '.assets[] | select(.name|endswith("-setup.exe")) | .browser_download_url' \
+            | head -n 1)
+          { [ -z "$WIN_URL" ] || [ "$WIN_URL" = "null" ]; } && WIN_URL=""
           if [ -z "$APK_URL" ] || [ "$APK_URL" = "null" ]; then
             echo "apk_url could not be resolved for ${TAG}" >&2
             exit 1
@@ -498,9 +504,12 @@ jobs:
             --arg notes "$NOTES" \
             --arg patch_url "$PATCH_URL" \
             --argjson patch_from_build "${PATCH_FROM_BUILD:-0}" \
+            --arg win_url "$WIN_URL" \
+            --arg win_sha256 "$WIN_SHA256" \
             '{version: $version, build: $build, apk_url: $apk_url,
               apk_sha256: $apk_sha256, notes: $notes,
-              patch_url: $patch_url, patch_from_build: $patch_from_build}' \
+              patch_url: $patch_url, patch_from_build: $patch_from_build,
+              win_url: $win_url, win_sha256: $win_sha256}' \
             | jq -S . > /tmp/version.json.new
 
           OLD=$(gh api "repos/${GITHUB_REPOSITORY}/contents/site_smart/version.json" \
