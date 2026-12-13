@@ -1,15 +1,15 @@
 {
-  "apk_sha256": "d460b395a9dd9560be3d272d584910f02a9e7e7867726978c3006d56d0c715dd",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34.apk",
-  "build": 34,
-  "notes": "fix(windows): launch Setup directly instead of via a PowerShell helper",
-  "patch_from_build": 33,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-update.delta",
+  "apk_sha256": "fa445eeba4009e60835dd9c1a91fa73b6d4888ed560bd4d86dca84190a5b3d51",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.34%2B35/smart_student_ai-1.0.34%2B35.apk",
+  "build": 35,
+  "notes": "Installer: wipe app folder and user data on uninstall; clean stale files on update",
+  "patch_from_build": 34,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.34%2B35/smart_student_ai-1.0.34%2B35-update.delta",
   "patches": {
-    "31": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-from-31-update.delta",
-    "32": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-from-32-update.delta"
+    "32": "https://github.com/m9cherif/smart3/releases/download/v1.0.34%2B35/smart_student_ai-1.0.34%2B35-from-32-update.delta",
+    "33": "https://github.com/m9cherif/smart3/releases/download/v1.0.34%2B35/smart_student_ai-1.0.34%2B35-from-33-update.delta"
   },
-  "version": "1.0.33",
-  "win_sha256": "a3e750d5d15d6ef1852744678cbcc7f494ad0a86cf59ba679087d9d2206d553d",
-  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.33%2B34/smart_student_ai-1.0.33%2B34-windows-x64-setup.exe"
+  "version": "1.0.34",
+  "win_sha256": "4dfb561bd6769b0141ada1736268bfe294f5735ed48fdebe34fd4311fb786264",
+  "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.34%2B35/smart_student_ai-1.0.34%2B35-windows-x64-setup.exe"
 }
