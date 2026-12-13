@@ -27,6 +27,9 @@ DirectoryIndex index.html
   RewriteRule ^stt/?$ stt.php [L,QSA]
   RewriteRule ^stt/(providers|health|ping)/?$ stt.php?action=$1 [L,QSA]
 
+  # Keyless document-to-text router (PDF, DOCX, DOC, ODT)
+  RewriteRule ^convert/?$ convert.php [L,QSA]
+
   RewriteRule ^api/?$ api.php [L,QSA]
 </IfModule>
 

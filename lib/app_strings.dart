@@ -1603,15 +1603,15 @@ class AppStrings {
   );
 
   String get pdfNoContentError => _pick(
-    en: 'No text content was returned from PDF.co.',
-    fr: 'PDF.co n a renvoye aucun texte.',
-    ar: 'لم يُرجع PDF.co أي نص.',
+    en: 'No readable text found. Scanned pages need OCR.',
+    fr: "Aucun texte lisible trouvé. Les pages scannées nécessitent l'OCR.",
+    ar: 'لم يُعثر على نص مقروء. الصفحات الممسوحة تحتاج إلى OCR.',
   );
 
   String pdfToTextError(int status) => _pick(
-    en: 'Could not convert to text (HTTP $status).',
-    fr: 'Impossible de convertir en texte (HTTP $status).',
-    ar: 'تعذّر التحويل إلى نص (HTTP $status).',
+    en: 'Could not extract the text (HTTP $status).',
+    fr: "Impossible d'extraire le texte (HTTP $status).",
+    ar: 'تعذّر استخراج النص (HTTP $status).',
   );
 
   String get textFileNotFound => _pick(

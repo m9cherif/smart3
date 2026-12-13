@@ -218,6 +218,7 @@ class SourceTextPanelState extends State<SourceTextPanel> {
               'pdf',
               'doc',
               'docx',
+              'odt',
             ],
             withData: true,
           )

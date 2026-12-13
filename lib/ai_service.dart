@@ -29,6 +29,12 @@ class AIService {
     defaultValue: 'https://smart.chrif.net/v1/chat/completions',
   );
 
+  // Keyless document-to-text router (PDF, DOCX, DOC, ODT) on our own host.
+  static const String _convertUrl = String.fromEnvironment(
+    'SMART_CONVERT_URL',
+    defaultValue: 'https://smart.chrif.net/convert',
+  );
+
   // Direct Groq fallback, used only if the router itself is unreachable.
   static const String _apiKey = String.fromEnvironment('GROQ_API_KEY');
   static const String _baseUrl =
@@ -111,92 +117,59 @@ class AIService {
     return null;
   }
 
-  // Extract text from PDF using ConvertAPI
+  // Extract text from PDF using the keyless /convert router.
   static Future<String> extractTextFromPDF(File pdfFile) async {
-    return _convertWithAPI(pdfFile, 'pdf');
+    return _convertWithAPI(pdfFile);
   }
 
-  // Extract text from DOCX/DOC using ConvertAPI
+  // Extract text from DOCX/DOC/ODT using the keyless /convert router.
   static Future<String> extractTextFromDocx(File docxFile) async {
-    return _convertWithAPI(docxFile, 'docx');
+    return _convertWithAPI(docxFile);
   }
 
-  static Future<String> _convertWithAPI(File file, String format) async {
+  static Future<String> _convertWithAPI(File file) async {
     try {
       if (!await file.exists()) {
-        throw AiException(_s.fileNotFoundFmt(format));
-      }
-
-      final isDoc = format == 'docx' || format == 'doc';
-      final apiKey = const String.fromEnvironment('CONVERT_API_KEY');
-
-      // Step 1: Upload file to PDF.co temporary storage
-      final uploadRequest = http.MultipartRequest(
-        'POST',
-        Uri.parse('https://api.pdf.co/v1/file/upload'),
-      );
-      uploadRequest.headers['x-api-key'] = apiKey;
-      uploadRequest.files.add(
-        await http.MultipartFile.fromPath('file', file.path),
-      );
-
-      final uploadResponse = await uploadRequest.send();
-      String uploadedFileUrl = '';
-
-      if (uploadResponse.statusCode == 200) {
-        final uploadData = await uploadResponse.stream.bytesToString();
-        final uploadJson = jsonDecode(uploadData);
-        uploadedFileUrl = uploadJson['url'];
-      } else {
-        final errorData = await uploadResponse.stream.bytesToString();
-        debugPrint('AIService: PDF.co upload failed: $errorData');
-        throw AiException(_s.pdfUploadError(uploadResponse.statusCode));
-      }
-
-      String sourceUrl = uploadedFileUrl;
-
-      if (isDoc) {
-        // Step 2: Convert Word to PDF (Word files must be PDFs before text extraction in PDF.co)
-        final wordToPdfRequest = await http.post(
-          Uri.parse('https://api.pdf.co/v1/pdf/convert/from/doc'),
-          headers: {'x-api-key': apiKey, 'Content-Type': 'application/json'},
-          body: jsonEncode({'url': uploadedFileUrl, 'inline': true}),
+        final ext = p.extension(file.path).replaceFirst('.', '');
+        throw AiException(
+          _s.fileNotFoundFmt(ext.isEmpty ? file.path : ext),
         );
-
-        if (wordToPdfRequest.statusCode == 200) {
-          final json = jsonDecode(wordToPdfRequest.body);
-          sourceUrl = json['url'];
-        } else {
-          debugPrint('AIService: Word to PDF failed: ${wordToPdfRequest.body}');
-          throw AiException(_s.wordToPdfError(wordToPdfRequest.statusCode));
-        }
       }
 
-      // Step 3: Convert PDF to Text
-      final convertRequest = await http.post(
-        Uri.parse('https://api.pdf.co/v1/pdf/convert/to/text'),
-        headers: {'x-api-key': apiKey, 'Content-Type': 'application/json'},
-        body: jsonEncode({'url': sourceUrl, 'inline': true}),
+      final request = http.MultipartRequest('POST', Uri.parse(_convertUrl));
+      request.files.add(await http.MultipartFile.fromPath('file', file.path));
+
+      final streamed = await request.send().timeout(
+        const Duration(seconds: 120),
       );
+      final rawBody = await streamed.stream.bytesToString();
 
-      if (convertRequest.statusCode == 200) {
-        final json = jsonDecode(convertRequest.body);
-
-        if (json['body'] != null) {
-          return json['body'].toString().trim();
-        } else if (json['url'] != null) {
-          final textUrl = json['url'];
-          final textResponse = await http.get(Uri.parse(textUrl));
-          if (textResponse.statusCode == 200) {
-            return textResponse.body.trim();
-          }
-          throw AiException(_s.pdfDownloadOutputError);
+      Map<String, dynamic>? json;
+      try {
+        final decoded = jsonDecode(rawBody);
+        if (decoded is Map<String, dynamic>) {
+          json = decoded;
         }
-        throw AiException(_s.pdfNoContentError);
-      } else {
-        debugPrint('AIService: PDF to text failed: ${convertRequest.body}');
-        throw AiException(_s.pdfToTextError(convertRequest.statusCode));
+      } catch (_) {
+        // Non-JSON body: fall through to the HTTP status handling.
       }
+
+      if (streamed.statusCode == 200 && json?['ok'] == true) {
+        final text = (json?['text'] ?? '').toString().trim();
+        if (text.isEmpty) {
+          throw AiException(_s.pdfNoContentError);
+        }
+        return text;
+      }
+
+      debugPrint(
+        'AIService: convert failed HTTP ${streamed.statusCode}: '
+        '${rawBody.length > 400 ? rawBody.substring(0, 400) : rawBody}',
+      );
+      if (streamed.statusCode == 422) {
+        throw AiException(_s.pdfNoContentError);
+      }
+      throw AiException(_s.pdfToTextError(streamed.statusCode));
     } on AiException {
       rethrow;
     } catch (e) {
@@ -260,7 +233,9 @@ class AIService {
     final path = file.path.toLowerCase();
     if (path.endsWith('.pdf')) {
       return await extractTextFromPDF(file);
-    } else if (path.endsWith('.docx') || path.endsWith('.doc')) {
+    } else if (path.endsWith('.docx') ||
+        path.endsWith('.doc') ||
+        path.endsWith('.odt')) {
       return await extractTextFromDocx(file);
     } else {
       return await extractTextFromTextFile(file);

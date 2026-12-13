@@ -41,17 +41,17 @@ jobs:
         include:
           - os: ubuntu-latest
             target: android
-            build_command: flutter build apk --release --target-platform android-arm64 --android-skip-build-dependency-validation --dart-define=CONVERT_API_KEY=$CONVERT_API_KEY
+            build_command: flutter build apk --release --target-platform android-arm64 --android-skip-build-dependency-validation
             artifact_path: build/app/outputs/flutter-apk/app-release.apk
             artifact_name: smart3-android-arm64
           - os: ubuntu-latest
             target: linux
-            build_command: flutter build linux --release --dart-define=CONVERT_API_KEY=$CONVERT_API_KEY
+            build_command: flutter build linux --release
             artifact_path: build/linux/x64/release/bundle
             artifact_name: smart3-linux-x64
           - os: windows-latest
             target: windows
-            build_command: flutter build windows --release --dart-define=CONVERT_API_KEY=$CONVERT_API_KEY
+            build_command: flutter build windows --release
             artifact_path: build/windows/x64/runner/Release
             artifact_name: smart3-windows-x64
     steps:
@@ -119,7 +119,6 @@ jobs:
           RELEASE_KEYSTORE_PASSWORD: ${{ secrets.RELEASE_KEYSTORE_PASSWORD }}
           RELEASE_KEY_PASSWORD: ${{ secrets.RELEASE_KEY_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.RELEASE_KEY_ALIAS }}
-          CONVERT_API_KEY: ${{ secrets.CONVERT_API_KEY }}
         run: ${{ matrix.build_command }}
 
       - name: Package Linux AppImage (single file)
@@ -152,6 +151,31 @@ jobs:
           ARCH=x86_64 ./appimagetool --appimage-extract-and-run "$APPDIR" \
             "dist/smart_student_ai-${VERSION}-linux-x64.AppImage"
           ls -la dist
+
+      - name: Sign Windows app (optional)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        env:
+          WIN_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WIN_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CERT_PFX)) {
+            Write-Host 'No Windows signing certificate configured; leaving the app unsigned.'
+            exit 0
+          }
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+            Sort-Object FullName | Select-Object -Last 1
+          if (-not $signtool) { throw 'signtool.exe not found on the runner.' }
+          try {
+            [IO.File]::WriteAllBytes('cert.pfx', [Convert]::FromBase64String($env:WIN_CERT_PFX))
+            & $signtool.FullName sign /f cert.pfx /p $env:WIN_CERT_PASSWORD /fd sha256 `
+              /tr http://timestamp.digicert.com /td sha256 `
+              'build\windows\x64\runner\Release\smart_student_ai.exe'
+            if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+          } finally {
+            Remove-Item cert.pfx -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Package Windows installer (single file)
         if: matrix.target == 'windows'
@@ -201,6 +225,32 @@ jobs:
           New-Item -ItemType Directory -Force -Path dist | Out-Null
           & $iscc installer.iss
           Get-ChildItem dist
+
+      - name: Sign Windows installer (optional)
+        if: matrix.target == 'windows'
+        shell: pwsh
+        env:
+          WIN_CERT_PFX: ${{ secrets.WINDOWS_CERT_PFX_BASE64 }}
+          WIN_CERT_PASSWORD: ${{ secrets.WINDOWS_CERT_PASSWORD }}
+        run: |
+          $ErrorActionPreference = 'Stop'
+          if ([string]::IsNullOrWhiteSpace($env:WIN_CERT_PFX)) {
+            Write-Host 'No Windows signing certificate configured; leaving the installer unsigned.'
+            exit 0
+          }
+          $signtool = Get-ChildItem "${env:ProgramFiles(x86)}\Windows Kits\10\bin\*\x64\signtool.exe" -ErrorAction SilentlyContinue |
+            Sort-Object FullName | Select-Object -Last 1
+          if (-not $signtool) { throw 'signtool.exe not found on the runner.' }
+          try {
+            [IO.File]::WriteAllBytes('cert.pfx', [Convert]::FromBase64String($env:WIN_CERT_PFX))
+            Get-ChildItem dist/*.exe | ForEach-Object {
+              & $signtool.FullName sign /f cert.pfx /p $env:WIN_CERT_PASSWORD /fd sha256 `
+                /tr http://timestamp.digicert.com /td sha256 $_.FullName
+              if ($LASTEXITCODE -ne 0) { throw "signtool failed with exit code $LASTEXITCODE" }
+            }
+          } finally {
+            Remove-Item cert.pfx -Force -ErrorAction SilentlyContinue
+          }
 
       - name: Upload Linux AppImage
         if: matrix.target == 'linux'
