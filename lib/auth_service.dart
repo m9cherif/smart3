@@ -9,6 +9,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import 'package:smart_student_ai/app_controller.dart';
 import 'package:smart_student_ai/app_strings.dart';
 import 'package:smart_student_ai/database_service.dart';
+import 'package:smart_student_ai/progress_events.dart';
 
 /// Base URL of the account API (the smart.chrif.net PHP backend).
 /// Override with `--dart-define=AUTH_BASE_URL=...` if needed.
@@ -454,7 +455,9 @@ class AuthService {
   ///
   /// Any XP earned while offline is pushed first, so the server (and the local
   /// mirror) end up holding the complete, authoritative state.
-  Future<void> refresh() async {
+  Future<void> refresh() => _serialized(_refresh);
+
+  Future<void> _refresh() async {
     if (_token == null) return;
     await _flushPending();
     final res = await _request(
@@ -478,6 +481,22 @@ class AuthService {
   /// pending and is flushed on the next [refresh]. On success the server values
   /// are mirrored into the local database.
   Future<CloudProgress?> pushProgress({
+    int xpDelta = 0,
+    int revisionDelta = 0,
+    int dictationDelta = 0,
+    int bestScore = 0,
+    String source = 'app',
+  }) => _serialized(
+    () => _pushProgress(
+      xpDelta: xpDelta,
+      revisionDelta: revisionDelta,
+      dictationDelta: dictationDelta,
+      bestScore: bestScore,
+      source: source,
+    ),
+  );
+
+  Future<CloudProgress?> _pushProgress({
     int xpDelta = 0,
     int revisionDelta = 0,
     int dictationDelta = 0,
@@ -613,6 +632,7 @@ class AuthService {
     if (progressJson is Map<String, dynamic>) {
       final progress = CloudProgress.fromJson(progressJson);
       _progress = progress;
+      ProgressEvents.instance.refresh();
       // Kept in step with the server so the device copy never shows another
       // account's numbers while signed in.
       unawaited(_mirrorProgressToLocal(progress));
@@ -653,6 +673,25 @@ class AuthService {
   void _emit() {
     if (!_authStateController.isClosed) {
       _authStateController.add(_user);
+    }
+  }
+
+  Future<void> _syncQueue = Future<void>.value();
+
+  /// Runs sync work one operation at a time. This keeps push responses and
+  /// profile refreshes in order so a stale response can never roll the
+  /// on-screen XP back after points were just earned.
+  Future<T> _serialized<T>(Future<T> Function() action) async {
+    final previous = _syncQueue;
+    final gate = Completer<void>();
+    _syncQueue = gate.future;
+    try {
+      await previous;
+    } catch (_) {}
+    try {
+      return await action();
+    } finally {
+      gate.complete();
     }
   }
 
@@ -739,6 +778,7 @@ class AuthService {
         revisionCount: progress.revisionCount,
         dictationCount: progress.dictationCount,
       );
+      ProgressEvents.instance.refresh();
     } catch (e) {
       debugPrint('AuthService: could not mirror progress locally: $e');
     }

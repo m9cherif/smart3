@@ -6,6 +6,8 @@ import 'package:path_provider/path_provider.dart';
 import 'package:sqflite/sqflite.dart' as sqlite_mobile;
 import 'package:sqflite_common_ffi/sqflite_ffi.dart';
 
+import 'package:smart_student_ai/progress_events.dart';
+
 class DatabaseService {
   DatabaseService._();
 
@@ -343,7 +345,7 @@ class DatabaseService {
   }) async {
     final db = await database;
 
-    return db.transaction((txn) async {
+    final result = await db.transaction((txn) async {
       await _ensureStudentProgressRow(txn);
       final previous = await _readStudentProgress(txn);
       final xpEarned = _dictationXp(accuracy);
@@ -373,12 +375,14 @@ class DatabaseService {
         leveledUp: updated.level > previous.level,
       );
     });
+    ProgressEvents.instance.refresh();
+    return result;
   }
 
   Future<ProgressAwardResult> recordQuizAnswer(bool isCorrect) async {
     final db = await database;
 
-    return db.transaction((txn) async {
+    final result = await db.transaction((txn) async {
       await _ensureStudentProgressRow(txn);
       final previous = await _readStudentProgress(txn);
       final xpEarned = isCorrect ? 20 : 0;
@@ -403,6 +407,10 @@ class DatabaseService {
         leveledUp: updated.level > previous.level,
       );
     });
+    if (result.xpEarned > 0) {
+      ProgressEvents.instance.refresh();
+    }
+    return result;
   }
 
   Future<StudentProgress> _readStudentProgress(DatabaseExecutor db) async {

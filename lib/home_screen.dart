@@ -15,6 +15,7 @@ import 'dictation_feedback.dart';
 import 'source_text_panel.dart';
 import 'planner_screen.dart';
 import 'package:smart_student_ai/auth_service.dart';
+import 'package:smart_student_ai/progress_events.dart';
 import 'package:smart_student_ai/profile_screen.dart';
 import 'package:smart_student_ai/leaderboard_screen.dart';
 
@@ -55,7 +56,38 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     _loadTodayTasks();
     _loadUserData();
     TaskEvents.instance.addListener(_loadTodayTasks);
+    ProgressEvents.instance.addListener(_onProgressChanged);
     _initializeAnimations();
+  }
+
+  /// Re-reads the local progress as soon as points are earned, so the XP and
+  /// level card updates in real time even while a quiz/dictation screen is open.
+  void _onProgressChanged() {
+    unawaited(_refreshProgressFromLocal());
+  }
+
+  Future<void> _refreshProgressFromLocal() async {
+    try {
+      final local = await DatabaseService.instance.getStudentProgress();
+      if (!mounted) return;
+      setState(() {
+        _progress = local;
+        _cloudProgress = AuthService.instance.progress ?? _cloudProgress;
+      });
+    } catch (_) {
+      final cloud = AuthService.instance.progress;
+      if (!mounted || cloud == null) return;
+      setState(() {
+        _cloudProgress = cloud;
+        _progress = StudentProgress(
+          xp: cloud.xp,
+          level: cloud.level,
+          revisionCount: cloud.revisionCount,
+          dictationCount: cloud.dictationCount,
+          updatedAt: DateTime.tryParse(cloud.updatedAt ?? '') ?? DateTime.now(),
+        );
+      });
+    }
   }
 
   Future<void> _loadTodayTasks() async {
@@ -451,6 +483,7 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
   @override
   void dispose() {
     TaskEvents.instance.removeListener(_loadTodayTasks);
+    ProgressEvents.instance.removeListener(_onProgressChanged);
     _inputTextController.dispose();
     _heroAnimationController.dispose();
     _cardsAnimationController.dispose();
