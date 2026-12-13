@@ -1,9 +1,9 @@
 {
-  "apk_sha256": "7e8c0ff99e95d0e2ef2585c412c2b73382889a79081ec01218eb707d6ef0ab45",
-  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.25%2B26/smart_student_ai-1.0.25%2B26.apk",
-  "build": 26,
-  "notes": "fix(privacy): wipe local tasks and dictation on sign-out; build 26 fix(security): close audit findings (OCR key leak, SSRF, OTP, costs); build 26 security: remo",
-  "patch_from_build": 25,
-  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.25%2B26/smart_student_ai-1.0.25%2B26-update.delta",
-  "version": "1.0.25"
+  "apk_sha256": "17b11abcebd6ae6ca009fb333d5efd408580a5343354e305dfa1fb9f7b09f4e5",
+  "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.26%2B27/smart_student_ai-1.0.26%2B27.apk",
+  "build": 27,
+  "notes": "feat(convert): parse ToUnicode CMaps, decode filter chains, fix Arabic PDF order feat(convert): keyless PDF/DOCX/DOC/ODT text router; drop PDF.co",
+  "patch_from_build": 26,
+  "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.26%2B27/smart_student_ai-1.0.26%2B27-update.delta",
+  "version": "1.0.26"
 }
