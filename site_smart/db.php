@@ -58,18 +58,41 @@ function ss_db(): ?PDO
         return null;
     }
 
-    try {
-        $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $cfg['host'], $cfg['db'], $cfg['charset']);
-        $pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], [
-            PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES   => false,
-        ]);
-    } catch (Throwable $e) {
-        $pdo = null;
+    // Shared hosting occasionally drops a connection; retry briefly before
+    // reporting the database as unavailable.
+    $hosts = [$cfg['host']];
+    if ($cfg['host'] === 'localhost') {
+        $hosts[] = $cfg['host'];
+        $hosts[] = '127.0.0.1';
+    } else {
+        $hosts[] = $cfg['host'];
+        $hosts[] = $cfg['host'];
     }
 
-    return $pdo;
+    $last = null;
+    foreach ($hosts as $index => $host) {
+        try {
+            $dsn = sprintf('mysql:host=%s;dbname=%s;charset=%s', $host, $cfg['db'], $cfg['charset']);
+            $pdo = new PDO($dsn, $cfg['user'], $cfg['pass'], [
+                PDO::ATTR_ERRMODE            => PDO::ERRMODE_EXCEPTION,
+                PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+                PDO::ATTR_EMULATE_PREPARES   => false,
+                PDO::ATTR_TIMEOUT            => 4,
+            ]);
+            return $pdo;
+        } catch (Throwable $e) {
+            $pdo = null;
+            $last = $e;
+            if ($index < count($hosts) - 1) {
+                usleep(200000);
+            }
+        }
+    }
+
+    if ($last !== null) {
+        error_log('ss_db unavailable: ' . get_class($last) . ': ' . $last->getMessage());
+    }
+    return null;
 }
 
 /**

@@ -397,15 +397,30 @@ class _HomeScreenState extends State<HomeScreen> with TickerProviderStateMixin {
     if (!auth.isSignedIn) return;
     await auth.refresh();
     if (!mounted || !auth.isSignedIn) return;
+    if (!mounted || !auth.isSignedIn) return;
+    final cloud = auth.progress;
+    setState(() {
+      _cloudProgress = cloud;
+    });
     try {
       final mirrored = await DatabaseService.instance.getStudentProgress();
       if (!mounted) return;
       setState(() {
         _progress = mirrored;
-        _cloudProgress = auth.progress;
       });
     } catch (e) {
       debugPrint('Sync cloud progress failed: $e');
+      if (!mounted || cloud == null) return;
+      // Keep the signed-in account usable even when the on-device DB is broken.
+      setState(() {
+        _progress = StudentProgress(
+          xp: cloud.xp,
+          level: cloud.level,
+          revisionCount: cloud.revisionCount,
+          dictationCount: cloud.dictationCount,
+          updatedAt: DateTime.tryParse(cloud.updatedAt ?? '') ?? DateTime.now(),
+        );
+      });
     }
   }
 

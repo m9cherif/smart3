@@ -65,7 +65,9 @@ class DatabaseService {
               // Some drivers require rawQuery for PRAGMAs that return results
               await db.rawQuery('PRAGMA journal_mode=WAL');
             } catch (e) {
-              debugPrint('DatabaseService: WAL configuration failed (ignoring): $e');
+              debugPrint(
+                'DatabaseService: WAL configuration failed (ignoring): $e',
+              );
             }
           },
           onCreate: (db, version) async {
@@ -74,7 +76,9 @@ class DatabaseService {
             await _createLearningTables(db);
           },
           onUpgrade: (db, oldVersion, newVersion) async {
-            debugPrint('DatabaseService: Upgrading from $oldVersion to $newVersion...');
+            debugPrint(
+              'DatabaseService: Upgrading from $oldVersion to $newVersion...',
+            );
             if (oldVersion < 2) {
               await db.execute('ALTER TABLE tasks ADD COLUMN dueDate TEXT');
               await db.execute(
@@ -449,8 +453,17 @@ class DatabaseService {
     // drop the file so subsequent openDatabase will call onCreate
     final factory = await _resolveDatabaseFactory();
     final path = await _resolveDatabasePath();
-    await factory.deleteDatabase(path);
+    final old = _database;
     _database = null;
+    _dbFuture = null;
+    _isInitialized = false;
+    _initFuture = null;
+    if (old != null) {
+      try {
+        await old.close();
+      } catch (_) {}
+    }
+    await factory.deleteDatabase(path);
     // reinitialize immediately so callers can continue using service without
     // having to await the getter elsewhere.
     await database;

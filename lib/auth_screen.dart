@@ -1338,7 +1338,7 @@ class _OtpBoxesState extends State<_OtpBoxes> {
                       textInputAction: i == _length - 1
                           ? TextInputAction.done
                           : TextInputAction.next,
-                      maxLength: 1,
+                      maxLength: _length,
                       style: TextStyle(
                         fontSize: 24,
                         fontWeight: FontWeight.w800,
