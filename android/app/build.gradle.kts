@@ -51,6 +51,13 @@ android {
                     storePassword = storePass
                     keyAlias = alias
                     keyPassword = keyPass
+                    // Sign with every scheme: v1 (JAR) keeps older/OEM package
+                    // installers happy, v2 is required on Android 7+, and v3
+                    // covers key rotation. Some devices reject a v2-only APK
+                    // with "package appears to be invalid".
+                    enableV1Signing = true
+                    enableV2Signing = true
+                    enableV3Signing = true
                 }
             } else {
                 signingConfig = signingConfigs.getByName("debug")
