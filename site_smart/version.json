@@ -1,8 +1,8 @@
 {
-  "apk_sha256": "4aa1b4b4e2a9e7772fe6c1585f18550ebdd6cf1fedfe8f88146a15b53b37631b",
+  "apk_sha256": "6c8feb877d07991d7eeed82e0a69873b9de10079af46a1de8c96a67b6b3389d1",
   "apk_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.37%2B38/smart_student_ai-1.0.37%2B38.apk",
   "build": 38,
-  "notes": "fix(android): expose update dir to FileProvider and sign v1+v2+v3",
+  "notes": "feat(ai-router): support OpenAI tools/function calling fix(android): expose update dir to FileProvider and sign v1+v2+v3",
   "patch_from_build": 37,
   "patch_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.37%2B38/smart_student_ai-1.0.37%2B38-update.delta",
   "patches": {
@@ -10,6 +10,6 @@
     "36": "https://github.com/m9cherif/smart3/releases/download/v1.0.37%2B38/smart_student_ai-1.0.37%2B38-from-36-update.delta"
   },
   "version": "1.0.37",
-  "win_sha256": "de295ae28d336d9e719de8f91a1674fa05189f127833daf5d2f7258f49bfdeb2",
+  "win_sha256": "e3ad78eb5e502db9db7f87258d61eb23f99ee48dcf267a156267ac2c9a3b7722",
   "win_url": "https://github.com/m9cherif/smart3/releases/download/v1.0.37%2B38/smart_student_ai-1.0.37%2B38-windows-x64-setup.exe"
 }
