@@ -248,6 +248,12 @@ function ss_providers(array $config): array
         ];
     }
 
+    foreach ($p as &$provider) {
+        if (!isset($provider['supports_tools'])) {
+            $provider['supports_tools'] = !in_array($provider['id'], ['pollinations', 'pollinations-fast', 'hackclub'], true);
+        }
+    }
+    unset($provider);
     usort($p, static fn(array $a, array $b): int => $a['priority'] <=> $b['priority']);
     return $p;
 }
@@ -416,6 +422,7 @@ function ss_provider_public(array $p): array
         'tier' => $p['tier'],
         'model' => $p['model'],
         'priority' => $p['priority'],
+        'supports_tools' => !empty($p['supports_tools']),
     ];
 }
 
@@ -433,11 +440,53 @@ function ss_safe_messages($messages): array
         if (!in_array($role, ['system', 'user', 'assistant', 'tool', 'developer'], true)) {
             continue;
         }
-        $content = $m['content'] ?? '';
+        $content = $m['content'] ?? null;
         if (is_array($content)) {
             $content = json_encode($content, JSON_UNESCAPED_UNICODE);
         }
-        $out[] = ['role' => $role === 'developer' ? 'system' : $role, 'content' => (string) $content];
+        $item = ['role' => $role === 'developer' ? 'system' : $role];
+        if ($role === 'assistant') {
+            $item['content'] = $content !== null ? (string) $content : null;
+            if (!empty($m['tool_calls']) && is_array($m['tool_calls'])) {
+                $calls = [];
+                foreach ($m['tool_calls'] as $call) {
+                    if (!is_array($call)) {
+                        continue;
+                    }
+                    $fn = is_array($call['function'] ?? null) ? $call['function'] : [];
+                    $name = isset($fn['name']) ? (string) $fn['name'] : '';
+                    if ($name === '') {
+                        continue;
+                    }
+                    $args = $fn['arguments'] ?? '';
+                    if (is_array($args)) {
+                        $args = json_encode($args, JSON_UNESCAPED_UNICODE);
+                    }
+                    $calls[] = [
+                        'id' => isset($call['id']) && $call['id'] !== '' ? (string) $call['id'] : ('call_' . bin2hex(random_bytes(8))),
+                        'type' => 'function',
+                        'function' => ['name' => $name, 'arguments' => (string) $args],
+                    ];
+                }
+                if ($calls) {
+                    $item['tool_calls'] = $calls;
+                }
+            }
+            if (isset($m['function_call']) && is_array($m['function_call'])) {
+                $item['function_call'] = $m['function_call'];
+            }
+        } elseif ($role === 'tool') {
+            $item['content'] = (string) ($content ?? '');
+            if (isset($m['tool_call_id']) && $m['tool_call_id'] !== '') {
+                $item['tool_call_id'] = (string) $m['tool_call_id'];
+            }
+            if (isset($m['name']) && $m['name'] !== '') {
+                $item['name'] = (string) $m['name'];
+            }
+        } else {
+            $item['content'] = (string) ($content ?? '');
+        }
+        $out[] = $item;
     }
     if (count($out) === 0) {
         ss_error('No valid messages supplied.');
@@ -445,12 +494,139 @@ function ss_safe_messages($messages): array
     return $out;
 }
 
+function ss_normalize_schema($schema)
+{
+    if (!is_array($schema)) {
+        return $schema;
+    }
+    foreach ($schema as $key => $value) {
+        if ($key === 'properties') {
+            if (is_array($value) && count($value) === 0) {
+                $schema[$key] = new stdClass();
+            } elseif (is_array($value)) {
+                foreach ($value as $propName => $propSchema) {
+                    $schema[$key][$propName] = ss_normalize_schema($propSchema);
+                }
+            }
+        } elseif (in_array($key, ['items', 'additionalProperties', 'not'], true)) {
+            if (is_array($value)) {
+                $schema[$key] = ss_normalize_schema($value);
+            }
+        } elseif (in_array($key, ['anyOf', 'oneOf', 'allOf', 'prefixItems'], true)) {
+            if (is_array($value)) {
+                foreach ($value as $i => $sub) {
+                    if (is_array($sub)) {
+                        $schema[$key][$i] = ss_normalize_schema($sub);
+                    }
+                }
+            }
+        } elseif (!in_array($key, ['type', 'required', 'enum', 'default', 'description', 'title'], true)) {
+            if (is_array($value)) {
+                $schema[$key] = ss_normalize_schema($value);
+            }
+        }
+    }
+    return $schema;
+}
+
+function ss_safe_tools($tools): array
+{
+    if (!is_array($tools)) {
+        return [];
+    }
+    $out = [];
+    foreach ($tools as $tool) {
+        if (!is_array($tool) || !is_array($tool['function'] ?? null)) {
+            continue;
+        }
+        $fn = $tool['function'];
+        if (!isset($fn['name']) || trim((string) $fn['name']) === '') {
+            continue;
+        }
+        $parameters = $fn['parameters'] ?? null;
+        if (!is_array($parameters) || count($parameters) === 0) {
+            $parameters = ['type' => 'object', 'properties' => new stdClass()];
+        }
+        if (!isset($parameters['type'])) {
+            $parameters['type'] = 'object';
+        }
+        if (!array_key_exists('properties', $parameters)) {
+            $parameters['properties'] = new stdClass();
+        }
+        $parameters = ss_normalize_schema($parameters);
+        $out[] = [
+            'type' => isset($tool['type']) ? (string) $tool['type'] : 'function',
+            'function' => [
+                'name' => (string) $fn['name'],
+                'description' => isset($fn['description']) ? (string) $fn['description'] : '',
+                'parameters' => $parameters,
+            ],
+        ];
+    }
+    return $out;
+}
+
+function ss_extract_tool_calls(array $json): array
+{
+    $msg = $json['choices'][0]['message'] ?? null;
+    if (!is_array($msg)) {
+        return [];
+    }
+    $calls = [];
+    if (!empty($msg['tool_calls']) && is_array($msg['tool_calls'])) {
+        foreach ($msg['tool_calls'] as $call) {
+            if (!is_array($call)) {
+                continue;
+            }
+            $fn = is_array($call['function'] ?? null) ? $call['function'] : [];
+            $name = isset($fn['name']) ? (string) $fn['name'] : '';
+            if ($name === '') {
+                continue;
+            }
+            $args = $fn['arguments'] ?? '';
+            if (is_array($args)) {
+                $args = json_encode($args, JSON_UNESCAPED_UNICODE);
+            }
+            $calls[] = [
+                'id' => isset($call['id']) && $call['id'] !== '' ? (string) $call['id'] : ('call_' . bin2hex(random_bytes(8))),
+                'type' => 'function',
+                'function' => ['name' => $name, 'arguments' => (string) $args],
+            ];
+        }
+    }
+    if (!$calls && !empty($msg['function_call']) && is_array($msg['function_call'])) {
+        $fn = $msg['function_call'];
+        $name = isset($fn['name']) ? (string) $fn['name'] : '';
+        if ($name !== '') {
+            $args = $fn['arguments'] ?? '';
+            if (is_array($args)) {
+                $args = json_encode($args, JSON_UNESCAPED_UNICODE);
+            }
+            $calls[] = [
+                'id' => 'call_' . bin2hex(random_bytes(8)),
+                'type' => 'function',
+                'function' => ['name' => $name, 'arguments' => (string) $args],
+            ];
+        }
+    }
+    return $calls;
+}
+
 function ss_build_payload(array $input, array $provider): array
 {
     $body = ['model' => $provider['model'], 'messages' => $input['messages']];
-    foreach (['temperature', 'top_p', 'stop', 'presence_penalty', 'frequency_penalty', 'seed', 'response_format', 'user'] as $field) {
+    foreach (['temperature', 'top_p', 'stop', 'presence_penalty', 'frequency_penalty', 'seed', 'response_format', 'user', 'tool_choice', 'parallel_tool_calls', 'functions', 'function_call'] as $field) {
         if (array_key_exists($field, $input)) {
             $body[$field] = $input[$field];
+        }
+    }
+    if (!empty($input['tools'])) {
+        $tools = ss_safe_tools($input['tools']);
+        if ($tools) {
+            $body['tools'] = $tools;
+            if (!array_key_exists('tool_choice', $body)) {
+                $body['tool_choice'] = 'auto';
+            }
         }
     }
     $max = $input['max_completion_tokens'] ?? $input['max_tokens'] ?? 2048;
@@ -473,12 +649,12 @@ if ($method === 'GET' && ($action === 'models' || preg_match('#/v1/models$#', $p
     $providers = ss_providers($CONFIG);
     $data = [[
         'id' => 'auto', 'object' => 'model', 'created' => 1700000000, 'owned_by' => 'smart-student-ai',
-        'name' => 'Auto — best available free model',
+        'name' => 'Auto — best available free model', 'supports_tools' => true,
     ]];
     foreach ($providers as $p) {
         $data[] = [
             'id' => $p['id'], 'object' => 'model', 'created' => 1700000000,
-            'owned_by' => $p['tier'], 'name' => $p['name'],
+            'owned_by' => $p['tier'], 'name' => $p['name'], 'supports_tools' => !empty($p['supports_tools']),
         ];
     }
     ss_json(['object' => 'list', 'data' => $data]);
@@ -622,6 +798,13 @@ foreach ($chain as $p) {
     }
 }
 $order = array_merge($fresh, $cooling);
+if (!empty($input['tools'])) {
+    $toolOrder = array_values(array_filter($order, static fn(array $p): bool => !empty($p['supports_tools'])));
+    if (!$toolOrder) {
+        ss_error('No tool-capable provider is available for this request.', 400, 'tool_unsupported');
+    }
+    $order = $toolOrder;
+}
 
 $started = microtime(true);
 $attempts = [];
@@ -641,9 +824,18 @@ foreach ($order as $provider) {
     [$code, $json, $body, $err, $ms] = ss_post($provider['url'], ss_headers($provider), $payload, $timeout);
 
     $content = $json ? ss_extract_content($json) : null;
+    $toolCalls = $json ? ss_extract_tool_calls($json) : [];
+    if ($toolCalls) {
+        $content = null;
+    }
 
-    if ($code >= 200 && $code < 300 && $content !== null) {
+    if ($code >= 200 && $code < 300 && ($content !== null || !empty($toolCalls))) {
         $chosen = $provider;
+        $assistantMessage = ['role' => 'assistant', 'content' => $content];
+        if (!empty($toolCalls)) {
+            $assistantMessage['tool_calls'] = $toolCalls;
+        }
+        $finishReason = $json['choices'][0]['finish_reason'] ?? (!empty($toolCalls) ? 'tool_calls' : 'stop');
         $result = [
             'id' => 'chatcmpl-' . bin2hex(random_bytes(10)),
             'object' => 'chat.completion',
@@ -651,8 +843,8 @@ foreach ($order as $provider) {
             'model' => $provider['model'],
             'choices' => [[
                 'index' => 0,
-                'message' => ['role' => 'assistant', 'content' => $content],
-                'finish_reason' => $json['choices'][0]['finish_reason'] ?? 'stop',
+                'message' => $assistantMessage,
+                'finish_reason' => $finishReason,
             ]],
             'usage' => $json['usage'] ?? ['prompt_tokens' => 0, 'completion_tokens' => 0, 'total_tokens' => 0],
             'x_router' => [
@@ -725,17 +917,39 @@ header('X-Router-Latency-Ms: ' . $result['x_router']['latency_ms']);
 if ($wantStream) {
     header('Content-Type: text/event-stream; charset=utf-8');
     header('Cache-Control: no-cache');
-    $text = $result['choices'][0]['message']['content'];
-    $chunk = [
-        'id' => $result['id'], 'object' => 'chat.completion.chunk', 'created' => $result['created'],
-        'model' => $result['model'],
-        'choices' => [['index' => 0, 'delta' => ['role' => 'assistant', 'content' => $text], 'finish_reason' => null]],
-    ];
-    echo 'data: ' . json_encode($chunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+    $message = $result['choices'][0]['message'];
+    $finish = $result['choices'][0]['finish_reason'] ?? 'stop';
+    if (!empty($message['tool_calls'])) {
+        foreach ($message['tool_calls'] as $index => $call) {
+            $chunk = [
+                'id' => $result['id'], 'object' => 'chat.completion.chunk', 'created' => $result['created'],
+                'model' => $result['model'],
+                'choices' => [[
+                    'index' => 0,
+                    'delta' => ['role' => 'assistant', 'tool_calls' => [[
+                        'index' => $index,
+                        'id' => $call['id'],
+                        'type' => 'function',
+                        'function' => $call['function'],
+                    ]]],
+                    'finish_reason' => null,
+                ]],
+            ];
+            echo 'data: ' . json_encode($chunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+        }
+    } else {
+        $text = $message['content'] ?? '';
+        $chunk = [
+            'id' => $result['id'], 'object' => 'chat.completion.chunk', 'created' => $result['created'],
+            'model' => $result['model'],
+            'choices' => [['index' => 0, 'delta' => ['role' => 'assistant', 'content' => $text], 'finish_reason' => null]],
+        ];
+        echo 'data: ' . json_encode($chunk, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
+    }
     $done = [
         'id' => $result['id'], 'object' => 'chat.completion.chunk', 'created' => $result['created'],
         'model' => $result['model'],
-        'choices' => [['index' => 0, 'delta' => new stdClass(), 'finish_reason' => 'stop']],
+        'choices' => [['index' => 0, 'delta' => new stdClass(), 'finish_reason' => $finish]],
     ];
     echo 'data: ' . json_encode($done, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES) . "\n\n";
     echo "data: [DONE]\n\n";
